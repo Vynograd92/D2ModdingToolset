@@ -277,6 +277,12 @@ static void logCrash(EXCEPTION_POINTERS* info, bool firstChance)
                       static_cast<std::uintptr_t>(context->Eip),
                       static_cast<std::uintptr_t>(context->Esp),
                       static_cast<std::uintptr_t>(context->Ebp));
+        spdlog::error("crash {} eax={:#x} ebx={:#x} ecx={:#x} edx={:#x} esi={:#x} edi={:#x} "
+                      "fpu cw={:#x} sw={:#x} tag={:#x}",
+                      kind, context->Eax, context->Ebx, context->Ecx, context->Edx, context->Esi,
+                      context->Edi, context->FloatSave.ControlWord & 0xffff,
+                      context->FloatSave.StatusWord & 0xffff,
+                      context->FloatSave.TagWord & 0xffff);
     }
 
     spdlog::default_logger()->flush();

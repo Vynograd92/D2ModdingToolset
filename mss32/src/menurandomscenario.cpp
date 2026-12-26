@@ -20,6 +20,7 @@
 #include "menurandomscenario.h"
 #include "autodialog.h"
 #include "button.h"
+#include "diagnostics.h"
 #include "dialoginterf.h"
 #include "dynamiccast.h"
 #include "editboxinterf.h"
@@ -44,6 +45,8 @@
 #include "utils.h"
 #include "waitgenerationinterf.h"
 #include <chrono>
+#include <cstring>
+#include <intrin.h>
 #include <set>
 #include <sol/sol.hpp>
 #include <spdlog/spdlog.h>
@@ -626,9 +629,65 @@ static void __fastcall button4Handler(CMenuRandomScenario* thisptr, int /*%edx*/
     raceButtonHandler(thisptr, thisptr->raceIndices[3].first);
 }
 
+// Returns control, status and tag words of x87 and SSE control register.
+// Healthy state is cw=027f tag=ffff mxcsr=1f80, sticky exception flags may differ
+static std::string fpuState()
+{
+    // Protected mode 32-bit FPU environment
+    std::uint32_t environment[7]{};
+    __asm {
+        fnstenv environment
+        fldenv environment
+    }
+
+    return fmt::format("fpu cw={:04x} sw={:04x} tag={:04x} mxcsr={:04x}", environment[0] & 0xffff,
+                       environment[1] & 0xffff, environment[2] & 0xffff, _mm_getcsr());
+}
+
+static void logGenerator(const std::string& message)
+{
+    spdlog::info("rsg: {:s} | {:s}", message, fpuState());
+    // Process may crash at any moment, do not lose messages
+    spdlog::default_logger()->flush();
+}
+
+static void logProcessorInfo()
+{
+    static bool logged{};
+    if (logged) {
+        return;
+    }
+
+    logged = true;
+
+    int info[4]{};
+    char brand[49]{};
+
+    __cpuid(info, 0x80000000);
+    if (static_cast<unsigned int>(info[0]) >= 0x80000004u) {
+        for (int i = 0; i < 3; ++i) {
+            __cpuid(info, 0x80000002 + i);
+            std::memcpy(brand + i * sizeof(info), info, sizeof(info));
+        }
+    }
+
+    __cpuid(info, 1);
+    logGenerator(fmt::format("cpu '{:s}' signature={:08x} ecx={:08x} edx={:08x} sse3={:d} "
+                             "sse41={:d} avx={:d} hypervisor={:d}",
+                             brand, static_cast<unsigned int>(info[0]),
+                             static_cast<unsigned int>(info[2]), static_cast<unsigned int>(info[3]),
+                             info[2] & 1, (info[2] >> 19) & 1, (info[2] >> 28) & 1,
+                             (info[2] >> 31) & 1));
+}
+
 static void generateScenario(CMenuRandomScenario* menu, std::time_t seed)
 {
     menu->generationStatus = GenerationStatus::InProcess;
+
+    rsg::diagnosticLog() = logGenerator;
+    // Something could change FPU state of a new thread, start with a default one
+    _fpreset();
+    logProcessorInfo();
 
     using clock = std::chrono::high_resolution_clock;
     using ms = std::chrono::milliseconds;
@@ -639,6 +698,10 @@ static void generateScenario(CMenuRandomScenario* menu, std::time_t seed)
     // because single generation attempt could finish faster than second passes
     for (std::uint32_t attempt = 0; attempt < generationAttemptsMax; ++attempt, ++seed) {
         try {
+            // Crash report without this line does not tell which seed has caused it
+            logGenerator(fmt::format("attempt {:d}, seed {:d}", attempt + 1,
+                                     static_cast<std::uint32_t>(seed)));
+
             // TODO: rework MapGenOptions, pass name and description only at serialization step
             // Use only necessary options (size, races, seed), or maybe template itself!
             // This will help with scenario loading
@@ -672,24 +735,26 @@ static void generateScenario(CMenuRandomScenario* menu, std::time_t seed)
             const auto genTime = std::chrono::duration_cast<ms>(end - beforeGeneration);
             const auto total = std::chrono::duration_cast<ms>(end - start);
 
-            spdlog::debug("Random scenario generation done in {:d} ms. "
-                          "Made {:d} attempts, {:d} ms total.",
-                          genTime.count(), attempt + 1, total.count());
+            logGenerator(fmt::format("Random scenario generation done in {:d} ms. "
+                                     "Made {:d} attempts, {:d} ms total.",
+                                     genTime.count(), attempt + 1, total.count()));
 
             // Report success only after saving results
             menu->generationStatus = GenerationStatus::Done;
             return;
-        } catch (const rsg::LackOfSpaceException&) {
+        } catch (const rsg::LackOfSpaceException& e) {
+            logGenerator(fmt::format("attempt {:d} failed: {:s}", attempt + 1, e.what()));
             // Try to generate again with a new seed
             continue;
         } catch (const std::exception& e) {
             // Critical error, abort generation
-            spdlog::error(e.what());
+            spdlog::error("rsg: generation aborted: {:s}", e.what());
             menu->generationStatus = GenerationStatus::Error;
             return;
         }
     }
 
+    logGenerator("attempts limit exceeded");
     menu->generationStatus = GenerationStatus::LimitExceeded;
 }
 
