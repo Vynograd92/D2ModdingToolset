@@ -3,6 +3,7 @@
  */
 
 #include "turnhooks.h"
+#include "autosavehooks.h"
 
 #include "commandmsg.h"
 #include "game.h"
@@ -34,6 +35,7 @@ bool __fastcall beginTurnHooked(game::CMidServerLogicData* thisptr,
     using namespace game;
 
     const auto* logic = thisptr ? thisptr->logic : nullptr;
+    const TurnStartAutosave turnStartAutosave{thisptr ? thisptr->logic : nullptr, playerId};
     const TurnIncomeScope incomeScope{logic};
     rememberHumanPlayers(logic);
     const bool credited = isIncomeCredited(logic, playerId);

@@ -103,6 +103,21 @@
     Specify `carryOverItemsMax` in [userSettings.lua](Scripts/userSettings.lua).
   </details>
 - <details>
+    <summary>Allows to keep several rotating autosaves: at the start and the end of a turn and right before a battle;</summary>
+
+    Specify `saveGame.autoSave` in [userSettings.lua](Scripts/userSettings.lua). In network games only turns and battles of the host are saved, other players are not notified about the saves made before battles.
+  </details>
+- <details>
+    <summary>Allows to browse subfolders of the save folder when loading a game;</summary>
+
+    Specify `saveGame.folders` in [userSettings.lua](Scripts/userSettings.lua).
+  </details>
+- <details>
+    <summary>Allows to delete old autosaves and extra quick saves when the game starts;</summary>
+
+    Specify `saveGame.cleanup` in [userSettings.lua](Scripts/userSettings.lua).
+  </details>
+- <details>
     <summary>Allows to add new music tracks for battle and capital cities;</summary>
 
     New music tracks name format follows original game naming convention.    

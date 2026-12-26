@@ -32,6 +32,71 @@ settings = {
 	-- between campaign scenarios [0 : INT_MAX]
 	carryOverItemsMax = 5,
 
+	-- Everything about saved games
+	saveGame = {
+
+		-- Rotating autosaves. Created in the save folder:
+		--   AutoSave_Single_<Event>_<Slot>.sg
+		--   AutoSave_Hotseat_<Event>_<Slot>.sg
+		--   AutoSave_Network_<Event>_<Host>_<Player>_<Slot>.sg
+		-- or, for network games when the folders below are enabled:
+		--   <Opponent>/<Event>_<Slot>.sg
+		-- Event is TurnStart, TurnEnd or Battle, sagas use .csg extension.
+		--
+		-- In network games these settings work only for the host:
+		-- only turns and battles of the host are saved.
+		autoSave = {
+			-- Number of files kept for each event, the oldest one is overwritten [0 : 999]
+			-- 0 disables rotating autosaves and brings the original autosave back
+			slots = 20,
+
+			-- Save when a player's turn begins
+			turnStart = true,
+
+			-- Save when a player ends the turn
+			turnEnd = true,
+
+			-- Save when a player's stack is about to move into a battle:
+			-- it is still in place and has all its movement points.
+			-- Other players are not notified about these saves
+			beforeBattle = true,
+
+			-- Keep the original autosave made by the end turn button too
+			original = false,
+		},
+
+		-- Subfolders of the save folder in the load game menus.
+		-- Folders are always above the files, double click opens them.
+		folders = {
+			-- true:  show folders, create autosaves of network games
+			--        in folders named after the opponents
+			-- false: original behavior
+			enabled = false,
+
+			-- true:  recently changed folders and files are on top
+			-- false: sort by name
+			sortByDate = true,
+		},
+
+		-- Cleans the save folder once per game launch, before the main menu is shown.
+		-- Files are deleted permanently.
+		-- maxAgeMonths deletes only files with names of the autosaves above
+		-- and copies made by the wrapper: Archive/<Date>/~<Name>-<Date>-<Time>-<Turn>.sg
+		-- quickSaves deletes only files named QuickSave<Number>.sg
+		-- Other saves are never deleted. Rename an autosave or a quick save to keep it.
+		cleanup = {
+			-- Delete files not changed for this number of months, 30 days each [0 : 12]
+			-- 0 disables this
+			maxAgeMonths = 0,
+
+			-- Number of the latest quick saves to keep regardless of their age [0 : 500]
+			-- When the numbers reach 500, the remaining files are renumbered from 000:
+			-- the wrapper overwrites a single file after number 999.
+			-- 0 disables both
+			quickSaves = 0,
+		},
+	},
+
 	-- Custom item category order used by:
 	-- BTN_SORT_L_CUSTOM
 	-- BTN_SORT_R_CUSTOM

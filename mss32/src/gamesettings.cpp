@@ -28,18 +28,22 @@ static std::array<Api, 4> functions = {{
     // Akella
     Api{
         (Api::SetDefaultPlayerName)0x61bb36,
+        (Api::GetSaveGameFolder)0x61b7ad,
     },
     // Russobit
     Api{
         (Api::SetDefaultPlayerName)0x61bb36,
+        (Api::GetSaveGameFolder)0x61b7ad,
     },
     // Gog
     Api{
         (Api::SetDefaultPlayerName)0x61a64b,
+        (Api::GetSaveGameFolder)0x61a2c2,
     },
     // Scenario Editor
     Api{
         (Api::SetDefaultPlayerName)nullptr,
+        (Api::GetSaveGameFolder)nullptr,
     },
 }};
 // clang-format on

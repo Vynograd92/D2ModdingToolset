@@ -135,6 +135,7 @@ struct GameSettings
 };
 
 assert_size(GameSettings, 468);
+assert_offset(GameSettings, saveGameFolder, 228);
 
 namespace GameSettingsApi {
 
@@ -143,6 +144,9 @@ struct Api
     /** Also updates 'Disciple.ini' file. */
     using SetDefaultPlayerName = void(__thiscall*)(GameSettings** thisptr, const char* playerName);
     SetDefaultPlayerName setDefaultPlayerName;
+
+    using GetSaveGameFolder = const char*(__thiscall*)(const GameSettings* const* thisptr);
+    GetSaveGameFolder getSaveGameFolder;
 };
 
 Api& get();

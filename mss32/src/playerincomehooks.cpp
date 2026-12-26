@@ -18,6 +18,7 @@
  */
 
 #include "playerincomehooks.h"
+#include "autosavehooks.h"
 #include "currency.h"
 #include "currencyview.h"
 #include "fortcategory.h"
@@ -198,6 +199,8 @@ void __stdcall grantStartingResourcesHooked(game::IMidgardObjectMap* objectMap, 
     if (grant) {
         grantStartingResourcesOriginal(objectMap, gold, mana);
     }
+
+    onStartingResourcesGranted();
 }
 
 bool isHumanPlayer(const game::CMidServerLogic* logic, const game::CMidgardID* playerId)

@@ -184,6 +184,14 @@ struct Api
                                                        unsigned int wParam,
                                                        long lParam);
     StartMenuMessageCallback startMenuMessageCallback;
+
+    /** Returns path to the current saga file (.csg), empty string if saga is not played. */
+    using GetScenarioFilePath = const char*(__thiscall*)(const CMidgard* thisptr);
+    GetScenarioFilePath getScenarioFilePath;
+
+    /** Returns value the game passes along with saga file path when saving. */
+    using GetCampaignData = void*(__thiscall*)(const CMidgard* thisptr);
+    GetCampaignData getCampaignData;
 };
 
 Api& get();

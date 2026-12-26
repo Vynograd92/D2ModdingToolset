@@ -1606,6 +1606,27 @@
     <ClCompile Include="src\bindings\globalunitsview.cpp">
       <Filter>bindings</Filter>
     </ClCompile>
+    <ClCompile Include="src\autosavehooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\cmdgamesavedmsg.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gamecatalog.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\loadgameinterf.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\savecleanup.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\savefoldershooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\effectbattle.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
     <ClCompile Include="src\quicksavehook.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4042,6 +4063,27 @@
     <ClInclude Include="include\batattackboostdamage.h" />
     <ClInclude Include="include\bindings\globalunitsview.h">
       <Filter>bindings</Filter>
+    </ClInclude>
+    <ClInclude Include="include\autosavehooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\cmdgamesavedmsg.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gamecatalog.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\loadgameinterf.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\savecleanup.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\savefoldershooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\effectbattle.h">
+      <Filter>game</Filter>
     </ClInclude>
     <ClInclude Include="include\quicksavehook.h">
       <Filter>hooks</Filter>

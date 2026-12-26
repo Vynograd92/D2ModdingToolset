@@ -27,8 +27,12 @@
 #include "buildstructinterf.h"
 #include "citystackinterf.h"
 #include "commandmsg.h"
+#include "gamecatalog.h"
+#include "gamesettings.h"
+#include "loadgameinterf.h"
 #include "condinterf.h"
 #include "currency.h"
+#include "cmdgamesavedmsg.h"
 #include "trainingcostapi.h"
 #include "d2osexception.h"
 #include "ddcarryoveritems.h"
@@ -197,6 +201,15 @@ struct OriginalFunctions
     game::CMidServerLogicApi::Api::CheckEventConditions checkEventConditions;
     game::CMidServerLogicApi::Api::ExecuteEventEffects executeEventEffects;
     game::CMidServerLogicApi::Api::ProcessZeroTurn processZeroTurn;
+    game::CMidServerLogicApi::Api::EndTurn midServerLogicEndTurn;
+    game::CCmdGameSavedMsgApi::Api::Constructor cmdGameSavedMsgCtor;
+    game::StratInterfSendSaveGameMsgToServer sendSaveGameMsgToServer;
+    game::GameSettingsApi::Api::GetSaveGameFolder getSaveGameFolder;
+    game::CMenuLoadVftable::CreateScensCatalog menuLoadCreateScensCatalog;
+    game::CMenuLoadApi::Api::ButtonCallback menuLoadButtonLoadCallback;
+    game::CLoadGameInterfApi::Api::Constructor loadGameInterfCtor;
+    game::CLoadGameInterfApi::Api::ButtonCallback loadGameInterfButtonLoadCallback;
+    game::GameCatalogApi::Api::GetDescriptionTexts getCatalogDescriptionTexts;
     game::CMidServerLogicApi::Api::CreateImportedLeader createImportedLeader;
 
     game::ITestConditionVftable::Test testFrequency;
