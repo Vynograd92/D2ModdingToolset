@@ -27,6 +27,11 @@
 #include "attackutils.h"
 #include "autodialog.h"
 #include "autodialoghooks.h"
+#include "autosavehooks.h"
+#include "gamecatalog.h"
+#include "gamesettings.h"
+#include "loadgameinterf.h"
+#include "savefoldershooks.h"
 #include "batattackbestowwards.h"
 #include "batattackdamage.h"
 #include "batattackdefend.h"
@@ -588,6 +593,10 @@ static Hooks getGameHooks()
         {EnrollUnitInterfApi::get().constructor, enrollUnitInterfCtorHooked, (void**)&orig.enrollUnitInterfCtor},
         // Modify map before game starts
         {CMidServerLogicApi::get().processZeroTurn, processZeroTurnHooked, (void**)&orig.processZeroTurn},
+        // Support rotating autosaves
+        {CMidServerLogicApi::get().endTurn, midServerLogicEndTurnHooked, (void**)&orig.midServerLogicEndTurn},
+        {CCmdGameSavedMsgApi::get().constructor, cmdGameSavedMsgCtorHooked, (void**)&orig.cmdGameSavedMsgCtor},
+        {fn.sendSaveGameMsgToServer, sendSaveGameMsgToServerHooked, (void**)&orig.sendSaveGameMsgToServer},
         {CMidServerLogicApi::get().createImportedLeader, createImportedLeaderHooked, (void**)&orig.createImportedLeader},
         // SHOWATTACKEFFFECT, requestBattleEffect doen't work correctly. Don't use.
         {BattleViewerInterfApi::vftable()->showAttackEffect, showAttackEffectHooked, (void**)&orig.showAttackEffect},
@@ -784,6 +793,19 @@ static Hooks getGameHooks()
         || userSettings().showLandConverted != baseUserSettings().showLandConverted) {
         // Allow users to show resources panel by default
         hooks.emplace_back(HookInfo{fn.respopupInit, respopupInitHooked});
+    }
+
+    if (userSettings().saveFolders.enabled) {
+        // Allow player to browse subfolders of the save folder when loading a game
+        // clang-format off
+        hooks.push_back({CMenuLoadApi::get().createScensCatalog, menuLoadCreateScensCatalogHooked, (void**)&orig.menuLoadCreateScensCatalog});
+        hooks.push_back({CMenuLoadApi::get().buttonLoadCallback, menuLoadButtonLoadCallbackHooked, (void**)&orig.menuLoadButtonLoadCallback});
+        hooks.push_back({CLoadGameInterfApi::get().constructor, loadGameInterfCtorHooked, (void**)&orig.loadGameInterfCtor});
+        hooks.push_back({CLoadGameInterfApi::get().buttonLoadCallback, loadGameInterfButtonLoadCallbackHooked, (void**)&orig.loadGameInterfButtonLoadCallback});
+        hooks.push_back({GameCatalogApi::get().getDescriptionTexts, getCatalogDescriptionTextsHooked, (void**)&orig.getCatalogDescriptionTexts});
+        // Create autosaves of network games in subfolders
+        hooks.push_back({GameSettingsApi::get().getSaveGameFolder, getSaveGameFolderHooked, (void**)&orig.getSaveGameFolder});
+        // clang-format on
     }
 
     if (userSettings().carryOverItemsMax != baseUserSettings().carryOverItemsMax) {

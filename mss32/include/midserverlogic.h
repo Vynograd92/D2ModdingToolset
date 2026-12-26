@@ -232,6 +232,24 @@ struct Api
     using CreateImportedLeader = void(__thiscall*)(game::CMidServerLogic* thisptr,
                                                    std::uint32_t playerNetId);
     CreateImportedLeader createImportedLeader;
+
+    /**
+     * Saves the game to the save folder and informs clients with CCmdGameSavedMsg.
+     * Except for hotseat, returns false if playerNetId is not the host.
+     * @param[in] name save file name without extension.
+     * @param[in] campaignFile saga file path, empty outside of sagas.
+     */
+    using SaveGame = bool(__thiscall*)(CMidServerLogic* thisptr,
+                                       const char* name,
+                                       int autosave,
+                                       const char* campaignFile,
+                                       void* campaignData,
+                                       std::uint32_t playerNetId);
+    SaveGame saveGame;
+
+    /** Ends turn of the current player and begins the next one. */
+    using EndTurn = bool(__thiscall*)(CMidServerLogic** thisptr, const CMidgardID* playerId);
+    EndTurn endTurn;
 };
 
 Api& get();

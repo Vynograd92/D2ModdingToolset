@@ -114,6 +114,12 @@ struct Api
 
     using CreateServer = void(__thiscall*)(CMenuLoad* thisptr);
     CreateServer createServer;
+
+    CMenuLoadVftable::CreateScensCatalog createScensCatalog;
+
+    /** Shows description of the selected save. */
+    using ListBoxUpdateCallback = void(__thiscall*)(CMenuLoad* thisptr, int index);
+    ListBoxUpdateCallback listBoxUpdateCallback;
 };
 
 Api& get();

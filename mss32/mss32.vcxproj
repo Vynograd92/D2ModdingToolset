@@ -182,6 +182,13 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\autodialog.cpp" />
     <ClCompile Include="src\autodialogfile.cpp" />
     <ClCompile Include="src\autodialoghooks.cpp" />
+    <ClCompile Include="src\autosavehooks.cpp" />
+    <ClCompile Include="src\cmdgamesavedmsg.cpp" />
+    <ClCompile Include="src\gamecatalog.cpp" />
+    <ClCompile Include="src\loadgameinterf.cpp" />
+    <ClCompile Include="src\savecleanup.cpp" />
+    <ClCompile Include="src\savefoldershooks.cpp" />
+    <ClCompile Include="src\effectbattle.cpp" />
     <ClCompile Include="src\autoptr.cpp" />
     <ClCompile Include="src\bindings\bagview.cpp" />
     <ClCompile Include="src\magetowerview.cpp" />
@@ -776,6 +783,13 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\autodialog.h" />
     <ClInclude Include="include\autodialogfile.h" />
     <ClInclude Include="include\autodialoghooks.h" />
+    <ClInclude Include="include\autosavehooks.h" />
+    <ClInclude Include="include\cmdgamesavedmsg.h" />
+    <ClInclude Include="include\gamecatalog.h" />
+    <ClInclude Include="include\loadgameinterf.h" />
+    <ClInclude Include="include\savecleanup.h" />
+    <ClInclude Include="include\savefoldershooks.h" />
+    <ClInclude Include="include\effectbattle.h" />
     <ClInclude Include="include\autoptr.h" />
     <ClInclude Include="include\avoidflickerimage.h" />
     <ClInclude Include="include\bindings\bagview.h" />
