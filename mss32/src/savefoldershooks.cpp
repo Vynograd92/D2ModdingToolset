@@ -21,6 +21,7 @@
 #include "button.h"
 #include "d2string.h"
 #include "dialoginterf.h"
+#include "editboxinterf.h"
 #include "gamecatalog.h"
 #include "gamesettings.h"
 #include "listbox.h"
@@ -30,11 +31,15 @@
 #include "menuload.h"
 #include "midgard.h"
 #include "originalfunctions.h"
+#include "savefolders.h"
+#include "savegameinterf.h"
 #include "usersettings.h"
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <numeric>
+#include <optional>
+#include <regex>
 #include <spdlog/spdlog.h>
 #include <string>
 #include <system_error>
@@ -47,17 +52,45 @@ namespace {
 
 namespace fs = std::filesystem;
 
-const char* getSaveGameFolder()
+/** Folder currently shown in the save game interface. Used by the client thread only. */
+std::optional<fs::path> saveInterfFolder;
+
+/** Makes sortable text from the folder names like 31-12-2026. */
+std::string getSortKey(const std::string& name)
 {
-    const auto* midgard = game::CMidgardApi::get().instance();
-    if (!midgard || !midgard->data || !midgard->data->settings || !*midgard->data->settings) {
-        return nullptr;
+    static const std::regex date{R"(\[(\d{2})-(\d{2})-(\d{4})\]\.dir)"};
+
+    std::smatch match;
+    if (std::regex_match(name, match, date)) {
+        return match[3].str() + match[2].str() + match[1].str();
     }
 
-    return (*midgard->data->settings)->saveGameFolder.string;
+    return name;
 }
 
-game::IGameCatalog* createFilesCatalog(const std::string& folder,
+/** Files shown by the catalog. */
+enum class CatalogFiles
+{
+    Saves, /**< .sg */
+    Sagas, /**< .csg */
+    All,
+};
+
+game::IGameCatalog* createSagaCatalog(const std::string& folder)
+{
+    using namespace game;
+
+    const auto& catalogApi = GameCatalogApi::get();
+    const auto& memory = Memory::get();
+
+    auto* sagas = (SagaDataArray*)memory.allocate(sizeof(SagaDataArray));
+    catalogApi.sagaDataArrayCtor(sagas, folder.c_str(), 0);
+
+    auto* catalog = (CCustomCampaignCatalog*)memory.allocate(sizeof(CCustomCampaignCatalog));
+    return catalogApi.sagaCatalogCtor(catalog, sagas);
+}
+
+game::IGameCatalog* createSavesCatalog(const std::string& folder,
                                        game::ICatalogValidate* catalogValidate)
 {
     using namespace game;
@@ -70,6 +103,27 @@ game::IGameCatalog* createFilesCatalog(const std::string& folder,
 
     auto* catalog = (CScensCatalog*)memory.allocate(sizeof(CScensCatalog));
     return catalogApi.scensCatalogCtor(catalog, scenarios);
+}
+
+game::IGameCatalog* createFilesCatalog(const std::string& folder,
+                                       CatalogFiles files,
+                                       game::ICatalogValidate* catalogValidate)
+{
+    using namespace game;
+
+    switch (files) {
+    case CatalogFiles::Saves:
+        return createSavesCatalog(folder, catalogValidate);
+    case CatalogFiles::Sagas:
+        return createSagaCatalog(folder);
+    default:
+        break;
+    }
+
+    auto* saves = createSavesCatalog(folder, catalogValidate);
+    auto* sagas = createSagaCatalog(folder);
+    auto* catalog = (CMergedCatalog*)Memory::get().allocate(sizeof(CMergedCatalog));
+    return GameCatalogApi::get().mergedCatalogCtor(catalog, saves, sagas);
 }
 
 struct FolderInfo
@@ -95,7 +149,9 @@ FolderInfo getFolderInfo(const fs::directory_entry& folder)
             result.time = (std::max)(result.time, time);
         }
 
-        if (_wcsicmp(it->path().extension().c_str(), L".sg") == 0) {
+        const auto extension{it->path().extension()};
+        if (_wcsicmp(extension.c_str(), L".sg") == 0
+            || _wcsicmp(extension.c_str(), L".csg") == 0) {
             ++result.savesCount;
         }
     }
@@ -145,7 +201,8 @@ class FolderCatalog : public game::IGameCatalog
 public:
     /** Takes ownership of the root catalog. */
     FolderCatalog(game::IGameCatalog* rootCatalog,
-                  const char* rootFolder,
+                  const fs::path& rootFolder,
+                  CatalogFiles catalogFiles,
                   game::ICatalogValidate* catalogValidate);
 
     static FolderCatalog* cast(game::IGameCatalog* catalog);
@@ -160,6 +217,11 @@ public:
     std::string getFolderText(int index) const;
     /** Returns false if the folder can not be opened, contents stay the same in this case. */
     bool openFolder(int index);
+    bool openFolder(const fs::path& folder);
+    /** Returns the current folder, relative to the root one. */
+    const fs::path& getFolder() const;
+    /** Returns index of the first save file, 0 if there are only folders. */
+    int getFirstFile() const;
 
 private:
     struct Folder
@@ -207,6 +269,7 @@ private:
 
     game::IGameCatalog* m_rootCatalog;
     game::IGameCatalog* m_folderCatalog{};
+    CatalogFiles m_catalogFiles;
     game::ICatalogValidate* m_catalogValidate;
     fs::path m_root;
     fs::path m_current;
@@ -215,9 +278,11 @@ private:
 };
 
 FolderCatalog::FolderCatalog(game::IGameCatalog* rootCatalog,
-                             const char* rootFolder,
+                             const fs::path& rootFolder,
+                             CatalogFiles catalogFiles,
                              game::ICatalogValidate* catalogValidate)
     : m_rootCatalog{rootCatalog}
+    , m_catalogFiles{catalogFiles}
     , m_catalogValidate{catalogValidate}
     , m_root{rootFolder}
     , m_folders{readFolders(m_root, {})}
@@ -298,8 +363,10 @@ std::vector<FolderCatalog::Folder> FolderCatalog::readFolders(const fs::path& ro
             return std::tolower(a) < std::tolower(b);
         };
         std::sort(folders.begin(), folders.end(), [&less](const Folder& a, const Folder& b) {
-            return std::lexicographical_compare(a.title.begin(), a.title.end(), b.title.begin(),
-                                                b.title.end(), less);
+            const auto first{getSortKey(a.title)};
+            const auto second{getSortKey(b.title)};
+            return std::lexicographical_compare(first.begin(), first.end(), second.begin(),
+                                                second.end(), less);
         });
     }
 
@@ -338,13 +405,29 @@ std::string FolderCatalog::getFolderText(int index) const
     return fmt::format("{:s} ({:d})", folder.path.filename().string(), folder.info.savesCount);
 }
 
+const fs::path& FolderCatalog::getFolder() const
+{
+    return m_current;
+}
+
+int FolderCatalog::getFirstFile() const
+{
+    return m_files.empty() ? 0 : static_cast<int>(m_folders.size());
+}
+
 bool FolderCatalog::openFolder(int index)
+{
+    // Do not pass a reference, contents of the catalog are about to change
+    const auto folder{m_folders[index].path};
+    return openFolder(folder);
+}
+
+bool FolderCatalog::openFolder(const fs::path& folder)
 {
     // The game uses buffers of this size
     constexpr std::size_t maxPathLength{260};
 
     try {
-        const auto folder{m_folders[index].path};
         game::IGameCatalog* catalog{};
 
         auto folders{readFolders(m_root, folder)};
@@ -358,7 +441,7 @@ bool FolderCatalog::openFolder(int index)
                 }
             }
 
-            catalog = createFilesCatalog(fullPath.string(), m_catalogValidate);
+            catalog = createFilesCatalog(fullPath.string(), m_catalogFiles, m_catalogValidate);
         }
 
         auto files{sortFiles(catalog ? catalog : m_rootCatalog)};
@@ -489,15 +572,23 @@ void __fastcall FolderCatalog::getRaces(const FolderCatalog* thisptr,
 
 /** Returns the same catalog if it can not be wrapped. */
 game::IGameCatalog* wrapCatalog(game::IGameCatalog* catalog,
-                                game::ICatalogValidate* catalogValidate)
+                                CatalogFiles catalogFiles,
+                                game::ICatalogValidate* catalogValidate,
+                                const fs::path& folder)
 {
-    const char* folder = getSaveGameFolder();
-    if (!catalog || !folder || !*folder) {
+    const auto root{getSaveRoot()};
+    if (!catalog || root.empty()) {
         return catalog;
     }
 
     try {
-        return new FolderCatalog(catalog, folder, catalogValidate);
+        auto* result = new FolderCatalog(catalog, root, catalogFiles, catalogValidate);
+        if (!folder.empty()) {
+            // Shows the save folder itself in case of an error
+            result->openFolder(folder);
+        }
+
+        return result;
     } catch (const std::exception& e) {
         spdlog::error("Can not read subfolders of the save folder: {:s}", e.what());
         return catalog;
@@ -507,7 +598,39 @@ game::IGameCatalog* wrapCatalog(game::IGameCatalog* catalog,
     }
 }
 
-/** Shows new contents of the catalog and selects its first element. */
+int getFirstFile(const game::IGameCatalog* catalog)
+{
+    const auto* folderCatalog = FolderCatalog::cast(catalog);
+    return folderCatalog ? folderCatalog->getFirstFile() : 0;
+}
+
+SaveMode getMenuMode(const game::CMenuLoad* menu)
+{
+    const auto& menuApi = game::CMenuLoadApi::get();
+    const void* vftable = menu->CMenuBase::vftable;
+    if (vftable == menuApi.hotseatVftable) {
+        return SaveMode::Hotseat;
+    }
+
+    if (vftable == menuApi.campaignVftable) {
+        return SaveMode::Campaign;
+    }
+
+    if (vftable == menuApi.sagaVftable) {
+        return SaveMode::Saga;
+    }
+
+    // Set by all the menus except for the network ones
+    return menu->menuLoadData->useWaitInterf ? SaveMode::Single : SaveMode::Network;
+}
+
+/** Player types name of the save there. */
+game::CEditBoxInterf* findSaveNameEditBox(game::CSaveGameInterf* interf)
+{
+    return game::CDialogInterfApi::get().findEditBox(interf->dialog, "EDIT_SAVE_EDIT");
+}
+
+/** Shows new contents of the catalog and selects its first save file. */
 template <typename T, typename Callback>
 void updateListBox(T* menu,
                    game::CDialogInterf* dialog,
@@ -526,8 +649,9 @@ void updateListBox(T* menu,
     auto* listBox = dialogApi.findListBox(dialog, listBoxName);
     listBoxApi.setElementsTotal(listBox, count);
     if (count > 0) {
-        listBoxApi.setSelectedIndex(listBox, 0);
-        updateCallback(menu, 0);
+        const int index = getFirstFile(catalog);
+        listBoxApi.setSelectedIndex(listBox, index);
+        updateCallback(menu, index);
     }
 }
 
@@ -569,7 +693,33 @@ game::CScensCatalog* __fastcall menuLoadCreateScensCatalogHooked(
 {
     auto* catalog = getOriginalFunctions().menuLoadCreateScensCatalog(thisptr, catalogValidate);
     // The game accesses this catalog only by its virtual methods
-    return static_cast<game::CScensCatalog*>(wrapCatalog(catalog, catalogValidate));
+    return static_cast<game::CScensCatalog*>(
+        wrapCatalog(catalog, CatalogFiles::Saves, catalogValidate,
+                    getLoadFolder(getMenuMode(thisptr))));
+}
+
+game::CScensCatalog* __fastcall menuLoadCreateSagaCatalogHooked(
+    const game::CMenuLoad* thisptr,
+    int /*%edx*/,
+    game::ICatalogValidate* catalogValidate)
+{
+    auto* catalog = getOriginalFunctions().menuLoadCreateSagaCatalog(thisptr, catalogValidate);
+    return static_cast<game::CScensCatalog*>(
+        wrapCatalog(catalog, CatalogFiles::Sagas, nullptr, getLoadFolder(SaveMode::Saga)));
+}
+
+void __fastcall menuLoadSetupGameCatalogHooked(game::CMenuLoad* thisptr, int /*%edx*/)
+{
+    getOriginalFunctions().menuLoadSetupGameCatalog(thisptr);
+
+    // The game selects the first element, skip the folders
+    const int index = getFirstFile(thisptr->menuLoadData->gameCatalog);
+    if (index > 0) {
+        auto* dialog = game::CMenuBaseApi::get().getDialogInterface(thisptr);
+        auto* listBox = game::CDialogInterfApi::get().findListBox(dialog, "TLBOX_GAME_SLOT");
+        game::CListBoxInterfApi::get().setSelectedIndex(listBox, index);
+        game::CMenuLoadApi::get().listBoxUpdateCallback(thisptr, index);
+    }
 }
 
 void __fastcall menuLoadButtonLoadCallbackHooked(game::CMenuLoad* thisptr, int /*%edx*/)
@@ -590,7 +740,8 @@ game::CLoadGameInterf* __fastcall loadGameInterfCtorHooked(game::CLoadGameInterf
     getOriginalFunctions().loadGameInterfCtor(thisptr, task, a3);
 
     auto& catalog = thisptr->data->gameCatalog;
-    auto* wrapped = wrapCatalog(catalog, nullptr);
+    auto* wrapped = wrapCatalog(catalog, CatalogFiles::All, nullptr,
+                                getLoadFolder(getCurrentSaveMode()));
     if (wrapped != catalog) {
         catalog = wrapped;
         updateListBox(thisptr, thisptr->dialog, "TLBOX_GAME_LIST", catalog,
@@ -608,6 +759,84 @@ void __fastcall loadGameInterfButtonLoadCallbackHooked(game::CLoadGameInterf* th
                             game::CLoadGameInterfApi::get().listBoxUpdateCallback)) {
         getOriginalFunctions().loadGameInterfButtonLoadCallback(thisptr);
     }
+}
+
+game::CSaveGameInterf* __fastcall saveGameInterfCtorHooked(game::CSaveGameInterf* thisptr,
+                                                           int /*%edx*/,
+                                                           game::ITask* task,
+                                                           void* a3)
+{
+    saveInterfFolder.reset();
+    return getOriginalFunctions().saveGameInterfCtor(thisptr, task, a3);
+}
+
+game::CScensCatalog* __cdecl saveGameInterfCreateCatalogHooked()
+{
+    auto* catalog = getOriginalFunctions().saveGameInterfCreateCatalog();
+    // The folder is already set when the catalog is updated after a file was deleted
+    if (!saveInterfFolder) {
+        saveInterfFolder = getSaveFolder(getCurrentSaveMode());
+    }
+
+    auto* wrapped = wrapCatalog(catalog, isSagaPlayed() ? CatalogFiles::Sagas : CatalogFiles::Saves,
+                                nullptr, *saveInterfFolder);
+    const auto* folderCatalog = FolderCatalog::cast(wrapped);
+    saveInterfFolder = folderCatalog ? folderCatalog->getFolder() : fs::path{};
+    // The game accesses this catalog only by its virtual methods
+    return static_cast<game::CScensCatalog*>(wrapped);
+}
+
+void __fastcall saveGameInterfListBoxUpdateCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                          int /*%edx*/,
+                                                          int index)
+{
+    getOriginalFunctions().saveGameInterfListBoxUpdateCallback(thisptr, index);
+
+    const auto* catalog = FolderCatalog::cast(thisptr->data->gameCatalog);
+    if (catalog && catalog->isFolder(index)) {
+        game::CEditBoxInterfApi::get().setString(findSaveNameEditBox(thisptr), "");
+    }
+}
+
+void __fastcall saveGameInterfButtonSaveCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                       int /*%edx*/)
+{
+    auto* editBox = findSaveNameEditBox(thisptr);
+    const char* name = editBox->data->editBoxData.inputString.string;
+    // Player has selected a folder and then entered the name: save to the current folder
+    const bool nameEntered = name && *name;
+
+    auto* catalog = thisptr->data->gameCatalog;
+    if (nameEntered
+        || !openSelectedFolder(thisptr, thisptr->dialog, "TLBOX_SAVE_LIST", catalog,
+                               game::CSaveGameInterfApi::get().listBoxUpdateCallback)) {
+        getOriginalFunctions().saveGameInterfButtonSaveCallback(thisptr);
+        return;
+    }
+
+    saveInterfFolder = FolderCatalog::cast(catalog)->getFolder();
+    // The same as when the interface opens, prevents accidental overwriting
+    game::CEditBoxInterfApi::get().setString(editBox, "");
+}
+
+void __fastcall saveGameInterfButtonDeleteCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                         int /*%edx*/)
+{
+    if (const auto* catalog = FolderCatalog::cast(thisptr->data->gameCatalog)) {
+        auto* listBox = game::CDialogInterfApi::get().findListBox(thisptr->dialog,
+                                                                  "TLBOX_SAVE_LIST");
+        const int index = game::CListBoxInterfApi::get().selectedIndex(listBox);
+        if (index < 0 || index >= catalog->getCount() || catalog->isFolder(index)) {
+            return;
+        }
+    }
+
+    getOriginalFunctions().saveGameInterfButtonDeleteCallback(thisptr);
+}
+
+std::filesystem::path getSaveInterfFolder()
+{
+    return saveInterfFolder ? *saveInterfFolder : fs::path{};
 }
 
 void __stdcall getCatalogDescriptionTextsHooked(const game::IGameCatalog* catalog,

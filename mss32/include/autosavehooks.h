@@ -22,10 +22,13 @@
 
 #include "d2list.h"
 #include "midgardid.h"
+#include <cstdint>
 
 namespace game {
 struct CCmdGameSavedMsg;
 struct CMidServerLogic;
+struct CMidgard;
+struct CPhaseGame;
 struct GameSettings;
 struct IEventEffect;
 } // namespace game
@@ -101,6 +104,12 @@ void onPlayerStartedScenario(game::CMidServerLogic* logic, bool firstPlayer, boo
 /** Saves beginning of the first turn, when everything is ready for the first player. */
 void onStartingResourcesGranted();
 
+/** Saves beginning of the first turn in the next scenario of a campaign or a saga. */
+bool __fastcall midServerLogicNextScenarioMsgHandlerHooked(game::CMidServerLogic* thisptr,
+                                                           int /*%edx*/,
+                                                           const void* nextScenarioMsg,
+                                                           std::uint32_t playerNetId);
+
 /** Hides autosaves made before battles of the host from the remote players. */
 game::CCmdGameSavedMsg* __fastcall cmdGameSavedMsgCtorHooked(game::CCmdGameSavedMsg* thisptr,
                                                              int /*%edx*/,
@@ -108,9 +117,29 @@ game::CCmdGameSavedMsg* __fastcall cmdGameSavedMsgCtorHooked(game::CCmdGameSaved
                                                              const char* filePath,
                                                              bool autosave);
 
-/** Allows autosaves to be created in subfolders, the game always uses the save folder itself. */
+/** Allows saves to be created in subfolders, the game always uses the save folder itself. */
 const char* __fastcall getSaveGameFolderHooked(const game::GameSettings* const* thisptr,
                                                int /*%edx*/);
+
+/** Supports names with a subfolder, for example 'Single/TurnStart_001'. */
+bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
+                                             int /*%edx*/,
+                                             const char* name,
+                                             int autosave,
+                                             const char* campaignFile,
+                                             void* campaignData,
+                                             std::uint32_t playerNetId);
+
+/** Adds subfolder to the names of the saves requested by the player. */
+void __fastcall sendSaveGameMsgHooked(game::CPhaseGame* thisptr,
+                                      int /*%edx*/,
+                                      const char* name,
+                                      bool autosave);
+
+bool __stdcall isSaveReadOnlyHooked(const char* name);
+
+/** Remembers folder of the save that is loaded while the game is being played. */
+void __fastcall loadSaveFileHooked(game::CMidgard* thisptr, int /*%edx*/, const char* filePath);
 
 /** Skips the original autosave of the end turn button if it is disabled. */
 void __fastcall sendSaveGameMsgToServerHooked(void* thisptr,

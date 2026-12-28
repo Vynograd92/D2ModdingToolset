@@ -1624,6 +1624,30 @@
     <ClCompile Include="src\savefoldershooks.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\savefolders.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\campaigninfo.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sagafile.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stackcreationhooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\transferleaderhooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sagaprogress.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\midcampaign.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\savegameinterf.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
     <ClCompile Include="src\effectbattle.cpp">
       <Filter>game</Filter>
     </ClCompile>
@@ -4081,6 +4105,27 @@
     </ClInclude>
     <ClInclude Include="include\savefoldershooks.h">
       <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\savefolders.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\campaigninfo.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\sagafile.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\stackcreationhooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\transferleaderhooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\sagaprogress.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\savegameinterf.h">
+      <Filter>game</Filter>
     </ClInclude>
     <ClInclude Include="include\effectbattle.h">
       <Filter>game</Filter>

@@ -36,17 +36,24 @@ settings = {
 	saveGame = {
 
 		-- Rotating autosaves. Created in the save folder:
+		--   Single/<Event>_<Slot>.sg
+		--   Hotseat/<Event>_<Slot>.sg
+		--   Network/<Opponent>/<DD-MM-YYYY>/<Event>_<Slot>.sg
+		--   Campaign/<Campaign>/<Scenario>/<Event>_<Slot>.sg
+		--   Campaign/<Saga>/<Scenario>/<Event>_<Slot>.csg
+		-- Event is TurnStart, TurnEnd or Battle. Date is the day when the game was started,
+		-- a restored game continues in the folder it was loaded from.
+		-- When the folders below are disabled:
 		--   AutoSave_Single_<Event>_<Slot>.sg
 		--   AutoSave_Hotseat_<Event>_<Slot>.sg
 		--   AutoSave_Network_<Event>_<Host>_<Player>_<Slot>.sg
-		-- or, for network games when the folders below are enabled:
-		--   <Opponent>/<Event>_<Slot>.sg
-		-- Event is TurnStart, TurnEnd or Battle, sagas use .csg extension.
+		-- Sagas use .csg extension.
 		--
 		-- In network games these settings work only for the host:
 		-- only turns and battles of the host are saved.
 		autoSave = {
-			-- Number of files kept for each event, the oldest one is overwritten [0 : 999]
+			-- Number of files kept for each event in each folder,
+			-- the oldest one is overwritten [0 : 999]
 			-- 0 disables rotating autosaves and brings the original autosave back
 			slots = 20,
 
@@ -65,13 +72,14 @@ settings = {
 			original = false,
 		},
 
-		-- Subfolders of the save folder in the load game menus.
+		-- Subfolders of the save folder in the load and save game menus.
 		-- Folders are always above the files, double click opens them.
+		-- Quick saves are created in the same folder as autosaves.
+		-- The last used folders are stored in folders.ini of the save folder.
 		folders = {
-			-- true:  show folders, create autosaves of network games
-			--        in folders named after the opponents
+			-- true:  show folders and create saves in them
 			-- false: original behavior
-			enabled = false,
+			enabled = true,
 
 			-- true:  recently changed folders and files are on top
 			-- false: sort by name
@@ -86,10 +94,12 @@ settings = {
 		-- Other saves are never deleted. Rename an autosave or a quick save to keep it.
 		cleanup = {
 			-- Delete files not changed for this number of months, 30 days each [0 : 12]
+			-- Empty folders inside Single, Hotseat, Network and Campaign are deleted too
 			-- 0 disables this
 			maxAgeMonths = 0,
 
-			-- Number of the latest quick saves to keep regardless of their age [0 : 500]
+			-- Number of the latest quick saves to keep in each folder
+			-- regardless of their age [0 : 500]
 			-- When the numbers reach 500, the remaining files are renumbered from 000:
 			-- the wrapper overwrites a single file after number 999.
 			-- 0 disables both

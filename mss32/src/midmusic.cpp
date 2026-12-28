@@ -30,21 +30,30 @@ static std::array<Api, 3> functions = {{
         (Api::FreeStrings)0x5ab139,
         (Api::PlayFile)0x5aa9d6,
         (Api::PlayBattleTrack)0x5aab4f,
-        (Api::PlayCapitalTrack)0x5aaf31
+        (Api::PlayCapitalTrack)0x5aaf31,
+        (Api::GetInstance)0x5aa593,
+        (Api::Stop)0x5aa8e1,
+        (Api::CreateOrFreePtr)0x404343,
     },
     // Russobit
     Api{
         (Api::FreeStrings)0x5ab139,
         (Api::PlayFile)0x5aa9d6,
         (Api::PlayBattleTrack)0x5aab4f,
-        (Api::PlayCapitalTrack)0x5aaf31
+        (Api::PlayCapitalTrack)0x5aaf31,
+        (Api::GetInstance)0x5aa593,
+        (Api::Stop)0x5aa8e1,
+        (Api::CreateOrFreePtr)0x404343,
     },
     // Gog
     Api{
         (Api::FreeStrings)0x5aa3c1,
         (Api::PlayFile)0x5a9c5e,
         (Api::PlayBattleTrack)0x5a9dd7,
-        (Api::PlayCapitalTrack)0x5aa1b9
+        (Api::PlayCapitalTrack)0x5aa1b9,
+        (Api::GetInstance)0x5a981b,
+        (Api::Stop)0x5a9b69,
+        (Api::CreateOrFreePtr)0x403fd3,
     }
 }};
 // clang-format on

@@ -29,18 +29,27 @@ static std::array<Api, 3> functions = {{
     Api{
         (Api::ScenarioDataArrayCtor)0x6055cc,
         (Api::ScensCatalogCtor)0x50723c,
+        (Api::SagaDataArrayCtor)0x66cb5c,
+        (Api::SagaCatalogCtor)0x507398,
+        (Api::MergedCatalogCtor)0x507541,
         (Api::GetDescriptionTexts)0x4f1529,
     },
     // Russobit
     Api{
         (Api::ScenarioDataArrayCtor)0x6055cc,
         (Api::ScensCatalogCtor)0x50723c,
+        (Api::SagaDataArrayCtor)0x66cb5c,
+        (Api::SagaCatalogCtor)0x507398,
+        (Api::MergedCatalogCtor)0x507541,
         (Api::GetDescriptionTexts)0x4f1529,
     },
     // Gog
     Api{
         (Api::ScenarioDataArrayCtor)0x6040d9,
         (Api::ScensCatalogCtor)0x50657a,
+        (Api::SagaDataArrayCtor)0x66b49c,
+        (Api::SagaCatalogCtor)0x5066d6,
+        (Api::MergedCatalogCtor)0x50687f,
         (Api::GetDescriptionTexts)0x4f0972,
     },
 }};

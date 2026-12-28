@@ -157,6 +157,10 @@ struct Api
     /** Returns spell area fog from IsoCmon.ff. */
     using GetSpellAreaFogImage = IMqImage2*(__stdcall*)(bool spellAllowed);
     GetSpellAreaFogImage getSpellAreaFogImage;
+
+    /** Returns animation shown when stack of specified race is created, nullptr if not found. */
+    using GetStackCreationImage = IMqImage2*(__stdcall*)(const LRaceCategory* race);
+    GetStackCreationImage getStackCreationImage;
 };
 
 Api& get();

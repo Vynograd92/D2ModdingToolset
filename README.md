@@ -108,9 +108,9 @@
     Specify `saveGame.autoSave` in [userSettings.lua](Scripts/userSettings.lua). In network games only turns and battles of the host are saved, other players are not notified about the saves made before battles.
   </details>
 - <details>
-    <summary>Allows to browse subfolders of the save folder when loading a game;</summary>
+    <summary>Allows to browse subfolders of the save folder when loading and saving a game, keeps saves of single player, hotseat and network games in separate folders;</summary>
 
-    Specify `saveGame.folders` in [userSettings.lua](Scripts/userSettings.lua).
+    Specify `saveGame.folders` in [userSettings.lua](Scripts/userSettings.lua). Autosaves and quick saves are created in `Single`, `Hotseat`, `Network\<Opponent>\<Date>` or `Campaign\<Campaign or saga>\<Scenario>`. The last used folders are stored in [folders.ini](Examples/SaveGame/folders.ini) of the save folder, the game creates this file itself.
   </details>
 - <details>
     <summary>Allows to delete old autosaves and extra quick saves when the game starts;</summary>
@@ -720,6 +720,14 @@
   </details>
 
 ### Bug fixes:
+- <details>
+    <summary>Fixes old painful bugs of the original game in sagas and campaigns;</summary>
+
+    - Fixes skipping of saga scenarios. If a saga save was loaded and then overwritten in one of the next scenarios, each overwrite dropped one more scenario from it, so a victory in the 2nd scenario could start the 7th one. Saves that are already damaged are not repaired;
+    - Fixes extra skill points of a leader transferred to the next scenario. A leader without unspent points received the points of the leader placed in the capital by the scenario author. Own unspent points of the transferred leader are kept. If no leader is transferred, the leader placed by the author is not changed;
+    - Experience of a transferred leader is reset to 0 if the leader has reached the maximum leader level of the previous scenario. Otherwise experience is kept.
+  </details>
+- Fixes missing animation and sound when an event creates a stack of the elves. Now they are the same as for the other races. Previously such stacks appeared silently, because the original game used the image `G000UU9997CREA8` that was never added to its resources. To give the elves their own animation, add an image with this name to `IsoCmon.ff`;
 - Fixes game crash in battles with summoners involved;
 - Fixes game crash when AI controlled unit with transform self attack uses alternative attack with 'adjacent' attack range;
 - Fixes game crash on 144x144 maps that occurs if there is a party standing on a lower-left or lower-right edge of the map;

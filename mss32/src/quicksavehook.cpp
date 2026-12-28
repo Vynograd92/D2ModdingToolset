@@ -21,6 +21,9 @@
 // TODO: If more strategic interface hotkeys are added, rename this file to better reflect its
 // broader purpose.
 #include "game.h"
+#include "midgard.h"
+#include "midmusic.h"
+#include "savefolders.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <settings.h>
@@ -53,11 +56,51 @@ bool isHotkeyPressed(const Hotkey& hotkey, int key)
     return true;
 }
 
+/** The same checks as in the original key handler. */
+static bool canPlayerAct(void* thisPtr)
+{
+    // Meaning unknown, the original handler ignores keys when this id is set
+    constexpr std::size_t unknownIdOffset{240};
+    if (*reinterpret_cast<const int*>(reinterpret_cast<char*>(thisPtr) + unknownIdOffset) > 0) {
+        return false;
+    }
+
+    auto phaseGame = gameFunctions().stratInterfGetPhaseGame(thisPtr);
+    return gameFunctions().phaseGameIsClientsTurn(phaseGame);
+}
+
+/** The original handler loads only QuickSave.sg from the save folder. */
+static void loadLatestQuickSave()
+{
+    const auto file{findLatestQuickSave(getCurrentSaveMode())};
+    if (file.empty()) {
+        spdlog::info("There are no quick saves to load, autosave folder is '{:s}'",
+                     getAutosaveFolder().string());
+        return;
+    }
+
+    spdlog::info("Quick load '{:s}'", file.string());
+
+    const auto& musicApi = CMidMusicApi::get();
+    SmartPtr<CMidMusic> music{};
+    musicApi.getInstance(&music);
+    musicApi.stop(music.data);
+    musicApi.createOrFreePtr(&music, nullptr);
+
+    const auto& midgardApi = CMidgardApi::get();
+    midgardApi.loadSaveFile(midgardApi.instance(), file.string().c_str());
+}
+
 int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
 {
     auto realThis = reinterpret_cast<char*>(thisPtr) - 4;
 
     if (isHotkeyPressed(userSettings().hotkeys.quickSave, key)) {
+        // Turns of other players must not be saved, order of turns is wrong in such saves
+        if (!canPlayerAct(thisPtr)) {
+            return 1;
+        }
+
         gameFunctions().sendSaveGameMsgToServer(realThis, QuickSaveName);
         return 1;
     }
@@ -70,6 +113,16 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
             return 1;
 
         gameFunctions().stratInterfOpenSelectedObject(realThis);
+        return 1;
+    }
+
+    const Hotkey quickLoad{'L', true};
+    if (userSettings().saveFolders.enabled && isHotkeyPressed(quickLoad, key)
+        && getCurrentSaveMode() != SaveMode::Network && !isSagaPlayed()) {
+        if (canPlayerAct(thisPtr)) {
+            loadLatestQuickSave();
+        }
+
         return 1;
     }
 

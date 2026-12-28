@@ -24,6 +24,7 @@
 #include "midgardid.h"
 #include "midobject.h"
 #include "racecategory.h"
+#include "smartptr.h"
 #include "textandid.h"
 #include <cstddef>
 
@@ -65,6 +66,27 @@ struct CMidCampaign : public IMidObject
 };
 
 assert_size(CMidCampaign, 12);
+
+/** Campaigns read from CCamp.dbf, contents are not described. */
+struct CampaignList;
+using CampaignListPtr = SmartPtr<CampaignList>;
+
+namespace CampaignListApi {
+
+struct Api
+{
+    /** Returns new reference to the global list. */
+    using Get = CampaignListPtr*(__stdcall*)(CampaignListPtr* campaigns);
+    Get get;
+
+    using FindById = CMidCampaign*(__thiscall*)(CampaignList* thisptr,
+                                                const CMidgardID* campaignId);
+    FindById findById;
+};
+
+Api& get();
+
+} // namespace CampaignListApi
 
 } // namespace game
 

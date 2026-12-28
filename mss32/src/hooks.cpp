@@ -29,9 +29,11 @@
 #include "autodialoghooks.h"
 #include "autosavehooks.h"
 #include "gamecatalog.h"
+#include "gameimages.h"
 #include "gamesettings.h"
 #include "loadgameinterf.h"
 #include "savefoldershooks.h"
+#include "savegameinterf.h"
 #include "batattackbestowwards.h"
 #include "batattackdamage.h"
 #include "batattackdefend.h"
@@ -220,6 +222,7 @@
 #include "sitemerchantinterfhooks.h"
 #include "smartptr.h"
 #include "stackbattleactionmsg.h"
+#include "stackcreationhooks.h"
 #include "stacktemplatecache.h"
 #include "summonhooks.h"
 #include "taskobjaddsite.h"
@@ -235,6 +238,7 @@
 #include "teststackexistshooks.h"
 #include "textboxinterf.h"
 #include "textids.h"
+#include "transferleaderhooks.h"
 #include "transformotherhooks.h"
 #include "transformselfhooks.h"
 #include "umattack.h"
@@ -329,7 +333,7 @@ static Hooks getGameHooks()
 
     // clang-format off
     Hooks hooks{
-        // Quick save and open-selected-object hotkeys on the strategic map
+        // Quick save, quick load and open-selected-object hotkeys on the strategic map
         {(void*)fn.stratInterfKeyHandler, hookedKeyHandler, (void**)&originalKeyHandler},
         // Fix game crash in battles with summoners
         {CMidUnitApi::get().removeModifier, removeModifierHooked},
@@ -595,6 +599,11 @@ static Hooks getGameHooks()
         {CMidServerLogicApi::get().processZeroTurn, processZeroTurnHooked, (void**)&orig.processZeroTurn},
         // Support rotating autosaves
         {CMidServerLogicApi::get().endTurn, midServerLogicEndTurnHooked, (void**)&orig.midServerLogicEndTurn},
+        {CMidServerLogicApi::get().nextScenarioMsgHandler, midServerLogicNextScenarioMsgHandlerHooked, (void**)&orig.midServerLogicNextScenarioMsgHandler},
+        // Do not give skill points of the replaced leader to the transferred one
+        {CMidServerLogicApi::get().transferLeader, transferLeaderHooked, (void**)&orig.transferLeader},
+        // Show stack creation animation and play its sound for the elves
+        {GameImagesApi::get().getStackCreationImage, getStackCreationImageHooked, (void**)&orig.getStackCreationImage},
         {CCmdGameSavedMsgApi::get().constructor, cmdGameSavedMsgCtorHooked, (void**)&orig.cmdGameSavedMsgCtor},
         {fn.sendSaveGameMsgToServer, sendSaveGameMsgToServerHooked, (void**)&orig.sendSaveGameMsgToServer},
         {CMidServerLogicApi::get().createImportedLeader, createImportedLeaderHooked, (void**)&orig.createImportedLeader},
@@ -634,9 +643,6 @@ static Hooks getGameHooks()
 
         // Get fog spell area image
         {GameImagesApi::get().getSpellAreaFogImage, getSpellAreaFogImageHooked, (void**)&orig.getSpellAreaFogImage},
-
-        // Quick save hotkey for host in multiplayer
-        {(void*)fn.stratInterfKeyHandler, hookedKeyHandler, (void**)&originalKeyHandler},
 
         // Allow drop loot into grave
         {CMidgardPlanApi::get().getObjectsAtPoint, getObjectsAtPointHooked, (void**)&orig.getObjectsAtPoint},
@@ -795,15 +801,29 @@ static Hooks getGameHooks()
         hooks.emplace_back(HookInfo{fn.respopupInit, respopupInitHooked});
     }
 
+    // Create all saves in subfolders, fix scenario index of the overwritten saga saves
+    hooks.push_back({CMidServerLogicApi::get().saveGame, midServerLogicSaveGameHooked, (void**)&orig.midServerLogicSaveGame});
+
     if (userSettings().saveFolders.enabled) {
         // Allow player to browse subfolders of the save folder when loading a game
         // clang-format off
         hooks.push_back({CMenuLoadApi::get().createScensCatalog, menuLoadCreateScensCatalogHooked, (void**)&orig.menuLoadCreateScensCatalog});
+        hooks.push_back({CMenuLoadApi::get().createSagaCatalog, menuLoadCreateSagaCatalogHooked, (void**)&orig.menuLoadCreateSagaCatalog});
         hooks.push_back({CMenuLoadApi::get().buttonLoadCallback, menuLoadButtonLoadCallbackHooked, (void**)&orig.menuLoadButtonLoadCallback});
         hooks.push_back({CLoadGameInterfApi::get().constructor, loadGameInterfCtorHooked, (void**)&orig.loadGameInterfCtor});
         hooks.push_back({CLoadGameInterfApi::get().buttonLoadCallback, loadGameInterfButtonLoadCallbackHooked, (void**)&orig.loadGameInterfButtonLoadCallback});
         hooks.push_back({GameCatalogApi::get().getDescriptionTexts, getCatalogDescriptionTextsHooked, (void**)&orig.getCatalogDescriptionTexts});
-        // Create autosaves of network games in subfolders
+        hooks.push_back({CMenuLoadApi::get().setupGameCatalog, menuLoadSetupGameCatalogHooked, (void**)&orig.menuLoadSetupGameCatalog});
+        // Allow player to choose a subfolder when saving a game
+        auto& saveInterf = CSaveGameInterfApi::get();
+        hooks.push_back({saveInterf.constructor, saveGameInterfCtorHooked, (void**)&orig.saveGameInterfCtor});
+        hooks.push_back({saveInterf.createCatalog, saveGameInterfCreateCatalogHooked, (void**)&orig.saveGameInterfCreateCatalog});
+        hooks.push_back({saveInterf.listBoxUpdateCallback, saveGameInterfListBoxUpdateCallbackHooked, (void**)&orig.saveGameInterfListBoxUpdateCallback});
+        hooks.push_back({saveInterf.buttonSaveCallback, saveGameInterfButtonSaveCallbackHooked, (void**)&orig.saveGameInterfButtonSaveCallback});
+        hooks.push_back({saveInterf.buttonDeleteCallback, saveGameInterfButtonDeleteCallbackHooked, (void**)&orig.saveGameInterfButtonDeleteCallback});
+        hooks.push_back({saveInterf.isSaveReadOnly, isSaveReadOnlyHooked, (void**)&orig.isSaveReadOnly});
+        hooks.push_back({saveInterf.sendSaveGameMsg, sendSaveGameMsgHooked, (void**)&orig.sendSaveGameMsg});
+        hooks.push_back({CMidgardApi::get().loadSaveFile, loadSaveFileHooked, (void**)&orig.loadSaveFile});
         hooks.push_back({GameSettingsApi::get().getSaveGameFolder, getSaveGameFolderHooked, (void**)&orig.getSaveGameFolder});
         // clang-format on
     }

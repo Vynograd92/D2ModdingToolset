@@ -90,6 +90,16 @@ struct Api
     using PlayCapitalTrack = void(__thiscall*)(CMidMusic* thisptr,
                                                const LRaceCategory* raceCategory);
     PlayCapitalTrack playCapitalTrack;
+
+    using GetInstance = SmartPtr<CMidMusic>*(__stdcall*)(SmartPtr<CMidMusic>* music);
+    GetInstance getInstance;
+
+    /** Stops the current track. */
+    using Stop = void(__thiscall*)(CMidMusic* thisptr);
+    Stop stop;
+
+    using CreateOrFreePtr = void(__thiscall*)(SmartPtr<CMidMusic>* thisptr, CMidMusic* data);
+    CreateOrFreePtr createOrFreePtr;
 };
 
 Api& get();
