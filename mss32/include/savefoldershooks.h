@@ -20,9 +20,12 @@
 #ifndef SAVEFOLDERSHOOKS_H
 #define SAVEFOLDERSHOOKS_H
 
+#include <filesystem>
+
 namespace game {
 struct CLoadGameInterf;
 struct CMenuLoad;
+struct CSaveGameInterf;
 struct CScensCatalog;
 struct ICatalogValidate;
 struct IGameCatalog;
@@ -33,7 +36,7 @@ struct String;
 namespace hooks {
 
 /*
- * Subfolders of the save folder in the load game menus and in the load game interface.
+ * Subfolders of the save folder in the load game menus, load game and save game interfaces.
  * Catalog of the game is wrapped by another one that puts folders before the save files,
  * so all the game code that works with files stays the same.
  */
@@ -52,6 +55,34 @@ game::CLoadGameInterf* __fastcall loadGameInterfCtorHooked(game::CLoadGameInterf
 
 void __fastcall loadGameInterfButtonLoadCallbackHooked(game::CLoadGameInterf* thisptr,
                                                        int /*%edx*/);
+
+game::CScensCatalog* __fastcall menuLoadCreateSagaCatalogHooked(
+    const game::CMenuLoad* thisptr,
+    int /*%edx*/,
+    game::ICatalogValidate* catalogValidate);
+
+/** Selects the first save file instead of a folder. */
+void __fastcall menuLoadSetupGameCatalogHooked(game::CMenuLoad* thisptr, int /*%edx*/);
+
+game::CSaveGameInterf* __fastcall saveGameInterfCtorHooked(game::CSaveGameInterf* thisptr,
+                                                           int /*%edx*/,
+                                                           game::ITask* task,
+                                                           void* a3);
+
+game::CScensCatalog* __cdecl saveGameInterfCreateCatalogHooked();
+
+void __fastcall saveGameInterfListBoxUpdateCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                          int /*%edx*/,
+                                                          int index);
+
+void __fastcall saveGameInterfButtonSaveCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                       int /*%edx*/);
+
+void __fastcall saveGameInterfButtonDeleteCallbackHooked(game::CSaveGameInterf* thisptr,
+                                                         int /*%edx*/);
+
+/** Returns folder that is shown in the save game interface, relative to the save folder. */
+std::filesystem::path getSaveInterfFolder();
 
 void __stdcall getCatalogDescriptionTextsHooked(const game::IGameCatalog* catalog,
                                                 int index,

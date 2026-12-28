@@ -20,6 +20,7 @@
 #include "menuloadhooks.h"
 #include "menucustomloadskirmishmulti.h"
 #include "originalfunctions.h"
+#include "savefolders.h"
 #include "uievent.h"
 
 namespace hooks {
@@ -27,6 +28,9 @@ namespace hooks {
 void __fastcall menuLoadCreateServerHooked(game::CMenuLoad* thisptr)
 {
     using namespace game;
+
+    // Saves of the restored game are created in the same folder
+    setLoadedFile(thisptr->menuLoadData->scenarioFilePath.string);
 
     auto custom = CMenuCustomLoadSkirmishMulti::cast(thisptr);
     if (custom) {

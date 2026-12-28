@@ -466,6 +466,7 @@ const UserSettings& defaultUserSettings()
 
         settings.autosave.slots = 20;
         settings.autosave.original = false;
+        settings.saveFolders.enabled = true;
 
         settings.unitEncyclopedia.detailedUnitDescription = true;
         settings.unitEncyclopedia.detailedAttackDescription = true;

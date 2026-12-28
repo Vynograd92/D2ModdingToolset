@@ -120,6 +120,20 @@ struct Api
     /** Shows description of the selected save. */
     using ListBoxUpdateCallback = void(__thiscall*)(CMenuLoad* thisptr, int index);
     ListBoxUpdateCallback listBoxUpdateCallback;
+
+    /** Creates catalog and fills the list box, called by constructors of all the load menus. */
+    using SetupGameCatalog = void(__thiscall*)(CMenuLoad* thisptr);
+    SetupGameCatalog setupGameCatalog;
+
+    /** Virtual table of CMenuLoadSkirmishHotseat. */
+    const void* hotseatVftable;
+    /** Virtual table of CMenuLoadCampaign. */
+    const void* campaignVftable;
+    /** Virtual table of CMenuLoadCustomCampaign, menu with saves of custom sagas. */
+    const void* sagaVftable;
+
+    /** Used by CMenuLoadCustomCampaign, reads .csg files. */
+    CMenuLoadVftable::CreateScensCatalog createSagaCatalog;
 };
 
 Api& get();

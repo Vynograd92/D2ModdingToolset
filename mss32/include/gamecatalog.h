@@ -83,6 +83,28 @@ struct CScensCatalog : public IGameCatalog
 
 assert_size(CScensCatalog, 8);
 
+struct SagaDataArray
+{
+    void* data;
+};
+
+assert_size(SagaDataArray, 4);
+
+/** Custom sagas or their saves (.csg). */
+struct CCustomCampaignCatalog : public IGameCatalog
+{
+    SagaDataArray* sagas;
+};
+
+assert_size(CCustomCampaignCatalog, 8);
+
+struct CMergedCatalog : public IGameCatalog
+{
+    void* data;
+};
+
+assert_size(CMergedCatalog, 8);
+
 namespace GameCatalogApi {
 
 struct Api
@@ -100,6 +122,23 @@ struct Api
     using ScensCatalogCtor = CScensCatalog*(__thiscall*)(CScensCatalog* thisptr,
                                                          ScenarioDataArrayWrapped* scenarios);
     ScensCatalogCtor scensCatalogCtor;
+
+    /** Reads headers of all .csg files in the folder, subfolders are ignored. */
+    using SagaDataArrayCtor = SagaDataArray*(__thiscall*)(SagaDataArray* thisptr,
+                                                          const char* folder,
+                                                          int filter);
+    SagaDataArrayCtor sagaDataArrayCtor;
+
+    /** Takes ownership of sagas. */
+    using SagaCatalogCtor = CCustomCampaignCatalog*(__thiscall*)(CCustomCampaignCatalog* thisptr,
+                                                                 SagaDataArray* sagas);
+    SagaCatalogCtor sagaCatalogCtor;
+
+    /** Copies contents of both catalogs and destroys them. */
+    using MergedCatalogCtor = CMergedCatalog*(__thiscall*)(CMergedCatalog* thisptr,
+                                                           IGameCatalog* first,
+                                                           IGameCatalog* second);
+    MergedCatalogCtor mergedCatalogCtor;
 
     /** Creates texts describing catalog element, used by menus and interfaces. */
     using GetDescriptionTexts = void(__stdcall*)(const IGameCatalog* catalog,

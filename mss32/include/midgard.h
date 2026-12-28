@@ -22,6 +22,7 @@
 
 #include "d2list.h"
 #include "d2pair.h"
+#include "d2string.h"
 #include "midgardid.h"
 #include "mqanimation.h"
 #include "mqnettraffic.h"
@@ -102,7 +103,10 @@ struct CMidgardData
     char padding[3];
     CMidgardMsgBox* closeGameMsgBox;
     CInterface* waitInterface;
-    char unknown16[52];
+    char unknown16[28];
+    String sagaFilePath; /**< Saga (.csg) or its save that is being played, empty if none. */
+    int sagaScenarioIndex; /**< Index of the current scenario in this file, starting from 0. */
+    int sagaScenariosCount;
     CMqFps* fps;
     bool showFullSystemInfo;
     bool unknown249; // Set to false when clearing network state
@@ -114,6 +118,8 @@ assert_offset(CMidgardData, client, 40);
 assert_offset(CMidgardData, host, 50);
 assert_offset(CMidgardData, settings, 60);
 assert_offset(CMidgardData, closeEvent, 156);
+assert_offset(CMidgardData, sagaFilePath, 220);
+assert_offset(CMidgardData, sagaScenarioIndex, 236);
 assert_offset(CMidgardData, fps, 244);
 assert_offset(CMidgardData, unknown249, 249);
 
@@ -189,9 +195,13 @@ struct Api
     using GetScenarioFilePath = const char*(__thiscall*)(const CMidgard* thisptr);
     GetScenarioFilePath getScenarioFilePath;
 
-    /** Returns value the game passes along with saga file path when saving. */
+    /** Returns CMidgardData::sagaScenarioIndex, the game passes it along with saga file path. */
     using GetCampaignData = void*(__thiscall*)(const CMidgard* thisptr);
     GetCampaignData getCampaignData;
+
+    /** Shows wait interface and loads the save file, used while the game is being played. */
+    using LoadSaveFile = void(__thiscall*)(CMidgard* thisptr, const char* filePath);
+    LoadSaveFile loadSaveFile;
 };
 
 Api& get();

@@ -35,12 +35,15 @@ struct SaveCleanupResult
  * Deletes files that were not changed for the specified number of months (30 days each):
  * - autosaves created by this library;
  * - copies of saves created by the wrapper in its 'Archive' folders.
- * Other files are never deleted. Subfolders that became empty are deleted too.
+ * Other files are never deleted. Subfolders that became empty are deleted too,
+ * as well as all the empty folders inside of Single, Hotseat, Network and Campaign.
+ * These four folders and the save folder itself are never deleted.
  */
-SaveCleanupResult removeOldSaves(const std::filesystem::path& saveFolder, int months);
+SaveCleanupResult removeOldSaves(const std::filesystem::path& folderPath, int months);
 
 /**
- * Keeps only the specified number of the latest QuickSaveNNN.sg files created by the wrapper.
+ * Keeps only the specified number of the latest QuickSaveNNN.sg files in each folder:
+ * the save folder itself, Single, Hotseat and all the subfolders of Network and Campaign.
  * The wrapper uses the highest existing number + 1 and starts to overwrite a single file after 999,
  * so the remaining files are renumbered from 000 when their numbers become high.
  */

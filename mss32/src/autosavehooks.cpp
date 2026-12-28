@@ -18,6 +18,7 @@
  */
 
 #include "autosavehooks.h"
+#include "campaigninfo.h"
 #include "cmdgamesavedmsg.h"
 #include "effectbattle.h"
 #include "game.h"
@@ -27,14 +28,23 @@
 #include "netmsg.h"
 #include "netplayerinfo.h"
 #include "originalfunctions.h"
+#include "sagafile.h"
+#include "sagaprogress.h"
+#include "savefolders.h"
+#include "savefoldershooks.h"
+#include "savegameinterf.h"
+#include "transferleaderhooks.h"
 #include "usersettings.h"
 #include "version.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <intrin.h>
+#include <iterator>
 #include <map>
+#include <regex>
 #include <set>
 #include <spdlog/spdlog.h>
 #include <string>
@@ -45,6 +55,8 @@ namespace hooks {
 
 namespace {
 
+constexpr char quickSaveName[]{"QuickSave"};
+
 // All of the hooks below run on the server thread.
 thread_local int suspendCount{};
 thread_local const game::CMidgardID* movingPlayerId{};
@@ -53,26 +65,45 @@ thread_local game::CMidServerLogic* startingScenario{};
 thread_local std::string scenarioStartSaveName;
 /** Names of the remote players by their player ids. Kept when AI replaces the player. */
 thread_local std::map<int, std::string> opponents;
-/** Used by the game instead of the save folder while autosave is being created. */
+/** Date when the current game was started for the first time, DD-MM-YYYY. */
+thread_local std::string gameStartDate;
+/** Used when there are no remote players in the restored network game. */
+thread_local std::string restoredOpponents;
+/** Used by the game instead of the save folder, both on the server and on the client. */
 thread_local const char* saveFolderOverride{};
 
-/** Resets temporary state of the hooks even if the game fails to save. */
-struct SaveCallScope
+struct SavedMsgRecipientScope
 {
-    SaveCallScope(const game::CMidgardID* recipientId, const char* folder)
+    explicit SavedMsgRecipientScope(const game::CMidgardID* recipientId)
     {
         savedMsgRecipientId = recipientId;
-        saveFolderOverride = folder;
     }
 
-    ~SaveCallScope()
+    ~SavedMsgRecipientScope()
     {
         savedMsgRecipientId = nullptr;
+    }
+
+    SavedMsgRecipientScope(const SavedMsgRecipientScope&) = delete;
+    SavedMsgRecipientScope& operator=(const SavedMsgRecipientScope&) = delete;
+};
+
+/** Changes the save folder for the game functions called by the current thread. */
+struct SaveFolderScope
+{
+    /** Empty folder means the save folder itself. */
+    explicit SaveFolderScope(const std::string& folder)
+    {
+        saveFolderOverride = folder.empty() ? nullptr : folder.c_str();
+    }
+
+    ~SaveFolderScope()
+    {
         saveFolderOverride = nullptr;
     }
 
-    SaveCallScope(const SaveCallScope&) = delete;
-    SaveCallScope& operator=(const SaveCallScope&) = delete;
+    SaveFolderScope(const SaveFolderScope&) = delete;
+    SaveFolderScope& operator=(const SaveFolderScope&) = delete;
 };
 
 const char* getEventName(AutosaveEvent event)
@@ -102,16 +133,6 @@ bool isEventEnabled(AutosaveEvent event)
     default:
         return settings.beforeBattle;
     }
-}
-
-const char* getModeName(const game::CMidServerLogicCoreData* data)
-{
-    // Hotseat is a multiplayer game too
-    if (data->hotseatGame) {
-        return "Hotseat";
-    }
-
-    return data->multiplayerGame ? "Network" : "Single";
 }
 
 bool isNetworkGame(const game::CMidServerLogicCoreData* data)
@@ -200,27 +221,21 @@ std::string getPlayersSuffix(const game::CMidServerLogicCoreData* data)
     return result;
 }
 
-/**
- * Returns folder name for autosaves of a network game, it consists of the remote players names.
- * Returns empty string if autosaves should be created in the save folder.
- */
-std::string getOpponentsFolder(const game::CMidServerLogicCoreData* data)
+/** Returns names of the remote players separated by underscore. */
+std::string getOpponents(const game::CMidServerLogicCoreData* data)
 {
-    // Otherwise player will not see the saves
-    if (!userSettings().saveFolders.enabled || !isNetworkGame(data) || !data->players) {
-        return {};
-    }
+    if (data->players) {
+        for (const auto* info = data->players->bgn; info != data->players->end; ++info) {
+            // AI and neutral players belong to the server
+            if (info->playerNetId == game::serverNetPlayerId
+                || info->playerNetId == data->playerNetId) {
+                continue;
+            }
 
-    for (const auto* info = data->players->bgn; info != data->players->end; ++info) {
-        // AI and neutral players belong to the server
-        if (info->playerNetId == game::serverNetPlayerId
-            || info->playerNetId == data->playerNetId) {
-            continue;
-        }
-
-        auto name{getFileNamePart(info->name)};
-        if (!name.empty()) {
-            opponents[info->playerId.value] = std::move(name);
+            auto name{getFileNamePart(info->name)};
+            if (!name.empty()) {
+                opponents[info->playerId.value] = std::move(name);
+            }
         }
     }
 
@@ -232,6 +247,105 @@ std::string getOpponentsFolder(const game::CMidServerLogicCoreData* data)
     std::string result;
     for (const auto& name : names) {
         result += (result.empty() ? "" : "_") + name;
+    }
+
+    return result.empty() ? restoredOpponents : result;
+}
+
+std::string getCurrentDate()
+{
+    const std::time_t now{std::time(nullptr)};
+    std::tm local{};
+    char buffer[16]{};
+    if (localtime_s(&local, &now) == 0) {
+        std::strftime(buffer, sizeof(buffer), "%d-%m-%Y", &local);
+    }
+
+    return buffer;
+}
+
+/** Finds out where to continue saving the started or restored game. */
+void initializeGameFolder(const game::CMidServerLogicCoreData* data)
+{
+    static const std::regex date{R"(\d{2}-\d{2}-\d{4})"};
+
+    gameStartDate = getCurrentDate();
+    restoredOpponents.clear();
+
+    auto loadedFolder{takeLoadedFolder()};
+    if (getSaveMode(data) == SaveMode::Saga) {
+        const auto& midgardApi = game::CMidgardApi::get();
+        const auto* midgard = midgardApi.instance();
+        loadedFolder = getFileFolder(midgardApi.getScenarioFilePath(midgard));
+    }
+
+    if (!loadedFolder) {
+        return;
+    }
+
+    setLastUsedFolder(getSaveMode(data), *loadedFolder);
+
+    // Network/<Opponents>/<Date>
+    const auto folderDate{loadedFolder->filename().string()};
+    if (!isNetworkGame(data) || loadedFolder->empty()
+        || *loadedFolder->begin() != getSaveModeFolder(SaveMode::Network)
+        || !std::regex_match(folderDate, date)) {
+        return;
+    }
+
+    gameStartDate = folderDate;
+    if (std::distance(loadedFolder->begin(), loadedFolder->end()) == 3) {
+        restoredOpponents = loadedFolder->parent_path().filename().string();
+    }
+}
+
+/** Returns folder for autosaves of the current game and shares it with the client thread. */
+std::filesystem::path updateAutosaveFolder(const game::CMidServerLogicCoreData* data)
+{
+    std::filesystem::path folder{getSaveModeFolder(getSaveMode(data))};
+    if (isNetworkGame(data)) {
+        const auto names{getOpponents(data)};
+        if (!names.empty()) {
+            folder /= names;
+        }
+
+        folder /= gameStartDate.empty() ? getCurrentDate() : gameStartDate;
+    }
+
+    const auto campaign{getCampaignInfo(data)};
+    if (campaign) {
+        folder /= getSafeFolderName(campaign->name);
+        folder /= getSafeFolderName(campaign->scenario);
+    }
+
+    static thread_local std::filesystem::path loggedFolder;
+    if (campaign && loggedFolder != folder) {
+        spdlog::info("[campaign] {:s} '{:s}', scenario '{:s}', save folder '{:s}'",
+                     campaign->saga ? "Saga" : "Campaign", campaign->name, campaign->scenario,
+                     folder.string());
+    }
+    loggedFolder = folder;
+
+    setCampaignPlayed(campaign && !campaign->saga);
+    setAutosaveFolder(folder);
+    return folder;
+}
+
+using FileNames = std::set<std::filesystem::path>;
+
+FileNames getQuickSaves(const std::filesystem::path& folder)
+{
+    constexpr wchar_t prefix[]{L"QuickSave"};
+    constexpr std::size_t prefixLength{std::size(prefix) - 1};
+
+    FileNames result;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it{folder, error}, end; !error && it != end;
+         it.increment(error)) {
+        auto name{it->path().filename()};
+        if (_wcsnicmp(name.c_str(), prefix, prefixLength) == 0) {
+            result.insert(std::move(name));
+        }
     }
 
     return result;
@@ -298,34 +412,31 @@ std::string saveToSlot(game::CMidServerLogic* logic,
     try {
         // Saga saves contain both the campaign and the current scenario
         const char* campaignFile = midgardApi.getScenarioFilePath(midgard);
-        const char* extension = campaignFile && *campaignFile ? ".csg" : ".sg";
+        const bool saga = campaignFile && *campaignFile;
+        const char* extension = saga ? ".csg" : ".sg";
 
-        std::string opponentsFolder;
+        const bool useFolders = userSettings().saveFolders.enabled;
+        const auto subfolder{useFolders ? updateAutosaveFolder(core) : std::filesystem::path{}};
+
         if (name.empty()) {
-            auto prefix{fmt::format("AutoSave_{:s}_{:s}{:s}", getModeName(core),
-                                    getEventName(event), getPlayersSuffix(core))};
+            const auto mode = core->hotseatGame       ? SaveMode::Hotseat
+                              : core->multiplayerGame ? SaveMode::Network
+                                                      : SaveMode::Single;
+            const auto prefix{useFolders ? std::string{getEventName(event)}
+                                         : fmt::format("AutoSave_{:s}_{:s}{:s}",
+                                                       getSaveModeFolder(mode),
+                                                       getEventName(event),
+                                                       getPlayersSuffix(core))};
 
-            // Load menus do not show saga saves in subfolders
-            const auto subfolder{campaignFile && *campaignFile ? std::string{}
-                                                               : getOpponentsFolder(core)};
-            if (!subfolder.empty()) {
-                const auto path{std::filesystem::path{folder} / subfolder};
-                std::error_code error;
-                std::filesystem::create_directories(path, error);
-                if (std::filesystem::is_directory(path, error)) {
-                    opponentsFolder = path.string();
-                    folder = opponentsFolder.c_str();
-                    prefix = getEventName(event);
-                } else {
-                    spdlog::error("Failed to create autosave folder '{:s}'", path.string());
-                }
-            }
-
-            name = chooseSlot(folder, prefix, extension, userSettings().autosave.slots);
+            name = (subfolder
+                    / chooseSlot(folder / subfolder, prefix, extension,
+                                 userSettings().autosave.slots))
+                       .string();
         }
 
-        // The game uses buffers of this size, one character is for the path separator
-        constexpr std::size_t maxPathLength{260};
+        // The game uses buffers of 260 characters and creates temporary files in the same folder,
+        // one character is for the path separator
+        constexpr std::size_t maxPathLength{246};
         if (std::strlen(folder) + 1 + name.length() + std::strlen(extension) >= maxPathLength) {
             spdlog::error("Autosave '{:s}{:s}' is skipped, its path is too long", name, extension);
             return {};
@@ -334,11 +445,11 @@ std::string saveToSlot(game::CMidServerLogic* logic,
         // Do not reveal battles of the host to the remote players.
         // While the scenario starts, only its first player is ready to receive messages.
         const bool hideFromOthers = isNetworkGame(core) && event == AutosaveEvent::BeforeBattle;
-        const SaveCallScope saveCallScope{hideFromOthers || startingScenario ? playerId : nullptr,
-                                          opponentsFolder.empty() ? nullptr
-                                                                  : opponentsFolder.c_str()};
+        const SavedMsgRecipientScope recipientScope{hideFromOthers || startingScenario ? playerId
+                                                                                       : nullptr};
         // The game saves only requests of the host.
         // The autosave flag is for saves requested by the end turn button, it affects interface.
+        // Folder of the name is processed by midServerLogicSaveGameHooked.
         const bool saved = CMidServerLogicApi::get().saveGame(logic, name.c_str(), false,
                                                               campaignFile,
                                                               midgardApi.getCampaignData(midgard),
@@ -388,6 +499,20 @@ bool isEndTurnSaveRequest(std::uintptr_t returnAddress)
     }
 }
 
+/** Returns true if the name was entered by the player in the save game interface. */
+bool isSaveInterfRequest(std::uintptr_t returnAddress)
+{
+    switch (gameVersion()) {
+    case GameVersion::Akella:
+    case GameVersion::Russobit:
+        return returnAddress == 0x4c4a6e;
+    case GameVersion::Gog:
+        return returnAddress == 0x4c40c7;
+    default:
+        return false;
+    }
+}
+
 } // namespace
 
 void autosave(game::CMidServerLogic* logic, const game::CMidgardID* playerId, AutosaveEvent event)
@@ -399,9 +524,23 @@ void onPlayerStartedScenario(game::CMidServerLogic* logic, bool firstPlayer, boo
 {
     startingScenario = nullptr;
 
+    const auto* core = logic->coreData;
+    if (core && firstPlayer) {
+        onSagaScenarioStarted(core);
+    }
+
+    if (core && userSettings().saveFolders.enabled) {
+        if (firstPlayer) {
+            opponents.clear();
+            initializeGameFolder(core);
+        }
+
+        // Quick saves need the folder even if autosaves are disabled
+        updateAutosaveFolder(core);
+    }
+
     if (firstPlayer) {
         scenarioStartSaveName.clear();
-        opponents.clear();
         // Starting resources are not granted yet, see onStartingResourcesGranted
         startingScenario = newScenario ? logic : nullptr;
         return;
@@ -419,6 +558,28 @@ void onStartingResourcesGranted()
     if (auto* logic = std::exchange(startingScenario, nullptr)) {
         saveScenarioStart(logic);
     }
+}
+
+bool __fastcall midServerLogicNextScenarioMsgHandlerHooked(game::CMidServerLogic* thisptr,
+                                                           int /*%edx*/,
+                                                           const void* nextScenarioMsg,
+                                                           std::uint32_t playerNetId)
+{
+    onSagaNextScenario(thisptr->coreData);
+    rememberLeaderMaxLevel(thisptr->coreData->objectMap);
+    const bool result = getOriginalFunctions()
+                            .midServerLogicNextScenarioMsgHandler(thisptr, nextScenarioMsg,
+                                                                  playerNetId);
+    onSagaNextScenarioStarted(thisptr->coreData, result);
+
+    // The game grants starting resources only when a new game is started from the menu,
+    // onStartingResourcesGranted is not called here. The first turn is already set up.
+    startingScenario = nullptr;
+    if (result) {
+        saveScenarioStart(thisptr);
+    }
+
+    return result;
 }
 
 game::CCmdGameSavedMsg* __fastcall cmdGameSavedMsgCtorHooked(game::CCmdGameSavedMsg* thisptr,
@@ -441,6 +602,166 @@ const char* __fastcall getSaveGameFolderHooked(const game::GameSettings* const* 
 {
     return saveFolderOverride ? saveFolderOverride
                               : getOriginalFunctions().getSaveGameFolder(thisptr);
+}
+
+bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
+                                             int /*%edx*/,
+                                             const char* name,
+                                             int autosave,
+                                             const char* campaignFile,
+                                             void* campaignData,
+                                             std::uint32_t playerNetId)
+{
+    const auto& midgardApi = game::CMidgardApi::get();
+    const bool saga = campaignFile && *campaignFile;
+    if (saga) {
+        // The game does not check the index and reads scenarios out of bounds
+        if (!updateSagaScenarioIndex("Before saving")) {
+            spdlog::error("[campaign] '{:s}' is not saved", name ? name : "");
+            return false;
+        }
+
+        // The index could change while the request was waiting
+        campaignData = midgardApi.getCampaignData(midgardApi.instance());
+    }
+
+    const auto save = [&](const char* saveName) {
+        const bool result = getOriginalFunctions().midServerLogicSaveGame(thisptr, saveName,
+                                                                          autosave, campaignFile,
+                                                                          campaignData,
+                                                                          playerNetId);
+        if (saga) {
+            updateSagaScenarioIndex("After saving");
+        }
+
+        return result;
+    };
+
+    const auto root{getSaveRoot()};
+    if (!name || root.empty()) {
+        return save(name);
+    }
+
+    if (!userSettings().saveFolders.enabled) {
+        return save(name);
+    }
+
+    const std::filesystem::path path{name};
+    const auto subfolder{path.parent_path()};
+    if (!isSafeSubfolder(subfolder)) {
+        spdlog::error("Wrong save folder '{:s}'", subfolder.string());
+        return false;
+    }
+
+    std::error_code error;
+    const auto folder{root / subfolder};
+    std::filesystem::create_directories(folder, error);
+    if (!std::filesystem::is_directory(folder, error)) {
+        spdlog::error("Failed to create save folder '{:s}'", folder.string());
+        return false;
+    }
+
+    const auto fileName{path.filename().string()};
+    const std::filesystem::path expected{fileName + (saga ? ".csg" : ".sg")};
+    const auto quickSaves{getQuickSaves(folder)};
+    const auto previousTime{std::filesystem::last_write_time(folder / expected, error)};
+    const bool existed = !error;
+
+    const auto folderPath{folder.string()};
+    bool saved{};
+    {
+        const SaveFolderScope folderScope{folderPath};
+        saved = save(fileName.c_str());
+    }
+
+    if (!saved) {
+        return false;
+    }
+
+    // While Ctrl is pressed the wrapper writes any save to QuickSaveNNN.sg of the same folder
+    auto newQuickSaves{getQuickSaves(folder)};
+    const bool expectedCreated = newQuickSaves.count(expected) && !quickSaves.count(expected);
+    if (!saga && !expectedCreated) {
+        for (const auto& file : newQuickSaves) {
+            if (quickSaves.count(file)) {
+                continue;
+            }
+
+            std::filesystem::rename(folder / file, folder / expected, error);
+            if (error) {
+                spdlog::error("Failed to rename '{:s}' to '{:s}': {:s}", file.string(),
+                              expected.string(), error.message());
+            }
+            break;
+        }
+    }
+
+    // The game does not report errors for sagas
+    const auto time{std::filesystem::last_write_time(folder / expected, error)};
+    if (error || (saga && existed && time == previousTime)) {
+        spdlog::error("Save file '{:s}' was not written", (subfolder / expected).string());
+        return false;
+    }
+
+    spdlog::info("Saved '{:s}'", (subfolder / expected).string());
+    if (saga) {
+        spdlog::info("[campaign] Scenarios in the save: {:d}",
+                     readSagaScenarios(folder / expected).size());
+    }
+
+    if (thisptr->coreData) {
+        setLastUsedFolder(getSaveMode(thisptr->coreData), subfolder);
+    }
+
+    return true;
+}
+
+void __fastcall sendSaveGameMsgHooked(game::CPhaseGame* thisptr,
+                                      int /*%edx*/,
+                                      const char* name,
+                                      bool autosave)
+{
+    const auto& original = getOriginalFunctions().sendSaveGameMsg;
+    if (!name) {
+        original(thisptr, name, autosave);
+        return;
+    }
+
+    const bool saveInterf = isSaveInterfRequest(
+        reinterpret_cast<std::uintptr_t>(_ReturnAddress()));
+
+    try {
+        std::filesystem::path folder;
+        std::string fileName{name};
+        if (!saveInterf) {
+            // Quick save, the original autosave or save at the start of a campaign
+            folder = getAutosaveFolder();
+            if (fileName == quickSaveName) {
+                fileName = chooseQuickSaveName(getSaveRoot() / folder, isSagaPlayed());
+            }
+        } else {
+            folder = getSaveInterfFolder();
+            setSaveFolder(getCurrentSaveMode(), folder);
+        }
+
+        original(thisptr, (folder / fileName).string().c_str(), autosave);
+    } catch (const std::exception& e) {
+        spdlog::error("Failed to choose folder for the save '{:s}': {:s}", name, e.what());
+        original(thisptr, name, autosave);
+    }
+}
+
+bool __stdcall isSaveReadOnlyHooked(const char* name)
+{
+    const auto folder{(getSaveRoot() / getSaveInterfFolder()).string()};
+    const SaveFolderScope folderScope{folder};
+    return getOriginalFunctions().isSaveReadOnly(name);
+}
+
+void __fastcall loadSaveFileHooked(game::CMidgard* thisptr, int /*%edx*/, const char* filePath)
+{
+    setLoadedFile(filePath);
+    getOriginalFunctions().loadSaveFile(thisptr, filePath);
 }
 
 void __fastcall sendSaveGameMsgToServerHooked(void* thisptr,

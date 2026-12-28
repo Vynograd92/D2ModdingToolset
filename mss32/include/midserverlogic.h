@@ -24,7 +24,9 @@
 #include "idlist.h"
 #include "idset.h"
 #include "midmsgsender.h"
+#include "midscenarioobject.h"
 #include "midserverlogiccore.h"
+#include "smartptr.h"
 
 namespace game {
 
@@ -124,6 +126,19 @@ static inline CMidServerLogic* castMidMsgSenderToMidServerLogic(const IMidMsgSen
     return reinterpret_cast<CMidServerLogic*>(
         (uintptr_t)sender - offsetof(CMidServerLogic, CMidServerLogic::IMidMsgSender::vftable));
 }
+
+/** Player's data that is kept between scenarios of a campaign or a saga. */
+struct TransferredLeaderData
+{
+    CMidgardID raceId;
+    char* playerDescription;
+    int upgCount;                       /**< See CMidStack::upgCount. */
+    int nbBattle;                       /**< See CMidStack::nbBattle. */
+    SmartPtr<IMidScenarioObject> leader; /**< CMidUnit, null if there is no leader. */
+};
+
+assert_offset(TransferredLeaderData, upgCount, 8);
+assert_offset(TransferredLeaderData, leader, 16);
 
 namespace CMidServerLogicApi {
 
@@ -250,6 +265,20 @@ struct Api
     /** Ends turn of the current player and begins the next one. */
     using EndTurn = bool(__thiscall*)(CMidServerLogic** thisptr, const CMidgardID* playerId);
     EndTurn endTurn;
+
+    /** Loads and starts the next scenario of a campaign or a saga. */
+    using NextScenarioMsgHandler = bool(__thiscall*)(CMidServerLogic* thisptr,
+                                                     const void* nextScenarioMsg,
+                                                     std::uint32_t playerNetId);
+    NextScenarioMsgHandler nextScenarioMsgHandler;
+
+    /**
+     * Replaces the leader in the capital of the new scenario with the leader of the previous one.
+     * Used only by nextScenarioMsgHandler. Releases the data before it returns.
+     */
+    using TransferLeader = bool(__thiscall*)(TransferredLeaderData** thisptr,
+                                             IMidgardObjectMap* objectMap);
+    TransferLeader transferLeader;
 };
 
 Api& get();

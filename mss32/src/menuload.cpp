@@ -32,6 +32,11 @@ static std::array<Api, 3> functions = {{
         (Api::CreateServer)0x4e0a8c,
         (CMenuLoadVftable::CreateScensCatalog)0x4dfc79,
         (Api::ListBoxUpdateCallback)0x4dfebe,
+        (Api::SetupGameCatalog)0x4dfbe1,
+        (const void*)0x6de11c,
+        (const void*)0x6ddce4,
+        (const void*)0x6dddac,
+        (CMenuLoadVftable::CreateScensCatalog)0x4e1011,
     },
     // Russobit
     Api{
@@ -40,6 +45,11 @@ static std::array<Api, 3> functions = {{
         (Api::CreateServer)0x4e0a8c,
         (CMenuLoadVftable::CreateScensCatalog)0x4dfc79,
         (Api::ListBoxUpdateCallback)0x4dfebe,
+        (Api::SetupGameCatalog)0x4dfbe1,
+        (const void*)0x6de11c,
+        (const void*)0x6ddce4,
+        (const void*)0x6dddac,
+        (CMenuLoadVftable::CreateScensCatalog)0x4e1011,
     },
     // Gog
     Api{
@@ -48,6 +58,11 @@ static std::array<Api, 3> functions = {{
         (Api::CreateServer)0x4e0108,
         (CMenuLoadVftable::CreateScensCatalog)0x4df2f5,
         (Api::ListBoxUpdateCallback)0x4df53a,
+        (Api::SetupGameCatalog)0x4df25d,
+        (const void*)0x6dc0bc,
+        (const void*)0x6dbc84,
+        (const void*)0x6dbd4c,
+        (CMenuLoadVftable::CreateScensCatalog)0x4e06a9,
     },
 }};
 // clang-format on

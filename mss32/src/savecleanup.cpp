@@ -38,7 +38,7 @@ static bool isDisposableSave(const fs::path& path)
     static const std::wregex rootAutosave{LR"(AutoSave_((Single|Hotseat)_(TurnStart|TurnEnd|Battle)|)"
                                           LR"(Network_(TurnStart|TurnEnd|Battle)(_.+)?)_\d{3}\.sg)",
                                           icase};
-    static const std::wregex folderAutosave{LR"((TurnStart|TurnEnd|Battle)_\d{3}\.sg)", icase};
+    static const std::wregex folderAutosave{LR"((TurnStart|TurnEnd|Battle)_\d{3}\.c?sg)", icase};
     static const std::wregex archiveCopy{LR"(~.+-\d{8}-\d{6}-\d+\.sg)", icase};
     static const std::wregex archiveDate{LR"(\d{8})"};
     static const std::wregex archiveName{LR"(Archive)", icase};
@@ -49,8 +49,11 @@ static bool isDisposableSave(const fs::path& path)
         return std::regex_match(name, rootAutosave);
     }
 
-    // Folder with names of the opponents
-    if (depth == 2 && std::regex_match(name, folderAutosave)) {
+    // Single/, Hotseat/, Network/<date>/ and Network/<opponents>/<date>/,
+    // Campaign/<campaign>/<scenario>/, old versions used <opponents>/
+    const bool network = _wcsicmp(path.begin()->c_str(), L"Network") == 0;
+    const bool campaign = _wcsicmp(path.begin()->c_str(), L"Campaign") == 0;
+    if ((depth == 2 || (network && depth <= 4) || (campaign && depth == 4)) && std::regex_match(name, folderAutosave)) {
         return true;
     }
 
@@ -67,9 +70,58 @@ static bool isValidSaveFolder(const fs::path& saveFolder)
     return saveFolder.is_absolute() && saveFolder.has_relative_path();
 }
 
-SaveCleanupResult removeOldSaves(const fs::path& saveFolder, int months)
+/** Without separators at the end the path can be compared with the parents of its files. */
+static fs::path removeTrailingSeparators(const fs::path& folder)
+{
+    auto result{folder.lexically_normal()};
+    while (!result.has_filename() && result.has_relative_path()) {
+        result = result.parent_path();
+    }
+
+    return result;
+}
+
+static constexpr const wchar_t* modeFolders[]{L"Single", L"Hotseat", L"Network", L"Campaign"};
+
+/** Checks path relative to the save folder. */
+static bool isModeFolder(const fs::path& path)
+{
+    return std::any_of(std::begin(modeFolders), std::end(modeFolders), [&](const wchar_t* name) {
+        return _wcsicmp(path.c_str(), name) == 0;
+    });
+}
+
+/** Deletes empty folders inside of the mode folders, but not the mode folders themselves. */
+static void removeEmptyFolders(const fs::path& saveFolder)
+{
+    std::vector<fs::path> folders;
+    for (const auto* name : modeFolders) {
+        std::error_code error;
+        fs::recursive_directory_iterator it{saveFolder / name,
+                                            fs::directory_options::skip_permission_denied, error};
+        for (const fs::recursive_directory_iterator end; !error && it != end;
+             it.increment(error)) {
+            // Links to other folders are not deleted
+            std::error_code folderError;
+            if (fs::is_directory(it->symlink_status(folderError))) {
+                folders.push_back(it->path());
+            }
+        }
+    }
+
+    // Parents are always found before their subfolders
+    for (auto it = folders.rbegin(); it != folders.rend(); ++it) {
+        std::error_code error;
+        if (fs::is_empty(*it, error) && !error) {
+            fs::remove(*it, error);
+        }
+    }
+}
+
+SaveCleanupResult removeOldSaves(const fs::path& folderPath, int months)
 {
     SaveCleanupResult result{};
+    const auto saveFolder{removeTrailingSeparators(folderPath)};
     if (months <= 0 || !isValidSaveFolder(saveFolder)) {
         return result;
     }
@@ -107,23 +159,31 @@ SaveCleanupResult removeOldSaves(const fs::path& saveFolder, int months)
         // Stops at the first folder that still has something inside
         for (auto folder{file.parent_path()}; folder != saveFolder && folder.has_relative_path();
              folder = folder.parent_path()) {
+            if (isModeFolder(folder.lexically_relative(saveFolder))) {
+                break;
+            }
+
             if (!fs::is_empty(folder, fileError) || fileError || !fs::remove(folder, fileError)) {
                 break;
             }
         }
     }
 
+    removeEmptyFolders(saveFolder);
     return result;
 }
 
-SaveCleanupResult removeExtraQuickSaves(const fs::path& saveFolder, int maxCount)
+static SaveCleanupResult cleanQuickSaves(const fs::path& saveFolder, int maxCount, bool saga)
 {
     // Leaves enough free numbers for a single game launch
     constexpr int highNumber{500};
 
     // The wrapper does not see its own file number 1000
-    static const std::wregex quickSave{LR"(QuickSave(\d{3}|1000)\.sg)",
-                                       std::regex_constants::icase};
+    static const std::wregex simpleSave{LR"(QuickSave(\d{3}|1000)\.sg)",
+                                        std::regex_constants::icase};
+    static const std::wregex sagaSave{LR"(QuickSave(\d{3}|1000)\.csg)",
+                                      std::regex_constants::icase};
+    const auto& quickSave = saga ? sagaSave : simpleSave;
 
     struct QuickSave
     {
@@ -194,7 +254,8 @@ SaveCleanupResult removeExtraQuickSaves(const fs::path& saveFolder, int maxCount
         }
 
         char name[32];
-        std::snprintf(name, sizeof(name), "QuickSave%03d.sg", static_cast<int>(i));
+        std::snprintf(name, sizeof(name), "QuickSave%03d%s", static_cast<int>(i),
+                      saga ? ".csg" : ".sg");
 
         std::error_code fileError;
         const auto path{saveFolder / name};
@@ -211,6 +272,40 @@ SaveCleanupResult removeExtraQuickSaves(const fs::path& saveFolder, int maxCount
     }
 
     return result;
+}
+
+SaveCleanupResult removeExtraQuickSaves(const fs::path& saveFolder, int maxCount)
+{
+    if (maxCount <= 0 || !isValidSaveFolder(saveFolder)) {
+        return {};
+    }
+
+    std::vector<fs::path> folders{saveFolder, saveFolder / "Single", saveFolder / "Hotseat"};
+
+    for (const auto* name : {"Network", "Campaign"}) {
+        std::error_code error;
+        fs::recursive_directory_iterator it{saveFolder / name,
+                                            fs::directory_options::skip_permission_denied, error};
+        for (const fs::recursive_directory_iterator end; !error && it != end;
+             it.increment(error)) {
+            std::error_code fileError;
+            if (it->is_directory(fileError)) {
+                folders.push_back(it->path());
+            }
+        }
+    }
+
+    SaveCleanupResult total{};
+    for (const auto& folder : folders) {
+        for (const bool saga : {false, true}) {
+            const auto result{cleanQuickSaves(folder, maxCount, saga)};
+            total.removed += result.removed;
+            total.failed += result.failed;
+            total.renamed += result.renamed;
+        }
+    }
+
+    return total;
 }
 
 } // namespace hooks
