@@ -45,6 +45,7 @@ void PlayerView::bind(sol::state& lua)
     view["alwaysAi"] = sol::property(&PlayerView::isAlwaysAi);
     view["fog"] = sol::property(&PlayerView::getFog);
     view["buildings"] = sol::property(&PlayerView::getBuildings);
+    view["possibleBuildings"] = sol::property(&PlayerView::getPossibleBuildings);
     view["hasBuilding"] = sol::overload<>(&PlayerView::hasBuilding, &PlayerView::hasBuildingById);
     view["current"] = sol::property(&PlayerView::isCurrent);
 }
@@ -132,6 +133,36 @@ std::vector<BuildingView> PlayerView::getBuildings() const
         }
 
         buildings.push_back(BuildingView{buildingType});
+    }
+
+    return buildings;
+}
+
+std::vector<BuildingView> PlayerView::getPossibleBuildings() const
+{
+    using namespace game;
+
+    std::vector<BuildingView> buildings;
+    if (!player) {
+        return buildings;
+    }
+
+    const auto& globalApi{GlobalDataApi::get()};
+    const GlobalData* global{*globalApi.getGlobalData()};
+
+    const auto* lord{(const TLordType*)globalApi.findById(global->lords, &player->lordId)};
+    if (!lord || !lord->data || !lord->data->buildList) {
+        return buildings;
+    }
+
+    for (const auto& id : lord->data->buildList->data) {
+        if (!hooks::isBuildingBuildable(objectMap, &player->id, &id)) {
+            continue;
+        }
+
+        if (const auto* building{hooks::getBuilding(&id)}) {
+            buildings.push_back(BuildingView{building});
+        }
     }
 
     return buildings;

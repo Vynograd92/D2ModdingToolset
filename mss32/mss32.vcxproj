@@ -190,6 +190,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\savefolders.cpp" />
     <ClCompile Include="src\campaigninfo.cpp" />
     <ClCompile Include="src\sagafile.cpp" />
+    <ClCompile Include="src\aibuildinghooks.cpp" />
     <ClCompile Include="src\sagaprogress.cpp" />
     <ClCompile Include="src\stackcreationhooks.cpp" />
     <ClCompile Include="src\transferleaderhooks.cpp" />
@@ -799,6 +800,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\savefolders.h" />
     <ClInclude Include="include\campaigninfo.h" />
     <ClInclude Include="include\sagafile.h" />
+    <ClInclude Include="include\aibuildinghooks.h" />
     <ClInclude Include="include\sagaprogress.h" />
     <ClInclude Include="include\stackcreationhooks.h" />
     <ClInclude Include="include\transferleaderhooks.h" />

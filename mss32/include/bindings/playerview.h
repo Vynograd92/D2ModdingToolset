@@ -55,6 +55,8 @@ public:
     std::optional<FogView> getFog() const;
 
     std::vector<BuildingView> getBuildings() const;
+    /** Returns buildings that are not built yet, but can be built sooner or later. */
+    std::vector<BuildingView> getPossibleBuildings() const;
     bool hasBuilding(const std::string& id) const;
     bool hasBuildingById(const IdView& id) const;
     bool isCurrent() const;

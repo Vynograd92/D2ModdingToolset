@@ -22,6 +22,7 @@ Scripts folder itself should be placed in the game folder.
 - getSelectedTargetAndTwoChainedRandom.lua - contains attack targeting logic for random chain attack reach
 - getSelectedTargetAndOneRandom.lua - contains attack targeting logic for additional random target
 - getWoundedFemaleGreenskinTargets.lua - contains targeting logic that only allows to reach wounded female greenskins
+- building.lua - allows to choose what AI players build in their capitals
 - [Scripts/Modifiers](Scripts/Modifiers) - contains custom modifier script examples
 - unitEncyclopedia.lua - contains custom display functions for unit encyclopedia
 
@@ -44,6 +45,7 @@ The function only accessible to scripts where scenario access is appropriate:
 - custom attack reach scripts
 - custom unit modifier script
 - AI battle actions script
+- `building.lua`
 
 `checkEventCondition` has `scenario` as its argument so `getScenario` is not bound to it.
 ```lua
@@ -885,6 +887,22 @@ Returns true if player is always AI.
 ```lua
 player.alwaysAi
 ```
+##### buildings
+Returns array of [buildings](luaApi.md#building) that are built in the player's capital.
+```lua
+player.buildings
+```
+##### possibleBuildings
+Returns array of [buildings](luaApi.md#building) that are not built yet, but can be built sooner or later.
+Buildings that are not allowed for the lord, exceed scenario tier limit or belong to a rejected upgrade branch are not included.
+```lua
+player.possibleBuildings
+```
+##### hasBuilding
+Returns true if the building with specified [id](luaApi.md#id) is built.
+```lua
+player:hasBuilding('G000BB0001')
+```
 ##### fog
 Returns player's [fog of war](luaApi.md#fog).
 In fully loaded scenario, player objects always have fog of war. During scenario loading this property can return `nil`.
@@ -893,6 +911,29 @@ local fog = player.fog
 if fog == nil then
     return
 end
+```
+
+---
+
+#### Building
+Represents capital building from `GBuild.dbf`.
+
+Methods:
+```lua
+-- Returns building id
+building.id
+-- Returns building cost as currency
+building.cost
+-- Returns building type. See Building enumeration
+building.type
+-- Returns building that should be built first or nil
+building.requiredBuilding
+-- Returns unit branch for units building. See UnitBranch enumeration
+building.branch
+-- Returns building level for units building, 0 otherwise
+building.level
+-- Returns array of unit implementations that need this building for upgrade or hire
+building.units
 ```
 
 ---

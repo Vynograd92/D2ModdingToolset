@@ -26,6 +26,7 @@ struct IMidgardObjectMap;
 struct BattleMsgData;
 struct CMidgardID;
 struct BattleAttackInfo;
+struct CResultSender;
 } // namespace game
 
 namespace hooks {
@@ -36,6 +37,20 @@ void __fastcall untransformEffectAttackOnHitHooked(game::CBatAttackUntransformEf
                                                    game::BattleMsgData* battleMsgData,
                                                    game::CMidgardID* targetUnitId,
                                                    game::BattleAttackInfo** attackInfo);
+
+/**
+ * Remembers a unit that was untransformed by a script.
+ * Players will see the effect after the call to showUntransformEffects.
+ * @param[in] unitImplId id of the unit implementation before it was untransformed.
+ */
+void requestUntransformEffect(const game::CMidgardID& unitId, const game::CMidgardID& unitImplId);
+
+/** Shows animations of the units untransformed by scripts to all players in battle. */
+void showUntransformEffects(game::IMidgardObjectMap* objectMap,
+                            game::BattleMsgData* battleMsgData,
+                            game::CResultSender* resultSender);
+
+void clearUntransformEffects();
 
 } // namespace hooks
 

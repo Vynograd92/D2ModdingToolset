@@ -20,6 +20,7 @@
 #include "hooks.h"
 #include "stealitemhooks.h"
 #include "stealmerchantiteminterf.h"
+#include "aibuildinghooks.h"
 #include "aigiveitemsaction.h"
 #include "aigiveitemsactionhooks.h"
 #include "attackimpl.h"
@@ -480,6 +481,9 @@ static Hooks getGameHooks()
         // Allow scenarios with prebuilt buildings in capitals
         // Start with prebuilt temple in capital for warrior lord depending on user setting
         {fn.buildLordSpecificBuildings, buildLordSpecificBuildingsHooked},
+        // Allow scripts to choose what AI builds in its capital
+        {fn.aiChooseUnitBuilding, aiChooseUnitBuildingHooked, (void**)&orig.aiChooseUnitBuilding},
+        {fn.aiChooseSpecialBuilding, aiChooseSpecialBuildingHooked, (void**)&orig.aiChooseSpecialBuilding},
         // Allows transformed leaders (doppelganger, drain-level, transform-self/other attacks) to use battle items (potions, orbs and talismans)
         {BattleViewerInterfApi::get().updateBattleItems, battleViewerInterfUpdateBattleItemsHooked},
         {BatBigFaceApi::get().update, batBigFaceUpdateHooked},
