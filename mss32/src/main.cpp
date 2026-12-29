@@ -32,6 +32,7 @@
 #include <spdlog/sinks/msvc_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/spdlog.h>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <thread>
@@ -184,6 +185,69 @@ static void setupVftableHooks()
     }
 
     spdlog::debug("All vftable hooks are set");
+}
+
+/**
+ * Keeps the step of stack movement animation above zero.
+ * The game halves the step when smooth stack movement is on and once more for big leaders.
+ * DisciplesGL replaces the call right before this code and scales the step down by the monitor
+ * refresh rate, so on 144 Hz and slow speed it became 0 and the game created animation frames
+ * endlessly until it ran out of memory.
+ */
+static void fixStackAnimationStep()
+{
+    using Code = std::array<std::uint8_t, 32>;
+
+    // clang-format off
+    static const std::array<std::uintptr_t, 3> addresses = {{
+        0x4f69cb, // Akella
+        0x4f69cb, // Russobit
+        0x4f5d5e, // Gog
+    }};
+
+    static const Code original = {{
+        0x84, 0xc0,             // test al, al ; smooth movement
+        0x74, 0x0b,             // jz   $+13
+        0x8b, 0x45, 0x0c,       // mov  eax, [ebp+0Ch] ; step
+        0x99,                   // cdq
+        0x2b, 0xc2,             // sub  eax, edx
+        0xd1, 0xf8,             // sar  eax, 1
+        0x89, 0x45, 0x0c,       // mov  [ebp+0Ch], eax
+        0x80, 0x7d, 0x14, 0x00, // cmp  byte ptr [ebp+14h], 0 ; big leader
+        0x74, 0x0b,             // jz   $+13
+        0x8b, 0x45, 0x0c,       // mov  eax, [ebp+0Ch]
+        0x99,                   // cdq
+        0x2b, 0xc2,             // sub  eax, edx
+        0xd1, 0xf8,             // sar  eax, 1
+        0x89, 0x45, 0x0c,       // mov  [ebp+0Ch], eax
+    }};
+
+    static const Code patched = {{
+        0x84, 0xc0,                   // test al, al
+        0x8b, 0x45, 0x0c,             // mov  eax, [ebp+0Ch]
+        0x74, 0x02,                   // jz   $+4
+        0xd1, 0xf8,                   // sar  eax, 1
+        0x80, 0x7d, 0x14, 0x00,       // cmp  byte ptr [ebp+14h], 0
+        0x74, 0x02,                   // jz   $+4
+        0xd1, 0xf8,                   // sar  eax, 1
+        0x85, 0xc0,                   // test eax, eax
+        0x7f, 0x03,                   // jg   $+5
+        0x6a, 0x01,                   // push 1
+        0x58,                         // pop  eax
+        0x89, 0x45, 0x0c,             // mov  [ebp+0Ch], eax
+        0x0f, 0x1f, 0x44, 0x00, 0x00, // nop
+    }};
+    // clang-format on
+
+    auto code = reinterpret_cast<Code*>(addresses[static_cast<int>(hooks::gameVersion())]);
+    if (*code != original) {
+        spdlog::warn("Stack animation step is not fixed, unexpected code at {:p}", (void*)code);
+        return;
+    }
+
+    writeProtectedMemory(code, patched);
+    FlushInstructionCache(GetCurrentProcess(), code, sizeof(Code));
+    spdlog::debug("Stack animation step is fixed");
 }
 
 static LPTOP_LEVEL_EXCEPTION_FILTER previousExceptionFilter = nullptr;
@@ -400,6 +464,9 @@ BOOL APIENTRY DllMain(HMODULE hDll, DWORD reason, LPVOID reserved)
     }
 
     adjustGameRestrictions();
+    if (hooks::executableIsGame()) {
+        fixStackAnimationStep();
+    }
     setupVftableHooks();
     if (!setupHooks()) {
         return FALSE;

@@ -734,6 +734,7 @@
     - Experience of a transferred leader is reset to 0 if the leader has reached the maximum leader level of the previous scenario. Otherwise experience is kept.
   </details>
 - Fixes missing animation and sound when an event creates a stack of the elves. Now they are the same as for the other races. Previously such stacks appeared silently, because the original game used the image `G000UU9997CREA8` that was never added to its resources. To give the elves their own animation, add an image with this name to `IsoCmon.ff`;
+- Fixes game freeze and `Out of memory` crash when a stack with a big leader moves on a monitor with high refresh rate, for example 144 Hz. It happened with DisciplesGL and slow stack speed, because the animation step became zero;
 - Fixes game crash in battles with summoners involved;
 - Fixes game crash when AI controlled unit with transform self attack uses alternative attack with 'adjacent' attack range;
 - Fixes game crash on 144x144 maps that occurs if there is a party standing on a lower-left or lower-right edge of the map;
