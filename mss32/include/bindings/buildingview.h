@@ -23,6 +23,7 @@
 #include "currencyview.h"
 #include "idview.h"
 #include <optional>
+#include <vector>
 
 namespace sol {
 class state;
@@ -33,6 +34,8 @@ struct TBuildingType;
 }
 
 namespace bindings {
+
+class UnitImplView;
 
 class BuildingView
 {
@@ -47,6 +50,8 @@ public:
     std::optional<BuildingView> getRequiredBuilding() const;
     int getUnitBranch() const;
     int getLevel() const;
+    /** Returns units that require this building for upgrade or hire. */
+    std::vector<UnitImplView> getUnits() const;
 
 private:
     const game::TBuildingType* building;

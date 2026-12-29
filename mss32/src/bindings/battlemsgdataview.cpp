@@ -27,6 +27,7 @@
 #include "idview.h"
 #include "playerview.h"
 #include "stackview.h"
+#include "untransformeffecthooks.h"
 #include <sol/sol.hpp>
 
 #include <modifierutils.h>
@@ -827,6 +828,9 @@ bool BattleMsgDataView::removeStatus(const IdView& unitId, int status)
         auto objMap = const_cast<game::IMidgardObjectMap*>(hooks::getObjectMap());
         auto battle = const_cast<game::BattleMsgData*>(battleMsgData);
         CMidUnit* targetUnit = fn.findUnitById(objMap, &unitId.id);
+        if (!targetUnit)
+            return false;
+        const bool wasTransformed = targetUnit->transformed;
         CMidgardID targetUnitImplId{targetUnit->unitImpl->id};
         int currHp = targetUnit->currentHp;
         const auto targetSoldier = fn.castUnitImplToSoldier(targetUnit->unitImpl);
@@ -840,7 +844,8 @@ bool BattleMsgDataView::removeStatus(const IdView& unitId, int status)
             battleApi.setUnitHp(battle, &unitId.id, currHp);
         } else
             battleApi.setUnitHp(battle, &unitId.id, targetUnit->currentHp);
-        hooks::requestUnitVisualUpdate(unitId.id);
+        if (wasTransformed && !targetUnit->transformed)
+            hooks::requestUntransformEffect(unitId.id, targetUnitImplId);
         return true;
     }
 

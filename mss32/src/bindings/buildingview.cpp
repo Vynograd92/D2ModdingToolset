@@ -19,7 +19,12 @@
 
 #include "buildingview.h"
 #include "buildingtype.h"
+#include "game.h"
 #include "globaldata.h"
+#include "midgardid.h"
+#include "unitimplview.h"
+#include "usracialsoldier.h"
+#include "usunitimpl.h"
 #include <sol/sol.hpp>
 
 namespace bindings {
@@ -37,6 +42,7 @@ void BuildingView::bind(sol::state& lua)
     view["requiredBuilding"] = sol::property(&BuildingView::getRequiredBuilding);
     view["branch"] = sol::property(&BuildingView::getUnitBranch);
     view["level"] = sol::property(&BuildingView::getLevel);
+    view["units"] = sol::property(&BuildingView::getUnits);
 }
 
 IdView BuildingView::getId() const
@@ -96,6 +102,37 @@ int BuildingView::getLevel() const
 
     auto unitBuilding{reinterpret_cast<const TBuildingUnitUpgType*>(building)};
     return unitBuilding->level;
+}
+
+std::vector<UnitImplView> BuildingView::getUnits() const
+{
+    using namespace game;
+
+    const auto& fn{gameFunctions()};
+    const auto& idApi{CMidgardIDApi::get()};
+    const GlobalData* global{*GlobalDataApi::get().getGlobalData()};
+
+    std::vector<UnitImplView> result;
+
+    const auto& units{global->units->map->data};
+    for (auto it = units.bgn; it != units.end; ++it) {
+        if (idApi.getType(&it->first) == IdType::UnitGenerated) {
+            continue;
+        }
+
+        const auto* soldier{fn.castUnitImplToRacialSoldier(it->second)};
+        if (!soldier) {
+            continue;
+        }
+
+        const auto* upgradeId{soldier->vftable->getUpgradeBuildingId(soldier)};
+        const auto* enrollId{soldier->vftable->getEnrollBuildingId(soldier)};
+        if ((upgradeId && *upgradeId == building->id) || (enrollId && *enrollId == building->id)) {
+            result.push_back(UnitImplView{it->second});
+        }
+    }
+
+    return result;
 }
 
 } // namespace bindings

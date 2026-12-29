@@ -311,6 +311,9 @@ struct OriginalFunctions
     game::TrainCampTextApi::Api::SetPartyTrainingText setPartyTrainingText;
     game::CTextBoxInterfApi::Api::SetString textBoxSetString;
     game::CMidDragDropInterfApi::Api::Destructor midDragDropInterfDtor;
+
+    game::AiChooseBuilding aiChooseUnitBuilding;
+    game::AiChooseBuilding aiChooseSpecialBuilding;
 };
 
 OriginalFunctions& getOriginalFunctions();

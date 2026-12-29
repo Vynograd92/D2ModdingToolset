@@ -167,6 +167,9 @@ static std::array<Functions, 4> functions = {{
         (StratInterfSendSaveGameMsgToServer)0x048fed7,
         (StratInterfOpenSelectedObject)0x490c28,
         (MidServerLogicDataBeginTurn)0x41e7a8,
+        (AiChooseBuilding)0x4472b4,
+        (AiChooseBuilding)0x447d1b,
+        (GetAvailableBuildings)0x5facf5,
     },
     // Russobit
     Functions{
@@ -310,6 +313,9 @@ static std::array<Functions, 4> functions = {{
         (StratInterfSendSaveGameMsgToServer)0x048fed7,
         (StratInterfOpenSelectedObject)0x490c28,
         (MidServerLogicDataBeginTurn)0x41e7a8,
+        (AiChooseBuilding)0x4472b4,
+        (AiChooseBuilding)0x447d1b,
+        (GetAvailableBuildings)0x5facf5,
     },
     // Gog
     Functions{
@@ -453,6 +459,9 @@ static std::array<Functions, 4> functions = {{
         (StratInterfSendSaveGameMsgToServer)0x048fa11,
         (StratInterfOpenSelectedObject)0x49072c,
         (MidServerLogicDataBeginTurn)0x41e290,
+        (AiChooseBuilding)0x446ea3,
+        (AiChooseBuilding)0x44790a,
+        (GetAvailableBuildings)0x5f9988,
     },
     // Scenario Editor
     Functions{
@@ -596,6 +605,9 @@ static std::array<Functions, 4> functions = {{
         (StratInterfSendSaveGameMsgToServer)nullptr,
         (StratInterfOpenSelectedObject)nullptr,
         (MidServerLogicDataBeginTurn)nullptr,
+        (AiChooseBuilding)nullptr,
+        (AiChooseBuilding)nullptr,
+        (GetAvailableBuildings)nullptr,
     },
 }};
 

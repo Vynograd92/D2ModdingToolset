@@ -455,6 +455,12 @@
     - `absolute` determines how accuracy bonuses are treated - as absolute or percentage values.
   </details>
 - <details>
+    <summary>Allows to choose what AI players build in their capitals;</summary>
+
+    By default AI builds what the largest number of its units need for upgrade, so it repeats the same buildings in every game.<br />
+    See `chooseAiBuilding` in [building.lua](Scripts/building.lua). The script gets the player, buildings available to build and the choice of the game. An example with different unit buildings is included.
+  </details>
+- <details>
     <summary>Allows to set accuracy reduction for mage leaders per each additional target;</summary>
 
     Specify `mageLeaderAccuracyReduction` in [settings.lua](Scripts/settings.lua).

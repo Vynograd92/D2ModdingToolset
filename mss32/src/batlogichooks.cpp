@@ -30,6 +30,7 @@
 #include "groupview.h"
 #include "scripts.h"
 #include "resultsender.h"
+#include "untransformeffecthooks.h"
 #include <spdlog/spdlog.h>
 
 static std::atomic<game::CBatLogic*> g_batLogic{nullptr};
@@ -77,6 +78,8 @@ void __fastcall updateGroupsIfBattleIsOverHooked(game::CBatLogic* thisptr,
             }
         }
     }
+
+    showUntransformEffects(thisptr->objectMap, thisptr->battleMsgData, resultSender);
 
     if (!batLogicApi.isBattleOver(thisptr)) {
         return;
@@ -138,6 +141,7 @@ void __fastcall updateGroupsIfBattleIsOverHooked(game::CBatLogic* thisptr,
 
     listApi.destructor(&unitInfos);
 
+    clearUntransformEffects();
     g_batLogic.store(nullptr, std::memory_order_release);
 }
 
