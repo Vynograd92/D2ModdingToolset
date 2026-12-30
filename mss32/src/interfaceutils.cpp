@@ -28,6 +28,7 @@
 #include "editboxinterf.h"
 #include "editor.h"
 #include "encunitdescriptor.h"
+#include "interfmanager.h"
 #include "leaderunitdescriptor.h"
 #include "mempool.h"
 #include "midunit.h"
@@ -635,6 +636,31 @@ void setEditBoxText(game::CDialogInterf* dialog,
             editBoxApi.update(editBox);
         }
     }
+}
+
+game::CMqRect getVisibleArea(const game::CInterfManagerImpl* manager)
+{
+    static constexpr game::CMqPoint interfaceSize{800, 600};
+
+    const auto& screen = *manager->CInterfManager::vftable->getResolution(manager);
+
+    // Topmost interface is the first one, dialogs ask interfaces below them
+    const auto& interfaces = manager->data->interfaces;
+    if (interfaces.length) {
+        const auto topmost = *interfaces.begin();
+        // Capital, fort and diplomacy interfaces ignore scaling the same way as the strategic map,
+        // but they have a fixed size and a border
+        if (topmost->vftable->shouldIgnoreScaling(topmost)
+            && !topmost->vftable->shouldDrawBorder(topmost)) {
+            return screen;
+        }
+    }
+
+    // Interfaces of menus, cities and battles have a fixed size. The game draws border around them
+    // and video wrappers show only this part of the screen
+    const int left = (screen.left + screen.right - interfaceSize.x) / 2;
+    const int top = (screen.top + screen.bottom - interfaceSize.y) / 2;
+    return {left, top, left + interfaceSize.x, top + interfaceSize.y};
 }
 
 } // namespace hooks

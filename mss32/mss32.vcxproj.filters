@@ -1681,6 +1681,12 @@
     <ClCompile Include="src\midtaskopeninterf.cpp">
       <Filter>game</Filter>
     </ClCompile>
+    <ClCompile Include="src\spellbookhooks.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\spellbookinterf.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
     <ClCompile Include="src\dismissleaderhooks.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4200,6 +4206,12 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\midtaskopeninterf.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\spellbookhooks.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\spellbookinterf.h">
       <Filter>game</Filter>
     </ClInclude>
     <ClInclude Include="include\dismissleaderhooks.h">

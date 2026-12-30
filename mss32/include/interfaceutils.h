@@ -38,6 +38,7 @@ struct CPictureInterf;
 struct CButtonInterf;
 struct IMqImage2;
 struct CBorderedImg;
+struct CInterfManagerImpl;
 
 enum class AttackSourceId : int;
 enum class AttackClassId : int;
@@ -103,6 +104,11 @@ void copyToClipboard(const std::string& text);
 std::string resolveTextSmart(const std::string& input, bool expectUrl = false);
 std::string resolveLink(const hooks::LinkItem& item);
 bool hasControl(game::CDialogInterf* dialog, const char* name);
+/**
+ * Returns part of the screen where the topmost interface is visible.
+ * This is the whole screen on the strategic map and 800x600 in its center everywhere else.
+ */
+game::CMqRect getVisibleArea(const game::CInterfManagerImpl* manager);
 
 
 } // namespace hooks

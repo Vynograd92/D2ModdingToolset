@@ -466,6 +466,8 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\strategicindicators.cpp" />
     <ClCompile Include="src\inventoryview.cpp" />
     <ClCompile Include="src\midtaskopeninterf.cpp" />
+    <ClCompile Include="src\spellbookhooks.cpp" />
+    <ClCompile Include="src\spellbookinterf.cpp" />
     <ClCompile Include="src\dismissleaderhooks.cpp" />
     <ClCompile Include="src\itempopuphooks.cpp" />
     <ClCompile Include="src\gamereference.cpp" />
@@ -1125,6 +1127,8 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\strategicindicators.h" />
     <ClInclude Include="include\inventoryview.h" />
     <ClInclude Include="include\midtaskopeninterf.h" />
+    <ClInclude Include="include\spellbookhooks.h" />
+    <ClInclude Include="include\spellbookinterf.h" />
     <ClInclude Include="include\dismissleaderhooks.h" />
     <ClInclude Include="include\itempopuphooks.h" />
     <ClInclude Include="include\gamereference.h" />

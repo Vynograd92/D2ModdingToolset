@@ -37,7 +37,7 @@ settings = {
 | Units | Stats, attacks, costs, upgrades, native modifiers and description of a unit at any level |
 | Items | Type, price, description, modifier, spell or attack of an item |
 | Spells | Level, type, effect, costs of research and casting for each lord |
-| Spell book | Spells of a race by level with costs for the selected lord |
+| Spell book | Spells of a race by level with costs for the selected lord. Mages pay half of the research cost, as in the game |
 | Lords | Description, buildings available only to this lord, leader abilities by level |
 | Evolution | Tree of unit upgrades |
 | Buildings | Cost, requirements, unlocked buildings and units |
@@ -95,7 +95,8 @@ gameReferenceTexts = {
 - `ru` texts are used when names of units in the game are in Russian, `en` texts are used in all other cases. To translate the window to another language, edit the `en` texts.
 - Save the file in UTF-8 without BOM. Characters must be supported by the code page of the game: 1251 for Russian, code page of the system for other languages.
 - Text can be an id from `TApp.dbf`, for example `units = "X005TA0200"`.
-- Built-in English text is used if a line is absent or empty, it is not possible to hide a field this way.
+- Built-in English text is used if a line is absent or empty, it is not possible to hide a field this way. The only exception is `foundItems`.
+- A few texts are used in other windows of the game, see **Other windows of the game** in the list below.
 - Keep texts short, long ones do not fit the window.
 - Restart the game to see the changes.
 - Names and descriptions of units, items and other objects are taken from the game, not from this file.
@@ -227,6 +228,13 @@ gameReferenceTexts = {
 | `area` | Area |
 | `restoreMove` | Restores movement |
 
+**Other windows of the game**
+
+| Name | Text |
+|---|---|
+| `costResearchAndCast` | Research + casting. Total cost in the spell book of the capital, used if `spellCostIcons` is enabled in `userSettings.lua` |
+| `foundItems` | You have found items: Title of the window with received items when there are several of them, used if `showItemsTogether` is enabled in `userSettings.lua`. There is no built-in text, the title of the game is shown if the line is absent or empty |
+
 **Resources, used where icons can not be shown**
 
 | Name | English text |
@@ -342,5 +350,6 @@ gameReferenceTexts = {
 |---|---|
 | F1 does nothing | Check `hotkeys.gameReference`. The window is not available until the game data is loaded |
 | Labels are in English, names are in Russian | Copy `gameReferenceTexts.lua` to the `Scripts` folder of the game |
+| Title of the window with several items is in singular | Update `gameReferenceTexts.lua`, `foundItems` is absent in old versions |
 | Unreadable characters | Save the file in UTF-8 without BOM |
 | Error message about the script | Check quotes and commas in the line specified in the message |

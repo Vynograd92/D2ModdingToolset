@@ -88,8 +88,17 @@ static constexpr bool isResourceIcon(char ch)
            && ch <= static_cast<char>(ResourceIcon::Last);
 }
 
+/** Returns true if icon of resource is followed by its value, so it belongs to that value. */
+static constexpr bool isValueStart(char next)
+{
+    return next >= '0' && next <= '9';
+}
+
 /** Returns name of the resource, used where its icon can not be shown. */
 const char* getResourceName(ResourceIcon icon);
+
+/** Returns name of the image that shows the resource. */
+const char* getResourceImageName(ResourceIcon icon);
 
 /** Unit in the tree of upgrades. */
 struct ReferenceTreeNode
@@ -231,6 +240,9 @@ enum class ReferenceText : int
     CostCast,
     CostResearch,
     CostTotal,
+    CostResearchAndCast,
+    /** Empty if the text of the game should be used. */
+    FoundItems,
     Value,
     HiredIn,
     UpgradedIn,

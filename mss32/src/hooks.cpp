@@ -100,6 +100,8 @@
 #include "dialoginterf.h"
 #include "difficultylevel.h"
 #include "dismissleaderhooks.h"
+#include "spellbookhooks.h"
+#include "spellbookinterf.h"
 #include "displayhandlershooks.h"
 #include "doppelgangerhooks.h"
 #include "drainattackhooks.h"
@@ -920,6 +922,15 @@ static Hooks getGameHooks()
         // Show that a building was constructed or a spell was learned this turn
         hooks.emplace_back(HookInfo{fn.stratInterfShowMainDialog, stratInterfShowMainDialogHooked,
                                     (void**)&orig.stratInterfShowMainDialog});
+    }
+
+    if (userSettings().spellCostIcons) {
+        // Show icons of mana and total of research and casting costs in spell books
+        const auto& spellBook = SpellBookInterfApi::get();
+        hooks.emplace_back(HookInfo{spellBook.showResearchSpell, showResearchSpellHooked,
+                                    (void**)&orig.showResearchSpell});
+        hooks.emplace_back(HookInfo{spellBook.showCastSpell, showCastSpellHooked,
+                                    (void**)&orig.showCastSpell});
     }
 
     if (userSettings().showItemsTogether) {

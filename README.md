@@ -241,8 +241,15 @@
     <summary>Shows all received items in a single window;</summary>
 
     Different items with their quantities are shown in a 5x5 grid instead of a separate window for each item. Use mouse wheel, arrow keys or the scroll bar if there are more of them.<br />
-    Right click on an item shows its description.<br />
+    Name of the item under the cursor is shown below the grid, right click shows its description.<br />
+    Title of the window is in plural when there are several items, its text is `foundItems` in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua). The original title is used if the text is absent or empty.<br />
     Disable `showItemsTogether` in [userSettings.lua](Scripts/userSettings.lua) to show them one by one.
+  </details>
+- <details>
+    <summary>Allows to show costs of spells with icons of mana and total of research and casting costs;</summary>
+
+    Works in spell books of the capital and strategic map, the total is shown only in the capital. The caption of the total is `costResearchAndCast` in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua).<br />
+    Enable `spellCostIcons` in [userSettings.lua](Scripts/userSettings.lua), original texts are shown by default.
   </details>
 - <details>
     <summary>Adds missing information to unit encyclopedia;</summary>

@@ -157,6 +157,8 @@ struct UserSettings
     bool hideBuildingPopup;
     /** Show all received items in a single window. */
     bool showItemsTogether;
+    /** Show costs with icons of mana and their total in spell books. */
+    bool spellCostIcons;
 
     int carryOverItemsMax;
 

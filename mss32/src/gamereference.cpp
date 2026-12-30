@@ -26,6 +26,7 @@
 #include "image2fill.h"
 #include "image2scaled.h"
 #include "image2text.h"
+#include "interfaceutils.h"
 #include "inventoryview.h"
 #include "itempopuphooks.h"
 #include "mempool.h"
@@ -308,35 +309,39 @@ private:
 static constexpr int compactLevelsCount{4};
 
 using ResourceIconSet = std::array<ImagePtr, static_cast<std::size_t>(ResourceIcon::Last)>;
-using ResourceIcons = std::array<ResourceIconSet, compactLevelsCount>;
+/** Icons of usual values for each level, then icons of emphasized ones. */
+using ResourceIcons = std::array<ResourceIconSet, compactLevelsCount * 2>;
 
-static CMqPoint getResourceIconSize(int compactLevel)
+static int getResourceIconsIndex(int compactLevel, bool emphasized)
 {
-    static constexpr std::array<int, compactLevelsCount> percents{80, 70, 60, 50};
+    return emphasized ? compactLevelsCount + compactLevel : compactLevel;
+}
 
-    return {layout.resourceIconSize.x * percents[compactLevel] / 100,
-            layout.resourceIconSize.y * percents[compactLevel] / 100};
+static CMqPoint getResourceIconSize(int iconsIndex)
+{
+    static constexpr std::array<int, std::tuple_size_v<ResourceIcons>> percents{
+        80, 70, 60, 50, 120, 100, 80, 60,
+    };
+
+    return {layout.resourceIconSize.x * percents[iconsIndex] / 100,
+            layout.resourceIconSize.y * percents[iconsIndex] / 100};
 }
 
 static ResourceIcons createResourceIcons()
 {
-    // In the order of ResourceIcon
-    static constexpr std::array<const char*, std::tuple_size_v<ResourceIconSet>> names{
-        "DLG_CAST_SPELL_GOLD",     "DLG_CAST_SPELL_REDM_P",   "DLG_CAST_SPELL_BLUEM_P",
-        "DLG_CAST_SPELL_BLACKM_P", "DLG_CAST_SPELL_WHITEM_P", "_GREEN_MANA__GREEN_MANA",
-    };
-
     ResourceIcons icons;
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        const ImagePtr image{game::AutoDialogApi::get().loadImage(names[i])};
+    for (std::size_t i = 0; i < std::tuple_size_v<ResourceIconSet>; ++i) {
+        // Values of ResourceIcon start from 1
+        const auto name = getResourceImageName(static_cast<ResourceIcon>(i + 1));
+        const ImagePtr image{game::AutoDialogApi::get().loadImage(name)};
         std::vector<CMqPoint> sizes;
-        for (int level = 0; level < compactLevelsCount; ++level) {
-            sizes.push_back(getResourceIconSize(level));
+        for (std::size_t index = 0; index < icons.size(); ++index) {
+            sizes.push_back(getResourceIconSize(static_cast<int>(index)));
         }
 
         const auto scaled = createScaledImages(image.get(), sizes);
-        for (int level = 0; level < compactLevelsCount; ++level) {
-            icons[level][i].reset(scaled[level]);
+        for (std::size_t index = 0; index < icons.size(); ++index) {
+            icons[index][i].reset(scaled[index]);
         }
     }
 
@@ -458,6 +463,7 @@ public:
         compactLevel = (std::min)(compactLevel, compactLevelsCount - 1);
         pieces.clear();
         wrapped = false;
+        textTop = 0;
         const auto font = getCompactFont(compactLevel, emphasized);
         const std::string start{font + (center ? "\\hC;\\vT;" : "\\hL;\\vT;")};
         if (std::none_of(text.begin(), text.end(), isResourceIcon)) {
@@ -474,10 +480,16 @@ public:
 
         // Specifiers act until the end of the text, each piece needs all of the previous ones
         std::string style{font + "\\hL;\\vT;"};
-        const auto iconSize = getResourceIconSize(compactLevel);
+        const int iconsIndex = getResourceIconsIndex(compactLevel, emphasized);
+        const auto iconSize = getResourceIconSize(iconsIndex);
+        // Icons of emphasized values can be higher than the text, rows are higher too in this case
+        textTop = emphasized ? (std::max)(0, (iconSize.y - iconShiftBase + 1) / 2 + 1) : 0;
+        const int fullRowHeight = layout.rowHeight + textTop * 2;
         const int iconGap = compactLevel == compactLevelsCount - 1 ? 2 : 3;
         std::string current{style};
         bool hasText = false;
+        // Icon placed before the current text, they are never separated by a new row
+        const game::IMqImage2* leadingIcon = nullptr;
         std::size_t rowStart = 0;
         CMqPoint position{};
 
@@ -487,7 +499,7 @@ public:
                 pieces[rowStart].position.x += shift;
             }
 
-            position = {0, position.y + layout.rowHeight};
+            position = {0, position.y + fullRowHeight};
         };
 
         const auto addPiece = [&](const game::IMqImage2* icon) {
@@ -496,31 +508,42 @@ public:
             }
 
             const int textWidth = hasText ? getTextWidth(current) + 2 : 0;
-            const int width = textWidth + (icon ? iconSize.x + iconGap : 0);
-            if (position.x > 0 && position.x + width > maxSize.x) {
+            const int leadingWidth = leadingIcon ? iconSize.x + iconGap : 0;
+            const int width = leadingWidth + textWidth + (icon ? iconSize.x + iconGap : 0);
+            // Icon should be closer to its own value than to the previous one
+            const int leadingGap = leadingIcon && position.x > 0 ? iconGap * 2 : 0;
+            if (position.x > 0 && position.x + leadingGap + width > maxSize.x) {
                 wrapped = true;
                 endRow();
+            } else {
+                position.x += leadingGap;
             }
+
+            const auto addIcon = [&](const game::IMqImage2* image, int x) {
+                if (image && !measureOnly) {
+                    Piece piece{};
+                    piece.icon = image;
+                    piece.iconSize = iconSize;
+                    // Text is at the top of its row
+                    piece.position = {x, position.y + textTop + (iconShiftBase - iconSize.y) / 2};
+                    pieces.push_back(std::move(piece));
+                }
+            };
+
+            addIcon(leadingIcon, position.x);
+            leadingIcon = nullptr;
+            position.x += leadingWidth;
 
             if (hasText && !measureOnly) {
                 Piece piece{};
                 piece.text = current;
-                piece.position = position;
+                piece.position = {position.x, position.y + textTop};
                 piece.image.create({textWidth, layout.rowHeight});
                 pieces.push_back(std::move(piece));
             }
 
-            if (icon && !measureOnly) {
-                Piece piece{};
-                piece.icon = icon;
-                piece.iconSize = iconSize;
-                // Text is at the top of its row
-                piece.position = {position.x + textWidth,
-                                  position.y + (iconShiftBase - iconSize.y) / 2};
-                pieces.push_back(std::move(piece));
-            }
-
-            position.x += width;
+            addIcon(icon, position.x + textWidth);
+            position.x += width - leadingWidth;
             current = style;
             hasText = false;
         };
@@ -528,17 +551,26 @@ public:
         for (std::size_t i = 0; i < text.size(); ++i) {
             const char ch = text[i];
             if (isResourceIcon(ch)) {
-                const auto icon = icons[compactLevel][ch - 1].get();
-                if (icon) {
+                const auto icon = icons[iconsIndex][ch - 1].get();
+                const bool beforeValue = i + 1 < text.size() && isValueStart(text[i + 1]);
+                if (icon && beforeValue) {
+                    addPiece(nullptr);
+                    leadingIcon = icon;
+                } else if (icon) {
                     addPiece(icon);
                     // Icons separate values well enough
                     if (i + 1 < text.size() && text[i + 1] == ',') {
                         ++i;
                     }
                 } else {
-                    current += ' ';
+                    current += beforeValue ? "" : " ";
                     current += getResourceName(static_cast<ResourceIcon>(ch));
+                    current += beforeValue ? " " : "";
+                    hasText = true;
                 }
+            } else if (leadingIcon && ch == ',') {
+                // Icons separate values well enough
+                addPiece(nullptr);
             } else if (ch == '\n') {
                 addPiece(nullptr);
                 endRow();
@@ -566,6 +598,12 @@ public:
         return (std::min)(position.y, maxSize.y);
     }
 
+    /** Returns position of the text inside of its row. */
+    int getTextTop() const
+    {
+        return textTop;
+    }
+
     void draw(game::IMqRenderer2* renderer, const CMqPoint& start, const CMqRect& clip)
     {
         for (auto& piece : pieces) {
@@ -591,6 +629,7 @@ private:
     };
 
     std::vector<Piece> pieces;
+    int textTop{};
     bool measureOnly{};
     /** Text did not fit a single row. */
     bool wrapped{};
@@ -1080,6 +1119,10 @@ private:
         std::string cellFont;
         ImagePtr icon;
         int valueColumn;
+        /** Not zero if the value is below its label. */
+        int valueTop;
+        /** Label is at the same height as the text of its value. */
+        int labelTop;
     };
 
     struct HistoryEntry
@@ -1713,9 +1756,10 @@ private:
 
             const CMqRect lineArea = intersect({left, top, area.right, top + view.height}, area);
             const bool isLink = line.link != game::emptyId;
-            view.image.draw(renderer, line.text, {left, top}, area);
+            view.image.draw(renderer, line.text, {left, top + view.labelTop}, area);
             if (!line.value.empty()) {
-                view.value.draw(renderer, {left + view.valueColumn, top}, area);
+                view.value.draw(renderer, {left + view.valueColumn, top + view.valueTop},
+                                area);
             }
 
             if (isLink && contains(lineArea, mouse)) {
@@ -2440,6 +2484,8 @@ private:
             }
         }
 
+        const auto valuesBelow = placeValuesBelow(compactLevels, width);
+
         // Longest costs start right after their labels
         for (std::size_t i = 0; i < card.lines.size(); ++i) {
             if (compactLevels[i] < compactLevelsCount || card.lines[i].emphasized) {
@@ -2463,6 +2509,7 @@ private:
 
         fitLists(valueColumns, compactLevels, width);
 
+        int iconBottom = 0;
         for (std::size_t i = 0; i < card.lines.size(); ++i) {
             auto& line = card.lines[i];
             auto& view = cardViews[i];
@@ -2471,10 +2518,22 @@ private:
                 top = (std::max)(top, cardImageHeight) + emptyLineHeight;
             }
 
+            // Lines without indent are below the icon even if it is higher than its text
+            if (iconBottom > top && !line.indent) {
+                top = iconBottom;
+            }
+
             view.top = top;
-            view.valueColumn = valueColumns[i];
+            view.valueColumn = valuesBelow[i] ? layout.scaled(belowValueIndent) : valueColumns[i];
+            view.valueTop = 0;
+            view.labelTop = 0;
             if (line.icon != game::emptyId) {
                 view.icon = createIcon(line.icon);
+                if (view.icon) {
+                    CMqPoint iconSize{};
+                    view.icon->vftable->getSize(view.icon.get(), &iconSize);
+                    iconBottom = top + iconSize.y;
+                }
             }
 
             if (line.separator) {
@@ -2510,14 +2569,21 @@ private:
             }
 
             line.text = layout.font + "\\hL;\\vT;" + line.text;
-            const int textWidth = line.value.empty() ? width - line.indent : view.valueColumn - 4;
+            const int textWidth = line.value.empty() || valuesBelow[i] ? width - line.indent
+                                                                       : view.valueColumn - 4;
             view.height = (std::min)(getTextHeight(line.text, textWidth) + 2, maxTextHeight);
             if (!line.value.empty()) {
                 const int valueWidth = width - view.valueColumn - line.indent;
                 const int valueHeight = view.value.create(line.value, {valueWidth, maxTextHeight},
                                                           false, images.resourceIcons,
                                                           compactLevels[i], line.emphasized);
-                view.height = (std::max)(view.height, valueHeight);
+                if (valuesBelow[i]) {
+                    view.valueTop = view.height;
+                    view.height += valueHeight + belowValueMargin;
+                } else {
+                    view.labelTop = view.value.getTextTop();
+                    view.height = (std::max)(view.height + view.labelTop, valueHeight);
+                }
             }
 
             view.image.create({textWidth, view.height});
@@ -2525,6 +2591,52 @@ private:
         }
 
         cardHeight = (std::max)(top, cardImageHeight);
+    }
+
+    /** Indent of values that are below their labels. */
+    static constexpr int belowValueIndent{8};
+    static constexpr int belowValueMargin{2};
+
+    /**
+     * Emphasized costs that would be too small next to their labels are placed below them,
+     * all costs of the block are placed the same way. Returns true for such lines.
+     */
+    std::vector<bool> placeValuesBelow(std::vector<int>& compactLevels, int width) const
+    {
+        const auto& lines = card.lines;
+        const int valueWidth = width - layout.scaled(belowValueIndent);
+
+        std::vector<bool> result(lines.size());
+        for (std::size_t start = 0; start < lines.size();) {
+            std::size_t end = start;
+            int level = 0;
+            int belowLevel = 0;
+            for (; end < lines.size() && !lines[end].separator; ++end) {
+                const auto& line = lines[end];
+                if (line.emphasized) {
+                    level = (std::max)(level, compactLevels[end]);
+                    belowLevel = (std::max)(belowLevel,
+                                            IconText::getCompactLevel(line.value,
+                                                                      valueWidth - line.indent,
+                                                                      getWindowImages()
+                                                                          .resourceIcons,
+                                                                      true));
+                }
+            }
+
+            if (belowLevel < level) {
+                for (std::size_t i = start; i < end; ++i) {
+                    if (lines[i].emphasized) {
+                        result[i] = true;
+                        compactLevels[i] = belowLevel;
+                    }
+                }
+            }
+
+            start = end + 1;
+        }
+
+        return result;
     }
 
     /**
@@ -2815,27 +2927,6 @@ static bool isWindowCovered(const game::CInterfManagerImpl* manager)
     return windowCovered;
 }
 
-/** Returns area for the window along with the space for its border. */
-static CMqRect getScreenArea(const game::CInterfManagerImpl* manager)
-{
-    const auto& screen = *manager->CInterfManager::vftable->getResolution(manager);
-
-    // Topmost interface is the first one, dialogs ask interfaces below them
-    const auto& interfaces = manager->data->interfaces;
-    if (interfaces.length) {
-        const auto topmost = *interfaces.begin();
-        if (topmost->vftable->shouldIgnoreScaling(topmost)) {
-            return screen;
-        }
-    }
-
-    // Interfaces of menus, cities and battles have a fixed size. The game draws border around them
-    // and video wrappers show only this part of the screen
-    const int left = (screen.left + screen.right - bookSize.x) / 2;
-    const int top = (screen.top + screen.bottom - bookSize.y) / 2;
-    return {left, top, left + bookSize.x, top + bookSize.y};
-}
-
 static void openReferenceWindow(const CMqPoint* mouse, const game::CInterfManagerImpl* manager)
 {
     if (!isReferenceDataReady()) {
@@ -2848,7 +2939,7 @@ static void openReferenceWindow(const CMqPoint* mouse, const game::CInterfManage
         knownInterfaces.insert(interf);
     }
 
-    const auto screen = getScreenArea(manager);
+    const auto screen = getVisibleArea(manager);
     layout.update({screen.right - screen.left, screen.bottom - screen.top});
     referenceWindow = new ReferenceWindow();
     if (mouse) {
@@ -2870,7 +2961,7 @@ static void updateReferenceWindow(const game::CInterfManagerImpl* manager)
 
     if (isWindowCovered(manager)) {
         closeReferenceWindow();
-    } else if (!ReferenceWindow::isLayoutActual(getScreenArea(manager))) {
+    } else if (!ReferenceWindow::isLayoutActual(getVisibleArea(manager))) {
         closeReferenceWindow();
         openReferenceWindow(&lastMousePosition, manager);
     }
@@ -2884,7 +2975,7 @@ static void preloadReferenceImages(const game::CInterfManagerImpl* manager)
 {
     static CMqPoint preloadedSize{};
 
-    const auto screen = getScreenArea(manager);
+    const auto screen = getVisibleArea(manager);
     const CMqPoint size{screen.right - screen.left, screen.bottom - screen.top};
     if ((size.x == preloadedSize.x && size.y == preloadedSize.y)
         || !userSettings().hotkeys.gameReference.key || !isReferenceDataReady()) {
@@ -3039,7 +3130,7 @@ void __fastcall interfManagerDrawHooked(game::CMqPresentationManager::IPresentat
         return;
     }
 
-    referenceWindow->draw(renderer, getScreenArea(manager));
+    referenceWindow->draw(renderer, getVisibleArea(manager));
 
     // The game has already drawn the cursor, but it is below the window
     CMqPresentationManager::IPresentation* cursor = manager->data->cursorImpl.data;

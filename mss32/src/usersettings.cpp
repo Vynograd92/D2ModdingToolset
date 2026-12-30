@@ -425,6 +425,8 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
                                               defaultUserSettings().hideBuildingPopup);
     settings.showItemsTogether = readSetting(table, "showItemsTogether",
                                              defaultUserSettings().showItemsTogether);
+    settings.spellCostIcons = readSetting(table, "spellCostIcons",
+                                          defaultUserSettings().spellCostIcons);
     settings.carryOverItemsMax = readSetting(table, "carryOverItemsMax",
                                              defaultUserSettings().carryOverItemsMax, 0);
 
@@ -449,6 +451,7 @@ const UserSettings& baseUserSettings()
         settings.showLandConverted = false;
         settings.hideBuildingPopup = false;
         settings.showItemsTogether = false;
+        settings.spellCostIcons = false;
 
         settings.carryOverItemsMax = 5;
 

@@ -22,11 +22,13 @@
 #include "dialoginterf.h"
 #include "game.h"
 #include "gamereference.h"
+#include "gamereferencedata.h"
 #include "globaldata.h"
 #include "image2decorator.h"
 #include "image2memory.h"
 #include "image2scaled.h"
 #include "image2text.h"
+#include "interfaceutils.h"
 #include "interfmanager.h"
 #include "itembase.h"
 #include "itemcount.h"
@@ -60,7 +62,6 @@ constexpr int maxVisibleRows{5};
 
 /** Slot has frame of the inventory around the icon, its size is reduced on small screens. */
 constexpr CMqPoint slotSize{75, 70};
-constexpr CMqPoint namedCellSize{112, 112};
 
 /** The game has no separate image of the slot, it is a part of the merchant window. */
 constexpr char slotImageName[]{"DLG_MERCHANT_MERCHANTMAIN_T"};
@@ -72,9 +73,12 @@ constexpr double minScaleRatio{0.8};
 constexpr int scrollBarWidth{6};
 constexpr int minScrollThumbHeight{24};
 
-/** Names are shown under the items when there is enough space, otherwise under the grid. */
-constexpr int maxItemsWithNames{6};
-constexpr int nameHeight{40};
+/**
+ * Name of the item under the cursor is shown right below the slots when there are few of them,
+ * long names have two lines. Otherwise there is only a place at the bottom of the window.
+ */
+constexpr int maxRowsWithNameBelow{3};
+constexpr int nameHeight{38};
 
 /** Area of the items in the original window without title and the row for the item name. */
 constexpr CMqRect gridArea{49, 106, 297, 284};
@@ -136,7 +140,6 @@ struct ItemsGrid
     int scrollThumbHeight{};
     bool scrollDragged{};
     bool mousePressed{};
-    bool namesInCells{};
     /** Where the name of the item under the cursor is shown, relative to the grid. */
     CMqPoint hoveredNamePosition{};
 };
@@ -221,33 +224,39 @@ int getRowsCount(int itemsCount)
     return (itemsCount + columns - 1) / columns;
 }
 
+int getNameHeight(int visibleRows)
+{
+    return visibleRows <= maxRowsWithNameBelow ? nameHeight : 0;
+}
+
 /** Returns scale of the window that is enough for the visible items and fits the screen. */
 WindowScale getWindowScale(const CMqPoint& windowSize, const CMqPoint& screenSize, int itemsCount)
 {
-    const auto& cellSize{itemsCount <= maxItemsWithNames ? namedCellSize : slotSize};
     const CMqPoint originalGrid{getSize(gridArea)};
     const int visibleRows{(std::min)(getRowsCount(itemsCount), maxVisibleRows)};
 
     const int scrollWidth{getRowsCount(itemsCount) > visibleRows ? 2 * scrollBarWidth : 0};
 
-    const double x{static_cast<double>(getColumnsCount(itemsCount) * cellSize.x + scrollWidth)
+    const double x{static_cast<double>(getColumnsCount(itemsCount) * slotSize.x + scrollWidth)
                    / originalGrid.x};
-    const double y{static_cast<double>(visibleRows * cellSize.y) / originalGrid.y};
+    const double y{static_cast<double>(visibleRows * slotSize.y + getNameHeight(visibleRows))
+                   / originalGrid.y};
     const double maxX{(std::max)(1.0, static_cast<double>(screenSize.x) / windowSize.x)};
     const double maxY{(std::max)(1.0, static_cast<double>(screenSize.y) / windowSize.y)};
     return {std::clamp((std::max)(x, y * minScaleRatio), 1.0, maxX),
             std::clamp((std::max)(y, x * minScaleRatio), 1.0, maxY)};
 }
 
-CMqPoint getScreenSize()
+/** Returns area of the screen that is available for the window. */
+CMqRect getAvailableArea()
 {
     using namespace game;
 
     InterfManagerImplPtr manager{};
     CInterfManagerImplApi::get().get(&manager);
-    const CMqPoint size{getSize(manager.data->data->resolution)};
+    const CMqRect area{getVisibleArea(manager.data)};
     SmartPointerApi::get().createOrFreeNoDtor(reinterpret_cast<SmartPointer*>(&manager), nullptr);
-    return size;
+    return area;
 }
 
 std::string getItemName(const game::CMidgardID& itemId)
@@ -274,16 +283,15 @@ std::shared_ptr<ItemsGrid> createItemsGrid(const std::vector<PickedItem>& items,
     const int visibleRows{(std::min)(rows, maxVisibleRows)};
     const CMqPoint gridSize{getSize(scaled(gridArea, scale))};
     const int cellsWidth{gridSize.x - (rows > visibleRows ? 2 * scrollBarWidth : 0)};
-    const bool namesInCells{itemsCount <= maxItemsWithNames};
-    const CMqPoint maxCellSize{cellsWidth / columns, gridSize.y / visibleRows};
-    const double slotScale{(std::min)(
-        {1.0, static_cast<double>(maxCellSize.x) / slotSize.x,
-         static_cast<double>(maxCellSize.y - (namesInCells ? nameHeight : 0)) / slotSize.y})};
+    const int nameSpace{getNameHeight(visibleRows)};
+    const CMqPoint maxCellSize{cellsWidth / columns, (gridSize.y - nameSpace) / visibleRows};
+    const double slotScale{(std::min)({1.0, static_cast<double>(maxCellSize.x) / slotSize.x,
+                                       static_cast<double>(maxCellSize.y) / slotSize.y})};
     grid->slotSize = {scaled(slotSize.x, slotScale), scaled(slotSize.y, slotScale)};
-    // Slots without names are adjacent to each other
-    const CMqPoint cellSize{namesInCells ? maxCellSize : grid->slotSize};
+    // Slots are adjacent to each other
+    const CMqPoint cellSize{grid->slotSize};
     grid->cellsOffset = {(cellsWidth - columns * cellSize.x) / 2,
-                         (gridSize.y - visibleRows * cellSize.y) / 2};
+                         (gridSize.y - nameSpace - visibleRows * cellSize.y) / 2};
 
     const ImagePtr slotSource{AutoDialogApi::get().loadImage(slotImageName)};
     grid->slot.reset(createCroppedImage(slotSource.get(), slotImageArea, grid->slotSize));
@@ -303,22 +311,22 @@ std::shared_ptr<ItemsGrid> createItemsGrid(const std::vector<PickedItem>& items,
                                               {84, 48, 22, 255});
     }
 
-    grid->namesInCells = namesInCells;
     const CMqPoint maxIconSize{grid->slotSize.x - 6, grid->slotSize.y - 6};
     const CMqPoint countSize{grid->slotSize.x - 4, grid->slotSize.y - 3};
-    const CMqPoint nameSize{grid->namesInCells ? CMqPoint{cellSize.x - 4, nameHeight}
-                                               : getSize(scaled(hoveredNameArea, scale))};
+    const CMqPoint nameSize{nameSpace ? CMqPoint{gridSize.x, nameSpace}
+                                      : getSize(scaled(hoveredNameArea, scale))};
     const auto scaledGrid{scaled(gridArea, scale)};
     const auto scaledName{scaled(hoveredNameArea, scale)};
-    grid->hoveredNamePosition = {scaledName.left - scaledGrid.left,
-                                 scaledName.top - scaledGrid.top};
+    if (nameSpace) {
+        grid->hoveredNamePosition = {0, grid->cellsOffset.y + visibleRows * cellSize.y};
+    } else {
+        grid->hoveredNamePosition = {scaledName.left - scaledGrid.left,
+                                     scaledName.top - scaledGrid.top};
+    }
 
     for (int i = 0; i < itemsCount; ++i) {
         const int row{i / columns};
-        const int itemsInRow{(std::min)(columns, itemsCount - row * columns)};
-        // Incomplete row has empty slots or is centered if there are names
-        const int rowOffset{namesInCells ? (columns - itemsInRow) * cellSize.x / 2 : 0};
-        const int left{rowOffset + i % columns * cellSize.x};
+        const int left{i % columns * cellSize.x};
         const int top{row * cellSize.y};
 
         GridCell cell;
@@ -385,13 +393,12 @@ void drawItemsGrid(ItemsGrid& grid,
 
     const auto mousePosition{getLastMousePosition()};
     const auto cells{*params.start + grid.cellsOffset};
-    if (!grid.namesInCells) {
-        for (int i = 0; i < grid.visibleRows * grid.columns; ++i) {
-            renderImage(grid.slot.get(), params.renderer,
-                        {cells.x + i % grid.columns * grid.slotSize.x,
-                         cells.y + i / grid.columns * grid.slotSize.y},
-                        params.area);
-        }
+    // Incomplete row has empty slots
+    for (int i = 0; i < grid.visibleRows * grid.columns; ++i) {
+        renderImage(grid.slot.get(), params.renderer,
+                    {cells.x + i % grid.columns * grid.slotSize.x,
+                     cells.y + i / grid.columns * grid.slotSize.y},
+                    params.area);
     }
 
     const std::size_t first = grid.firstRow * grid.columns;
@@ -400,13 +407,7 @@ void drawItemsGrid(ItemsGrid& grid,
     for (std::size_t i = first; i < last; ++i) {
         const auto& cell{grid.cells[i]};
         const auto area{moved(cell.area, {cells.x, cells.y - grid.firstRow * grid.cellHeight})};
-        const int contentHeight{grid.slotSize.y + (grid.namesInCells ? nameHeight : 0)};
-        const CMqPoint slot{(area.left + area.right - grid.slotSize.x) / 2,
-                            (area.top + area.bottom - contentHeight) / 2};
-        if (grid.namesInCells) {
-            renderImage(grid.slot.get(), params.renderer, slot, params.area);
-        }
-
+        const CMqPoint slot{area.left, area.top};
         renderImage(cell.icon.get(), params.renderer,
                     {slot.x + (grid.slotSize.x - cell.iconSize.x) / 2,
                      slot.y + (grid.slotSize.y - cell.iconSize.y) / 2},
@@ -417,16 +418,29 @@ void drawItemsGrid(ItemsGrid& grid,
                            && mousePosition.y >= area.top && mousePosition.y < area.bottom};
         if (hovered) {
             hoveredItemId = cell.itemId;
-        }
-
-        if (grid.namesInCells) {
-            renderImage(cell.name.get(), params.renderer, {area.left + 2, slot.y + grid.slotSize.y},
-                        params.area);
-        } else if (hovered) {
             renderImage(cell.name.get(), params.renderer, *params.start + grid.hoveredNamePosition,
                         params.area);
         }
     }
+}
+
+/** Returns true if the window tells about several items, they can be of the same type. */
+bool hasSeveralItems(const game::CItemCount* itemCount)
+{
+    using namespace game;
+
+    int total{};
+    const auto data{itemCount->data};
+    for (auto entry = data->bgn; entry != data->end; ++entry) {
+        if (CMidgardIDApi::get().getType(&entry->itemId) != IdType::ItemGlobal) {
+            // Spells have their own title
+            return false;
+        }
+
+        total += entry->count;
+    }
+
+    return total > 1;
 }
 
 /** Returns all the items or nothing if they should be shown in the original way. */
@@ -472,16 +486,19 @@ bool showItemsGrid(game::CItemInterf* itemInterf, const std::vector<PickedItem>&
 
     const CMqRect oldArea{*dialog->vftable->getArea(dialog)};
     const CMqPoint oldSize{getSize(oldArea)};
-    const CMqPoint screenSize{getScreenSize()};
-    const auto scale{getWindowScale(oldSize, screenSize, static_cast<int>(items.size()))};
+    const CMqRect screen{getAvailableArea()};
+    const auto scale{getWindowScale(oldSize, getSize(screen), static_cast<int>(items.size()))};
     const CMqPoint newSize{scaled(oldSize.x, scale.x), scaled(oldSize.y, scale.y)};
     // Stay in the center of the old window, but inside the screen
-    const auto getPosition = [](int oldPosition, int oldLength, int newLength, int screenLength) {
-        return (std::max)(0, (std::min)(oldPosition - (newLength - oldLength) / 2,
-                                        screenLength - newLength));
+    const auto getPosition = [](int oldPosition, int oldLength, int newLength, int screenStart,
+                                int screenEnd) {
+        return (std::max)(screenStart, (std::min)(oldPosition - (newLength - oldLength) / 2,
+                                                  screenEnd - newLength));
     };
-    const CMqPoint position{getPosition(oldArea.left, oldSize.x, newSize.x, screenSize.x),
-                            getPosition(oldArea.top, oldSize.y, newSize.y, screenSize.y)};
+    const CMqPoint position{getPosition(oldArea.left, oldSize.x, newSize.x, screen.left,
+                                        screen.right),
+                            getPosition(oldArea.top, oldSize.y, newSize.y, screen.top,
+                                        screen.bottom)};
 
     // Frame for a single icon is drawn on the original background, use the same one without it
     ImagePtr background{AutoDialogApi::get().loadImage("_PG0100IX")};
@@ -553,14 +570,27 @@ void __stdcall createItemInterfHooked(void* task,
     using namespace game;
 
     const auto items{getItemsToShow(itemCount)};
+    const bool severalItems{userSettings().showItemsTogether && hasSeveralItems(itemCount)};
 
     // Shows the first item and removes it from the list
     getOriginalFunctions().createItemInterf(task, phaseGame, itemInterf, itemCount);
-    if (items.empty() || !*itemInterf) {
+    if (!*itemInterf) {
         return;
     }
 
     auto dialog{*static_cast<CPopupDialogInterf*>(*itemInterf)->dialog};
+    const std::string title{getReferenceText(ReferenceText::FoundItems)};
+    if (severalItems && !title.empty()
+        && CDialogInterfApi::get().findControl(dialog, "TXT_TITLE")) {
+        // The game uses the same font
+        CTextBoxInterfApi::get().setString(CDialogInterfApi::get().findTextBox(dialog, "TXT_TITLE"),
+                                           ("\\flarge;" + title).c_str());
+    }
+
+    if (items.empty()) {
+        return;
+    }
+
     for (const char* name : {"BTN_OK", "TXT_TITLE", "TXT_ITEM", "IMG_ITEM"}) {
         if (!CDialogInterfApi::get().findControl(dialog, name)) {
             spdlog::error("Items are shown one by one, {:s} is missing in DLG_ITEM", name);

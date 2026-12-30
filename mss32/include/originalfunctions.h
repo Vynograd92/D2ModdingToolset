@@ -31,6 +31,7 @@
 #include "gamecatalog.h"
 #include "gamesettings.h"
 #include "loadgameinterf.h"
+#include "spellbookinterf.h"
 #include "savegameinterf.h"
 #include "condinterf.h"
 #include "currency.h"
@@ -335,6 +336,8 @@ struct OriginalFunctions
     game::CDDStackGroupApi::Api::OnDismissConfirmed stackGroupOnDismissConfirmed;
     game::CreateItemInterf createItemInterf;
     game::StratInterfShowMainDialog stratInterfShowMainDialog;
+    game::SpellBookInterfApi::Api::ShowResearchSpell showResearchSpell;
+    game::SpellBookInterfApi::Api::ShowCastSpell showCastSpell;
 
     game::IBatAttackVftable::OnAttack blisterEffectOnHit;
     game::IBatAttackVftable::OnAttack frostbiteEffectOnHit;

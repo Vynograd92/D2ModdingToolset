@@ -11,6 +11,8 @@ Change only texts in quotes, names on the left side must stay the same.
 - Save the file in UTF-8 without BOM.
 - Text can be an id from TApp.dbf, for example "X005TA0200".
 - The window shows built-in English text if a line or the whole file is absent.
+- costResearchAndCast and foundItems are used in other windows of the game.
+  Title of the game is shown if foundItems is absent.
 - Restart the game to see the changes.
 
 The file does not affect game mechanics and is not checked in network games.
@@ -94,6 +96,10 @@ gameReferenceTexts = {
 		costCast = "Применение",
 		costResearch = "Изучение",
 		costTotal = "Всего",
+		-- Spell book of the capital
+		costResearchAndCast = "Исследование + использование",
+		-- Title of the window with received items when there are several of them
+		foundItems = "Вы нашли предметы:",
 		value = "Цена",
 
 		-- Links to other objects
@@ -269,6 +275,10 @@ gameReferenceTexts = {
 		costCast = "Casting",
 		costResearch = "Research",
 		costTotal = "Total",
+		-- Spell book of the capital
+		costResearchAndCast = "Research + casting",
+		-- Title of the window with received items when there are several of them
+		foundItems = "You have found items:",
 		value = "Price",
 
 		-- Links to other objects

@@ -149,6 +149,8 @@ static const std::array<TextPair, static_cast<std::size_t>(Text::Count)> referen
     TextPair{"costCast", "Casting"}, // CostCast
     TextPair{"costResearch", "Research"}, // CostResearch
     TextPair{"costTotal", "Total"}, // CostTotal
+    TextPair{"costResearchAndCast", "Research + casting"}, // CostResearchAndCast
+    TextPair{"foundItems", ""}, // FoundItems
     TextPair{"value", "Price"}, // Value
     TextPair{"hiredIn", "Hired in"}, // HiredIn
     TextPair{"upgradedIn", "Upgraded in"}, // UpgradedIn
@@ -209,8 +211,10 @@ static std::string stripSpecifiers(const char* text)
         if (*text != '\\' || !text[1]) {
             const char ch = *text++;
             if (isResourceIcon(ch)) {
-                result += ' ';
+                const bool beforeValue = isValueStart(*text);
+                result += beforeValue ? "" : " ";
                 result += getResourceName(static_cast<ResourceIcon>(ch));
+                result += beforeValue ? " " : "";
                 continue;
             }
 
@@ -1055,6 +1059,11 @@ public:
 
         card.lines[firstLine].icon = id;
         for (auto i = firstLine; i < card.lines.size(); ++i) {
+            // Costs are below the icon, they need the whole width of the page
+            if (card.lines[i].emphasized) {
+                continue;
+            }
+
             card.lines[i].indent = iconIndent;
             card.lines[i].valueColumn = iconValueColumn;
         }
@@ -1229,14 +1238,14 @@ private:
     ReferenceCard& card;
 };
 
-/** Returns text with icons of resources, see ResourceIcon. */
+/** Returns text with icons of resources placed before their values, see ResourceIcon. */
 static std::string bankToText(const game::Bank& bank)
 {
     std::string result;
     const auto add = [&result](ResourceIcon icon, int value) {
         if (value) {
-            result += fmt::format("{:s}{:d}{:c}", result.empty() ? "" : ", ", value,
-                                  static_cast<char>(icon));
+            result += fmt::format("{:s}{:c}{:d}", result.empty() ? "" : ", ",
+                                  static_cast<char>(icon), value);
         }
     };
 
@@ -1899,14 +1908,20 @@ static void addSpellCosts(CardBuilder& builder,
                 continue;
             }
 
-            const auto cost = costToText(spellCost.second);
+            Bank bank{spellCost.second};
+            if (data.lordCategory.id == LordId::Mage) {
+                // The same as the game does, see SpellBookInterfApi::Api::GetResearchCost
+                BankApi::get().divide(&bank, 2);
+            }
+
+            const auto cost = costToText(bank);
             const auto lordName = stripSpecifiers(getGlobalText(data.name));
             const auto same = std::find_if(researches.begin(), researches.end(),
                                            [&cost](const Research& item) {
                                                return item.cost == cost;
                                            });
             if (same == researches.end()) {
-                researches.push_back({cost, spellCost.second, lordName});
+                researches.push_back({cost, bank, lordName});
             } else {
                 same->lords += ", " + lordName;
             }
@@ -2268,6 +2283,26 @@ const char* getResourceName(ResourceIcon icon)
         return getReferenceText(Text::ManaRunic);
     case ResourceIcon::GroveMana:
         return getReferenceText(Text::ManaGrove);
+    }
+
+    return "";
+}
+
+const char* getResourceImageName(ResourceIcon icon)
+{
+    switch (icon) {
+    case ResourceIcon::Gold:
+        return "DLG_CAST_SPELL_GOLD";
+    case ResourceIcon::InfernalMana:
+        return "DLG_CAST_SPELL_REDM_P";
+    case ResourceIcon::LifeMana:
+        return "DLG_CAST_SPELL_BLUEM_P";
+    case ResourceIcon::DeathMana:
+        return "DLG_CAST_SPELL_BLACKM_P";
+    case ResourceIcon::RunicMana:
+        return "DLG_CAST_SPELL_WHITEM_P";
+    case ResourceIcon::GroveMana:
+        return "_GREEN_MANA__GREEN_MANA";
     }
 
     return "";

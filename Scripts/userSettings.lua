@@ -32,6 +32,10 @@ settings = {
 	-- Items are shown one by one if disabled
 	showItemsTogether = true,
 
+	-- Show costs of spells with icons of mana in spell books of the capital and strategic map,
+	-- add total of research and casting costs in the capital. Original texts are shown if disabled
+	spellCostIcons = false,
+
 	-- Maximum number of items the player is allowed to transfer
 	-- between campaign scenarios [0 : INT_MAX]
 	carryOverItemsMax = 5,
