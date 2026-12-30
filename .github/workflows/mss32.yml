@@ -1,7 +1,7 @@
 name: mss32
 
-# Builds mss32.dll. The heavy deps are not rebuilt here — they come from the
-# latest successful "deps" run as the "deps-libs" artifact (run "deps" once first).
+# Builds mss32.dll. The heavy deps are built only when there is no cache for the
+# current commits of their submodules.
 
 on:
   push:
@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  actions: read # to download the deps-libs artifact
 
 concurrency:
   group: mss32-${{ github.ref }}
@@ -48,14 +47,31 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Fetch deps-libs from the latest 'deps' run
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Get commits of dependency submodules
+        id: deps
         run: |
-          $rid = (gh run list --workflow deps.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId').Trim()
-          if (-not $rid) { Write-Error "No successful 'deps' run found; run the 'deps' workflow once."; exit 1 }
-          gh run download $rid -n deps-libs -D mss32/Lib
-          Get-ChildItem mss32/Lib
+          $commits = git rev-parse HEAD:Detours HEAD:SLikeNet HEAD:D2RSG
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "commits=$($commits -join '-')" >> $env:GITHUB_OUTPUT
+
+      - name: Restore dependency libs
+        id: deps-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: mss32/Lib
+          key: deps-libs-windows-2025-vs2026-${{ hashFiles('.github/actions/build-deps/action.yml') }}-${{ steps.deps.outputs.commits }}
+
+      - name: Build dependency libs
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/build-deps
+
+      # Saved right away, so a failed build of mss32.dll does not lose the libs
+      - name: Save dependency libs
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: mss32/Lib
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
 
       - name: Build mss32.dll
         run: |
