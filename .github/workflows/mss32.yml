@@ -8,6 +8,7 @@ on:
     paths:
       - "mss32/**"
       - ".github/workflows/mss32.yml"
+      - ".github/actions/build-deps/**"
   workflow_dispatch:
 
 permissions:
@@ -80,14 +81,15 @@ jobs:
           Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x86 -host_arch=x64 -no_logo'
 
-          # /WX- keeps newer-MSVC warnings non-fatal; the define quiets fmt v7's C4996.
-          $env:_CL_ = '/WX- /D_SILENCE_ALL_MS_EXT_DEPRECATION_WARNINGS'
+          # /WX- keeps newer-MSVC warnings non-fatal; /FS lets parallel cl share one PDB;
+          # the define quiets fmt v7's C4996.
+          $env:_CL_ = '/WX- /FS /D_SILENCE_ALL_MS_EXT_DEPRECATION_WARNINGS'
           $env:DISCIPLES2_PATH = "$env:GITHUB_WORKSPACE\out\"
           New-Item -ItemType Directory -Force -Path $env:DISCIPLES2_PATH | Out-Null
 
-          # Speed comes from the PCH + /Z7 + per-file parallel tasks (set in mss32.vcxproj).
+          # Speed comes from per-file parallel tasks.
           msbuild mss32\mss32.vcxproj `
-            /t:Build /p:Configuration=Debug /p:Platform=Win32 /p:PlatformToolset=v143 `
+            /t:Build /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 `
             /p:SolutionDir=$env:GITHUB_WORKSPACE\mss32\ `
             /p:MultiProcessorCompilation=false /p:UseMultiToolTask=true `
             /p:EnforceProcessCountAcrossBuilds=true /p:MinimalRebuild=false `
