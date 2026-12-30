@@ -155,6 +155,13 @@
     - `openSelectedObject` — opens inventory for the selected stack or city;
     - `quickSave` — performs quick save (host only in multiplayer).
   </details>
+- <details>
+    <summary>Adds in-game reference: units, items, spells, lords, buildings and modifiers with search and links;</summary>
+
+    Press F1 to open it in the menu, on the strategic map or in battle. The key is changed by `hotkeys.gameReference` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Texts and translation are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua), copy it to the `Scripts` folder of the game.<br />
+    See [gameReference](gameReference.md) for detailed description.
+  </details>
  - <details>
     <summary>Allows to customize inventory item sort order;</summary>
 

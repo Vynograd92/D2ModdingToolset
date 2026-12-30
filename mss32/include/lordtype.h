@@ -64,6 +64,15 @@ struct CLordLeaderUpg
 
 assert_size(CLordLeaderUpg, 24);
 
+/** Holds information read from GSpellR.dbf: spells the lord can research and their costs. */
+struct TLordTypeSpellList
+{
+    CMidgardID lordId;
+    List<Pair<CMidgardID, Bank>> data;
+};
+
+assert_size(TLordTypeSpellList, 20);
+
 struct TLordTypeData
 {
     CMidgardID raceId;
@@ -73,7 +82,7 @@ struct TLordTypeData
     char padding[3];
     TLordTypeBuildList* buildList;
     CLordLeaderUpg* leaderUpg;
-    void* unknown;
+    TLordTypeSpellList* spellList;
     LLordCategory lordCategory;
 };
 

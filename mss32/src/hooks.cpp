@@ -297,6 +297,8 @@
 #include <midruin.h>
 #include <midgardplan.h>
 #include "quicksavehook.h"
+#include "gamereference.h"
+#include "interfmanager.h"
 #include "stealspellinterf.h"
 #include "addstealspellhooks.h"
 #include <attackview.h>
@@ -336,6 +338,11 @@ static Hooks getGameHooks()
     Hooks hooks{
         // Quick save, quick load and open-selected-object hotkeys on the strategic map
         {(void*)fn.stratInterfKeyHandler, hookedKeyHandler, (void**)&originalKeyHandler},
+        // Game reference window above any interface
+        {CInterfManagerImplApi::get().onKeyPress, interfManagerOnKeyPressHooked, (void**)&orig.interfManagerOnKeyPress},
+        {CInterfManagerImplApi::get().onMousePress, interfManagerOnMousePressHooked, (void**)&orig.interfManagerOnMousePress},
+        {CInterfManagerImplApi::get().onMouseMove, interfManagerOnMouseMoveHooked, (void**)&orig.interfManagerOnMouseMove},
+        {CInterfManagerImplApi::get().draw, interfManagerDrawHooked, (void**)&orig.interfManagerDraw},
         // Fix game crash in battles with summoners
         {CMidUnitApi::get().removeModifier, removeModifierHooked},
         // Fix unit transformation to include hp mods into current hp recalculation

@@ -169,6 +169,15 @@ settings = {
 		customPathLayer = {
 			key = "SHIFT"
 		},
+		-- Game reference window, see gameReference.md for details.
+		-- Works on the strategic map, in battle and during turns of other players.
+		-- Use keys that are not used for typing, F1 - F11 for example. Empty key disables it.
+		gameReference = {
+			key = "F1",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
 	},
 
 	-- Strategic map movement cost display settings.

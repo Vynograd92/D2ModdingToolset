@@ -25,5 +25,10 @@ using KeyHandler = int(__thiscall*)(void* thisPtr, int key, int a3);
 
 extern KeyHandler originalKeyHandler;
 
+struct Hotkey;
+
+/** Returns true if key matches the hotkey and exactly its modifier keys are pressed. */
+bool isHotkeyPressed(const Hotkey& hotkey, int key);
+
 int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3);
 } // namespace hooks

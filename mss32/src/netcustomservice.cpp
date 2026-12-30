@@ -758,7 +758,9 @@ std::vector<std::filesystem::path> CNetCustomService::getGameFilesToHash() const
                 continue;
             }
 
-            if (entry.path().filename() == "userSettings.lua") {
+            // These files do not affect game mechanics
+            if (entry.path().filename() == "userSettings.lua"
+                || entry.path() == scripts / "gameReferenceTexts.lua") {
                 continue;
             }
 

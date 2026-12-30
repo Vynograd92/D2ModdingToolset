@@ -161,6 +161,13 @@ struct Api
     /** Returns animation shown when stack of specified race is created, nullptr if not found. */
     using GetStackCreationImage = IMqImage2*(__stdcall*)(const LRaceCategory* race);
     GetStackCreationImage getStackCreationImage;
+
+    /**
+     * Returns building icon from IconBld.ff or nullptr if there is no icon.
+     * IconBld.ff does not have an index, its images can not be loaded using getImage.
+     */
+    using GetBuildingIcon = IMqImage2*(__stdcall*)(const CMidgardID* buildingId);
+    GetBuildingIcon getBuildingIcon;
 };
 
 Api& get();

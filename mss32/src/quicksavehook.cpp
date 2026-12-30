@@ -40,7 +40,9 @@ constexpr const char* QuickSaveName = "QuickSave";
 
 bool isHotkeyPressed(const Hotkey& hotkey, int key)
 {
-    if (static_cast<std::uint32_t>(std::toupper(static_cast<unsigned char>(key))) != hotkey.key) {
+    // Virtual key codes of letters are always in upper case,
+    // codes of numpad and function keys match lower case letters and must not be converted
+    if (static_cast<std::uint32_t>(key & 0xffff) != hotkey.key) {
         return false;
     }
 

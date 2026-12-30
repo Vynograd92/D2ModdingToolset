@@ -223,6 +223,8 @@ static void readHotkeySettings(const sol::table& table, Hotkeys& value)
     readHotkey(category.value(), "quickSave", value.quickSave, def.quickSave);
 
     readHotkey(category.value(), "customPathLayer", value.customPathLayer, def.customPathLayer);
+
+    readHotkey(category.value(), "gameReference", value.gameReference, def.gameReference);
 }
 
 static void readUnitEncyclopediaSettings(const sol::table& table, UnitEncyclopedia& value)
@@ -443,6 +445,11 @@ const UserSettings& baseUserSettings()
         settings.hotkeys.customPathLayer.ctrl = false;
         settings.hotkeys.customPathLayer.shift = false;
         settings.hotkeys.customPathLayer.alt = false;
+
+        settings.hotkeys.gameReference.key = VK_F1;
+        settings.hotkeys.gameReference.ctrl = false;
+        settings.hotkeys.gameReference.shift = false;
+        settings.hotkeys.gameReference.alt = false;
 
         initialized = true;
     }

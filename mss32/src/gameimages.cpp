@@ -43,6 +43,7 @@ static std::array<Api, 4> functions = {{
         (Api::GetUnitIcon)0x5b996b,
         (Api::GetSpellAreaFogImage)0x5b3dbe,
         (Api::GetStackCreationImage)0x5b7f6c,
+        (Api::GetBuildingIcon)0x5b7847,
     },
     // Russobit
     Api{
@@ -62,6 +63,7 @@ static std::array<Api, 4> functions = {{
         (Api::GetUnitIcon)0x5b996b,
         (Api::GetSpellAreaFogImage)0x5b3dbe,
         (Api::GetStackCreationImage)0x5b7f6c,
+        (Api::GetBuildingIcon)0x5b7847,
     },
     // Gog
     Api{
@@ -81,6 +83,7 @@ static std::array<Api, 4> functions = {{
         (Api::GetUnitIcon)0x5b891e,
         (Api::GetSpellAreaFogImage)0x5b3084,
         (Api::GetStackCreationImage)0x5b7125,
+        (Api::GetBuildingIcon)0x5b6a4d,
     },
     // Scenario Editor
     Api{
@@ -100,6 +103,7 @@ static std::array<Api, 4> functions = {{
         (Api::GetUnitIcon)0x55a52a,
         (Api::GetSpellAreaFogImage)nullptr,
         (Api::GetStackCreationImage)nullptr,
+        (Api::GetBuildingIcon)nullptr,
     },
 }};
 // clang-format on

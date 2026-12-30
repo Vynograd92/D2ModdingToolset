@@ -51,6 +51,7 @@
 #include "gameimages.h"
 #include "globalvariables.h"
 #include "imagelayerlist.h"
+#include "interfmanager.h"
 #include "leadersforhire.h"
 #include "mainview2.h"
 #include "menubase.h"
@@ -314,6 +315,11 @@ struct OriginalFunctions
 
     game::AiChooseBuilding aiChooseUnitBuilding;
     game::AiChooseBuilding aiChooseSpecialBuilding;
+
+    game::CInterfManagerImplApi::Api::OnKeyPress interfManagerOnKeyPress;
+    game::CInterfManagerImplApi::Api::OnMousePress interfManagerOnMousePress;
+    game::CInterfManagerImplApi::Api::OnMouseMove interfManagerOnMouseMove;
+    game::CInterfManagerImplApi::Api::Draw interfManagerDraw;
 };
 
 OriginalFunctions& getOriginalFunctions();

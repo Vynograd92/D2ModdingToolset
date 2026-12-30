@@ -14,7 +14,7 @@
 namespace hooks {
 namespace {
 
-constexpr int maxCaptureSide = 1024;
+constexpr int maxCaptureSide = 1152;
 constexpr std::uint32_t transparentRgb = 0x00ff00ff;
 
 bool validSize(const game::CMqPoint& size)
@@ -221,25 +221,103 @@ game::IMqRenderer2Vftable captureVftable{
     reinterpret_cast<game::IMqRenderer2Vftable::Method12>(rejectOperation),
 };
 
+/** Returns average of source pixels covered by the target one, or bilinear mix when enlarging. */
+game::Color getSmoothPixel(const CaptureRenderer& capture,
+                           double left, double top, double right, double bottom,
+                           game::Color nearest)
+{
+    if ((nearest.value & 0x00ffffff) == transparentRgb)
+        return nearest;
+    // Area of one pixel at least, this makes linear interpolation out of averaging
+    if (right - left < 1.0) {
+        const double center = (left + right) / 2;
+        left = center - 0.5;
+        right = center + 0.5;
+    }
+    if (bottom - top < 1.0) {
+        const double center = (top + bottom) / 2;
+        top = center - 0.5;
+        bottom = center + 0.5;
+    }
+    double r = 0, g = 0, b = 0, total = 0;
+    const int lastX = (std::min)(capture.size.x - 1, static_cast<int>(right));
+    const int lastY = (std::min)(capture.size.y - 1, static_cast<int>(bottom));
+    for (int y = (std::max)(0, static_cast<int>(top)); y <= lastY; ++y) {
+        const double weightY = (std::min)(bottom, y + 1.0) - (std::max)(top, double(y));
+        for (int x = (std::max)(0, static_cast<int>(left)); x <= lastX; ++x) {
+            const double weight = weightY
+                                  * ((std::min)(right, x + 1.0) - (std::max)(left, double(x)));
+            const auto color = capture.pixels[y * capture.size.x + x];
+            if (weight <= 0 || (color.value & 0x00ffffff) == transparentRgb)
+                continue;
+            r += color.r * weight;
+            g += color.g * weight;
+            b += color.b * weight;
+            total += weight;
+        }
+    }
+    if (total <= 0)
+        return nearest;
+    return game::Color(static_cast<std::uint8_t>(r / total + 0.5),
+                       static_cast<std::uint8_t>(g / total + 0.5),
+                       static_cast<std::uint8_t>(b / total + 0.5), 255);
+}
+
+/** Creates image of the specified size from the captured one. */
+game::IMqImage2* scaleCapture(const CaptureRenderer& capture,
+                              const game::CMqPoint& targetSize,
+                              bool smooth)
+{
+    auto* result = createImage2Memory(targetSize.x, targetSize.y, true);
+    if (!result)
+        return nullptr;
+    // Point sampling preserves the native transparent color key at the frame's
+    // corners and never introduces magenta interpolation fringes.
+    const double scaleX = static_cast<double>(capture.size.x) / targetSize.x;
+    const double scaleY = static_cast<double>(capture.size.y) / targetSize.y;
+    for (int y = 0; y < targetSize.y; ++y) {
+        const int sy = (2 * y + 1) * capture.size.y / (2 * targetSize.y);
+        for (int x = 0; x < targetSize.x; ++x) {
+            const int sx = (2 * x + 1) * capture.size.x / (2 * targetSize.x);
+            const auto nearest = capture.pixels[sy * capture.size.x + sx];
+            result->pixels[y * targetSize.x + x] = smooth
+                ? getSmoothPixel(capture, x * scaleX, y * scaleY, (x + 1) * scaleX,
+                                 (y + 1) * scaleY, nearest)
+                : nearest;
+        }
+    }
+    result->dirty = true;
+    return result;
+}
+
 } // namespace
 
 game::IMqImage2* createScaledImage(game::IMqImage2* source,
-                                 const game::CMqPoint& targetSize)
+                                 const game::CMqPoint& targetSize,
+                                 bool smooth)
+{
+    return createScaledImages(source, {targetSize}, smooth).front();
+}
+
+std::vector<game::IMqImage2*> createScaledImages(game::IMqImage2* source,
+                                                 const std::vector<game::CMqPoint>& targetSizes,
+                                                 bool smooth)
 {
     using namespace game;
-    if (!source || !validSize(targetSize))
-        return nullptr;
+    std::vector<IMqImage2*> results(targetSizes.size());
+    if (!source || std::none_of(targetSizes.begin(), targetSizes.end(), validSize))
+        return results;
     CMqPoint sourceSize{};
     source->vftable->getSize(source, &sourceSize);
     if (!validSize(sourceSize))
-        return nullptr;
+        return results;
     PresentationMgrPtr manager{};
     const auto& presentation = CMqPresentationManagerApi::get();
     presentation.getPresentationManager(&manager);
     auto* renderer = manager.data && manager.data->data ? manager.data->data->renderer : nullptr;
     if (!renderer) {
         presentation.presentationMgrPtrSetData(&manager, nullptr);
-        return nullptr;
+        return results;
     }
     CaptureRenderer capture{};
     capture.vftable = &captureVftable;
@@ -252,21 +330,12 @@ game::IMqImage2* createScaledImage(game::IMqImage2* source,
     source->vftable->render(source, &capture, &origin, &origin, &sourceSize, &area);
     presentation.presentationMgrPtrSetData(&manager, nullptr);
     if (capture.failed || capture.layers == 0)
-        return nullptr;
-    auto* result = createImage2Memory(targetSize.x, targetSize.y, true);
-    if (!result)
-        return nullptr;
-    // Point sampling preserves the native transparent color key at the frame's
-    // corners and never introduces magenta interpolation fringes.
-    for (int y = 0; y < targetSize.y; ++y) {
-        const int sy = (2 * y + 1) * sourceSize.y / (2 * targetSize.y);
-        for (int x = 0; x < targetSize.x; ++x) {
-            const int sx = (2 * x + 1) * sourceSize.x / (2 * targetSize.x);
-            result->pixels[y * targetSize.x + x] = capture.pixels[sy * sourceSize.x + sx];
-        }
+        return results;
+    for (std::size_t i = 0; i < targetSizes.size(); ++i) {
+        if (validSize(targetSizes[i]))
+            results[i] = scaleCapture(capture, targetSizes[i], smooth);
     }
-    result->dirty = true;
-    return result;
+    return results;
 }
 
 } // namespace hooks

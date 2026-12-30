@@ -188,6 +188,29 @@ struct Api
     /** Populates SmartPointer with CInterfManagerImpl object. */
     using Get = InterfManagerImplPtr*(__stdcall*)(InterfManagerImplPtr* managerPtr);
     Get get;
+
+    /** Handles keyboard, mouse wheel rotation is passed as VK_UP and VK_DOWN keys. */
+    using OnKeyPress = void(__thiscall*)(CInterfManagerImpl* thisptr,
+                                         std::uint32_t message,
+                                         std::uint32_t key,
+                                         std::uint32_t lParam);
+    OnKeyPress onKeyPress;
+
+    using OnMousePress = void(__thiscall*)(CInterfManagerImpl* thisptr,
+                                           std::uint32_t mouseButton,
+                                           std::uint32_t a3,
+                                           const CMqPoint* point);
+    OnMousePress onMousePress;
+
+    using OnMouseMove = void(__thiscall*)(CInterfManagerImpl* thisptr,
+                                          std::uint32_t a2,
+                                          const CMqPoint* point);
+    OnMouseMove onMouseMove;
+
+    /** Draws topmost interface and cursor. */
+    using Draw = void(__thiscall*)(CMqPresentationManager::IPresentation* thisptr,
+                                   IMqRenderer2* renderer);
+    Draw draw;
 };
 
 Api& get();

@@ -134,10 +134,10 @@ struct GlobalData
     BuildingMap** buildings;
     RacesMap** races;
     mq_c_s<Pair<CMidgardID, TSubRaceType*>>* subRaces;
-    mq_c_s<Pair<CMidgardID, TLordType*>>* lords;
+    mq_c_s<Pair<CMidgardID, TLordType*>>** lords;
     mq_c_s<Pair<CMidgardID, TStrategicSpell*>>** spells;
     GlobalUnits* units;
-    mq_c_s<Pair<CMidgardID, TUnitModifier*>>* modifiers;
+    mq_c_s<Pair<CMidgardID, TUnitModifier*>>** modifiers;
     AttackMap* attacks;
     mq_c_s<Pair<CMidgardID, TLandmark*>>** landmarks;
     TItemTypeList* itemTypes;

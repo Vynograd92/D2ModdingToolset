@@ -1,0 +1,369 @@
+--[[
+Texts of the game reference window (F1), see gameReference.md for the full description:
+https://github.com/bartonsun/D2ModdingToolset
+
+The file is ready to use: put it in the Scripts folder of the game.
+Change only texts in quotes, names on the left side must stay the same.
+
+'ru' texts are used when names of units in the game are in Russian,
+'en' texts are used in all other cases: to translate the window to another language, edit them.
+
+- Save the file in UTF-8 without BOM.
+- Text can be an id from TApp.dbf, for example "X005TA0200".
+- The window shows built-in English text if a line or the whole file is absent.
+- Restart the game to see the changes.
+
+The file does not affect game mechanics and is not checked in network games.
+--]]
+
+gameReferenceTexts = {
+	ru = {
+		-- Tabs
+		units = "Юниты",
+		items = "Предметы",
+		spells = "Магия",
+		buildings = "Здания",
+		modifiers = "Модификаторы",
+		lords = "Лорды",
+		evolution = "Эволюция",
+		spellBook = "Книга заклинаний",
+
+		-- Search, filters and footer
+		search = "Поиск",
+		all = "Все",
+		race = "Раса",
+		category = "Тип",
+		level = "Уровень",
+		sortByName = "По имени",
+		sortById = "По ID",
+		sortByLevel = "По уровню",
+		shown = "Показано",
+		hint = "Правая кнопка - копировать, Ctrl+C - ID",
+		copied = "Скопировано",
+		back = "Назад",
+		nothing = "Ничего не найдено",
+		noName = "без имени",
+
+		-- Unit
+		health = "Здоровье",
+		armor = "Броня",
+		regeneration = "Регенерация",
+		xpNext = "Опыт до уровня",
+		xpKilled = "Опыт за убийство",
+		large = "большой",
+
+		-- Leader
+		move = "Очки хода",
+		scout = "Обзор",
+		leadership = "Лидерство",
+		negotiate = "Неподкупность",
+
+		-- Attack
+		attack = "Атака",
+		attackSecond = "Вторая атака",
+		attackAlternative = "Запасная атака",
+		attackTwice = "Атакует дважды",
+		source = "Источник",
+		accuracy = "Точность",
+		damage = "Урон",
+		heal = "Лечение",
+		initiative = "Инициатива",
+		targets = "Цели",
+		infinite = "Длительный эффект",
+		critDamage = "Крит. урон",
+		critChance = "Шанс крита",
+		shatterDamage = "Урон броне",
+		shatterMax = "Предел",
+		perHit = "за удар",
+		inTotal = "всего",
+		drain = "Вампиризм",
+		splitDamage = "Урон делится между целями",
+
+		-- Protection
+		wards = "Защищает от",
+		immunity = "Иммунитет",
+		resistance = "Защита",
+		noProtection = "нет",
+
+		-- Costs
+		costEnroll = "Найм",
+		costRevive = "Воскрешение",
+		costHeal = "Лечение 1 HP",
+		costTraining = "Обучение",
+		costBuild = "Строительство",
+		costCast = "Применение",
+		costResearch = "Изучение",
+		costTotal = "Всего",
+		value = "Цена",
+
+		-- Links to other objects
+		hiredIn = "Обитает",
+		upgradedIn = "Обучается в",
+		upgradedFrom = "Обучается из",
+		upgradesTo = "Улучшается в",
+		requires = "Требует",
+		unlocks = "Открывает",
+		unitsOfBuilding = "Юниты",
+		unit = "Юнит",
+		spell = "Заклинание",
+		modifier = "Модификатор",
+
+		-- Spell
+		area = "Область",
+		restoreMove = "Возвращает очков хода",
+
+		-- Resources, used where icons can not be shown
+		gold = "золота",
+		manaInfernal = "маны Ада",
+		manaLife = "маны Жизни",
+		manaDeath = "маны Смерти",
+		manaRunic = "маны Рун",
+		manaGrove = "маны Рощи",
+
+		-- Other
+		script = "Скрипт",
+		levelShort = "ур.",
+		baseLevel = "базовый",
+
+		-- Lord
+		perks = "Умения лидеров",
+		perkFormat = "название [приоритет для ИИ]",
+		spellCount = "Заклинания",
+		ownBuildings = "Только у этого лорда",
+
+		-- Unit, additional
+		levelThreshold = "Уровень / порог",
+		xpRequired = "Требуемый опыт",
+		ability = "Способность",
+		usedByUnits = "Есть у юнитов",
+
+		-- Units created by attacks
+		summons = "Призывает",
+		transformsInto = "Превращает в",
+
+		-- Types of items
+		itemArmor = "Броня",
+		itemJewel = "Артефакт",
+		itemWeapon = "Оружие",
+		itemBanner = "Знамя",
+		itemPotionBoost = "Эликсир",
+		itemPotionHeal = "Лечение",
+		itemPotionRevive = "Воскрешение",
+		itemPotionPermanent = "Вечный эликсир",
+		itemScroll = "Свиток",
+		itemWand = "Посох",
+		itemValuable = "Ценность",
+		itemOrb = "Сфера",
+		itemTalisman = "Талисман",
+		itemTravelItem = "Сапоги",
+		itemSpecial = "Особый",
+
+		-- Types of spells
+		spellAttack = "Атака",
+		spellLower = "Ослабление",
+		spellHeal = "Лечение",
+		spellBoost = "Усиление",
+		spellSummon = "Вызов",
+		spellFog = "Туман",
+		spellUnfog = "Обзор",
+		spellRestoreMove = "Очки хода",
+		spellInvisibility = "Невидимость",
+		spellRemoveRod = "Снятие жезла",
+		spellChangeTerrain = "Смена земли",
+		spellGiveWards = "Защита",
+
+		-- Types of buildings
+		buildingGuild = "Гильдия",
+		buildingHeal = "Храм",
+		buildingMagic = "Башня магии",
+		buildingUnit = "Отряды",
+
+		-- Types of units
+		unitSoldier = "Солдат",
+		unitNoble = "Вор",
+		unitLeader = "Лидер",
+		unitSummon = "Вызываемый",
+		unitIllusion = "Иллюзия",
+		unitGuardian = "Страж",
+
+		-- Types of lords
+		lordMage = "Король-чародей",
+		lordWarrior = "Полководец",
+		lordDiplomat = "Правитель",
+	},
+
+	en = {
+		-- Tabs
+		units = "Units",
+		items = "Items",
+		spells = "Spells",
+		buildings = "Buildings",
+		modifiers = "Modifiers",
+		lords = "Lords",
+		evolution = "Evolution",
+		spellBook = "Spell book",
+
+		-- Search, filters and footer
+		search = "Search",
+		all = "All",
+		race = "Race",
+		category = "Category",
+		level = "Level",
+		sortByName = "By name",
+		sortById = "By id",
+		sortByLevel = "By level",
+		shown = "Shown",
+		hint = "Right click - copy, Ctrl+C - copy ID",
+		copied = "Copied",
+		back = "Back",
+		nothing = "Nothing found",
+		noName = "no name",
+
+		-- Unit
+		health = "Hit points",
+		armor = "Armor",
+		regeneration = "Regeneration",
+		xpNext = "XP to level",
+		xpKilled = "XP for kill",
+		large = "large",
+
+		-- Leader
+		move = "Movement",
+		scout = "Scouting",
+		leadership = "Leadership",
+		negotiate = "Negotiation",
+
+		-- Attack
+		attack = "Attack",
+		attackSecond = "Second attack",
+		attackAlternative = "Alternative attack",
+		attackTwice = "Attacks twice",
+		source = "Source",
+		accuracy = "Accuracy",
+		damage = "Damage",
+		heal = "Heal",
+		initiative = "Initiative",
+		targets = "Targets",
+		infinite = "Long lasting effect",
+		critDamage = "Critical hit",
+		critChance = "Critical chance",
+		shatterDamage = "Armor damage",
+		shatterMax = "Maximum",
+		perHit = "per hit",
+		inTotal = "in total",
+		drain = "Life drain",
+		splitDamage = "Damage is split between targets",
+
+		-- Protection
+		wards = "Wards",
+		immunity = "Immunity",
+		resistance = "Resistance",
+		noProtection = "none",
+
+		-- Costs
+		costEnroll = "Hiring",
+		costRevive = "Revival",
+		costHeal = "Healing",
+		costTraining = "Training",
+		costBuild = "Building cost",
+		costCast = "Casting",
+		costResearch = "Research",
+		costTotal = "Total",
+		value = "Price",
+
+		-- Links to other objects
+		hiredIn = "Hired in",
+		upgradedIn = "Upgraded in",
+		upgradedFrom = "Upgraded from",
+		upgradesTo = "Upgrades to",
+		requires = "Requires",
+		unlocks = "Unlocks",
+		unitsOfBuilding = "Units",
+		unit = "Unit",
+		spell = "Spell",
+		modifier = "Modifier",
+
+		-- Spell
+		area = "Area",
+		restoreMove = "Restores movement",
+
+		-- Resources, used where icons can not be shown
+		gold = "gold",
+		manaInfernal = "infernal mana",
+		manaLife = "life mana",
+		manaDeath = "death mana",
+		manaRunic = "runic mana",
+		manaGrove = "grove mana",
+
+		-- Other
+		script = "Script",
+		levelShort = "lvl",
+		baseLevel = "base",
+
+		-- Lord
+		perks = "Leader abilities",
+		perkFormat = "name [priority for AI]",
+		spellCount = "Spells",
+		ownBuildings = "Only for this lord",
+
+		-- Unit, additional
+		levelThreshold = "Level / threshold",
+		xpRequired = "XP required",
+		ability = "Ability",
+		usedByUnits = "Native for units",
+
+		-- Units created by attacks
+		summons = "Summons",
+		transformsInto = "Transforms into",
+
+		-- Types of items
+		itemArmor = "Armor",
+		itemJewel = "Artifact",
+		itemWeapon = "Weapon",
+		itemBanner = "Banner",
+		itemPotionBoost = "Boost potion",
+		itemPotionHeal = "Healing potion",
+		itemPotionRevive = "Revive potion",
+		itemPotionPermanent = "Permanent potion",
+		itemScroll = "Scroll",
+		itemWand = "Staff",
+		itemValuable = "Valuable",
+		itemOrb = "Orb",
+		itemTalisman = "Talisman",
+		itemTravelItem = "Travel item",
+		itemSpecial = "Special",
+
+		-- Types of spells
+		spellAttack = "Attack",
+		spellLower = "Curse",
+		spellHeal = "Heal",
+		spellBoost = "Boost",
+		spellSummon = "Summon",
+		spellFog = "Fog",
+		spellUnfog = "Reveal",
+		spellRestoreMove = "Movement",
+		spellInvisibility = "Invisibility",
+		spellRemoveRod = "Remove rod",
+		spellChangeTerrain = "Terrain",
+		spellGiveWards = "Wards",
+
+		-- Types of buildings
+		buildingGuild = "Guild",
+		buildingHeal = "Temple",
+		buildingMagic = "Magic tower",
+		buildingUnit = "Units",
+
+		-- Types of units
+		unitSoldier = "Soldier",
+		unitNoble = "Thief",
+		unitLeader = "Leader",
+		unitSummon = "Summon",
+		unitIllusion = "Illusion",
+		unitGuardian = "Guardian",
+
+		-- Types of lords
+		lordMage = "Mage",
+		lordWarrior = "Warrior",
+		lordDiplomat = "Guildmaster",
+	},
+}

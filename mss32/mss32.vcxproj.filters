@@ -1657,6 +1657,12 @@
     <ClCompile Include="src\quicksavehook.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\gamereference.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gamereferencedata.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\turnhooks.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4137,6 +4143,12 @@
       <Filter>game</Filter>
     </ClInclude>
     <ClInclude Include="include\quicksavehook.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gamereference.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\gamereferencedata.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\turnhooks.h">

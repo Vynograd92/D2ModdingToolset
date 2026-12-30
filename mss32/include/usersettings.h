@@ -48,6 +48,7 @@ struct Hotkeys
     Hotkey openSelectedObject;
     Hotkey quickSave;
     Hotkey customPathLayer;
+    Hotkey gameReference;
 };
 
 struct UnitEncyclopedia
