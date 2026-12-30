@@ -227,7 +227,7 @@ settings = {
 	trainerCampLowerCost = false,
 
 	-- Allow to dismiss a leader outside of cities when there are no other units in the stack.
-	-- Items of the leader are left in a bag on an adjacent tile
-	-- and are lost if there is no suitable tile
+	-- Items of the leader are left in a bag on an adjacent tile,
+	-- the leader is not dismissed if there is no suitable tile
 	dismissLeaderOutsideCity = false,
 }
