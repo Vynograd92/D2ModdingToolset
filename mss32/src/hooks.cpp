@@ -18,6 +18,10 @@
  */
 
 #include "hooks.h"
+#include "itempopuphooks.h"
+#include "mapgraphics.h"
+#include "maplayers.h"
+#include "objectcoordinates.h"
 #include "stealitemhooks.h"
 #include "stealmerchantiteminterf.h"
 #include "aibuildinghooks.h"
@@ -95,6 +99,7 @@
 #include "dbtable.h"
 #include "dialoginterf.h"
 #include "difficultylevel.h"
+#include "dismissleaderhooks.h"
 #include "displayhandlershooks.h"
 #include "doppelgangerhooks.h"
 #include "drainattackhooks.h"
@@ -108,6 +113,7 @@
 #include "effectresulthooks.h"
 #include "enclayoutcityhooks.h"
 #include "enclayoutruinhooks.h"
+#include "enclayout.h"
 #include "enclayoutstack.h"
 #include "enclayoutstackhooks.h"
 #include "enclayoutunithooks.h"
@@ -157,6 +163,7 @@
 #include "menunewskirmishmultihooks.h"
 #include "menunewskirmishsingle.h"
 #include "menunewskirmishsinglehooks.h"
+#include "strategicindicators.h"
 #include "turnhooks.h"
 #include "menuphasehooks.h"
 #include "midautodlgimages.h"
@@ -299,6 +306,7 @@
 #include "quicksavehook.h"
 #include "gamereference.h"
 #include "interfmanager.h"
+#include "inventoryview.h"
 #include "stealspellinterf.h"
 #include "addstealspellhooks.h"
 #include <attackview.h>
@@ -470,6 +478,10 @@ static Hooks getGameHooks()
         {CBatAttackDrainLevelApi::vftable()->onHit, drainLevelAttackOnHitHooked},
         // Fix possible attack count mismatch (once vs twice) on unit transformation
         {CBatAttackUntransformEffectApi::vftable()->onHit, untransformEffectAttackOnHitHooked},
+        // Scripts can apply damage over time without an attack, the game crashes on such effects
+        {CBatAttackBlisterEffectApi::vftable()->onHit, blisterEffectOnHitHooked, (void**)&orig.blisterEffectOnHit},
+        {CBatAttackFrostbiteEffectApi::vftable()->onHit, frostbiteEffectOnHitHooked, (void**)&orig.frostbiteEffectOnHit},
+        {CBatAttackPoisonEffectApi::vftable()->onHit, poisonEffectOnHitHooked, (void**)&orig.poisonEffectOnHit},
         // Fix inability to target self for transformation in case of transform-self + summon attack
         // Remove persistent marking of all target units in case of transform-self attack
         {BattleViewerInterfApi::vftable()->update, battleViewerInterfUpdateHooked},
@@ -576,6 +588,9 @@ static Hooks getGameHooks()
         {fn.getSiteNobleActions, getSiteNobleActionsHooked, (void**)&orig.getSiteNobleActions},
         {fn.getPossibleNobleActions, getPossibleNobleActionsHooked, (void**)&orig.getPossibleNobleActions},
         {fn.getNobleActionResultDescription, getNobleActionResultDescriptionHooked, (void**)&orig.getNobleActionResultDescription},
+        // Allow to view inventories during turns of other players
+        {CMidCommandQueue2Api::get().commandQueueMessageCallback, commandQueueMessageCallbackHooked, (void**)&orig.commandQueueMessageCallback},
+        {CMidDragDropInterfApi::get().handleMouseWithoutSource, dragDropHandleMouseWithoutSourceHooked, (void**)&orig.dragDropHandleMouseWithoutSource},
         // Fix network desync issues
         {CMidCommandQueue2Api::get().push, midCommandQueue2PushHooked, (void**)&orig.midCommandQueue2Push},
         {CMidCommandQueue2Api::get().netMsgMapConstructor, netMsgMapConstructorHooked, (void**)&orig.netMsgMapConstructor},
@@ -749,10 +764,6 @@ static Hooks getGameHooks()
         != baseGameSettings().extendedBattle.experimental) {
         // clang-format off
 
-        // onHit dot effects
-        hooks.emplace_back(HookInfo{CBatAttackBlisterEffectApi::vftable()->onHit, blisterEffectOnHitHooked});
-        hooks.emplace_back(HookInfo{CBatAttackFrostbiteEffectApi::vftable()->onHit, frostbiteEffectOnHitHooked});
-        hooks.emplace_back( HookInfo{CBatAttackPoisonEffectApi::vftable()->onHit, poisonEffectOnHitHooked});
         // DOT-damages
         hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->canPerform, blisterAttackCanPerformHooked});
         hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->onHit, blisterAttackOnHitHooked});
@@ -890,6 +901,45 @@ static Hooks getGameHooks()
         hooks.emplace_back(HookInfo{CCommandMsgApi::get().destructor, commandMsgDtorHooked, (void**)&orig.commandMsgDtor});
         hooks.emplace_back(HookInfo{CNetMsgApi::get().destructor, netMsgDtorHooked, (void**)&orig.netMsgDtor});
         // clang-format on
+    }
+
+    const auto& map = userSettings().map;
+    if (map.hideMountains || map.hideForests) {
+        // Allow to hide mountains and forests on the strategic map
+        hooks.emplace_back(HookInfo{MapGraphicsApi::get().showMapImage, showMapImageHooked,
+                                    (void**)&orig.showMapImage});
+    }
+
+    if (map.objectCoordinates) {
+        // Show coordinates of map objects in their descriptions
+        hooks.emplace_back(HookInfo{IEncLayoutApi::get().create, createEncLayoutHooked,
+                                    (void**)&orig.createEncLayout});
+    }
+
+    if (map.buildingIndicator || map.spellIndicator) {
+        // Show that a building was constructed or a spell was learned this turn
+        hooks.emplace_back(HookInfo{fn.stratInterfShowMainDialog, stratInterfShowMainDialogHooked,
+                                    (void**)&orig.stratInterfShowMainDialog});
+    }
+
+    if (userSettings().showItemsTogether) {
+        // Show all received items in a single window
+        hooks.emplace_back(HookInfo{fn.createItemInterf, createItemInterfHooked,
+                                    (void**)&orig.createItemInterf});
+    }
+
+    if (gameSettings().dismissLeaderOutsideCity) {
+        // Allow to dismiss leaders outside of cities
+        hooks.emplace_back(HookInfo{fn.getDismissStatus, getDismissStatusHooked,
+                                    (void**)&orig.getDismissStatus});
+        hooks.emplace_back(
+            HookInfo{fn.dismissLeader, dismissLeaderHooked, (void**)&orig.dismissLeader});
+        hooks.emplace_back(HookInfo{CDDStackGroupApi::get().getDropResult,
+                                    stackGroupGetDropResultHooked,
+                                    (void**)&orig.stackGroupGetDropResult});
+        hooks.emplace_back(HookInfo{CDDStackGroupApi::get().onDismissConfirmed,
+                                    stackGroupOnDismissConfirmedHooked,
+                                    (void**)&orig.stackGroupOnDismissConfirmed});
     }
 
     if (userSettings().movementDisplay.show) {

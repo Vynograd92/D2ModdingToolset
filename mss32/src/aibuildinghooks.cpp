@@ -35,6 +35,8 @@
 #include <filesystem>
 #include <sol/sol.hpp>
 #include <spdlog/spdlog.h>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace hooks {
@@ -81,7 +83,12 @@ static void chooseBuildingByScript(game::CMidgardID* buildingId,
 
     static const auto path{scriptsFolder() / "building.lua"};
     static std::optional<sol::environment> env;
-    static auto chooseBuilding = getScriptFunction(path, "chooseAiBuilding", env, false, true);
+    // Protected function is used because errors of the regular one do not unwind Lua stack
+    static const auto chooseBuilding = [] {
+        return getScriptFunction(path, "chooseAiBuilding", env, false, true)
+                   ? getProtectedScriptFunction(env.value(), "chooseAiBuilding")
+                   : std::nullopt;
+    }();
     if (!chooseBuilding) {
         return;
     }
@@ -105,8 +112,16 @@ static void chooseBuildingByScript(game::CMidgardID* buildingId,
         }
 
         const bindings::PlayerView playerView{player, objectMap};
-        const sol::object result = (*chooseBuilding)(playerView, sol::as_table(buildings),
-                                                     gameChoice);
+        const sol::protected_function_result callResult = (*chooseBuilding)(playerView,
+                                                                            sol::as_table(
+                                                                                buildings),
+                                                                            gameChoice);
+        if (!callResult.valid()) {
+            const sol::error error = callResult;
+            throw std::runtime_error(error.what());
+        }
+
+        const sol::object result = callResult;
         if (!result.valid() || result.get_type() == sol::type::nil) {
             return;
         }
@@ -129,6 +144,14 @@ static void chooseBuildingByScript(game::CMidgardID* buildingId,
 
         *buildingId = chosenId;
     } catch (const std::exception& e) {
+        spdlog::error("Failed to run '{:s}': {:s}", path.string(), e.what());
+
+        // AI makes many decisions per turn, do not repeat the message for each of them
+        static bool messageShown{false};
+        if (std::exchange(messageShown, true)) {
+            return;
+        }
+
         showErrorMessageBox(fmt::format("Failed to run '{:s}' script.\n"
                                         "Reason: '{:s}'",
                                         path.string(), e.what()));

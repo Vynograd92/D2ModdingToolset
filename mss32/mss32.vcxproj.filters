@@ -1657,6 +1657,36 @@
     <ClCompile Include="src\quicksavehook.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\windowfocus.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\image2decorator.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\itemcount.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\maplayers.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\objectcoordinates.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\strategicindicators.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\inventoryview.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\midtaskopeninterf.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\dismissleaderhooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\itempopuphooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\gamereference.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4143,6 +4173,39 @@
       <Filter>game</Filter>
     </ClInclude>
     <ClInclude Include="include\quicksavehook.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\windowfocus.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\image2decorator.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\itemcount.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\iteminterf.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\maplayers.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\objectcoordinates.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\strategicindicators.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\inventoryview.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\midtaskopeninterf.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\dismissleaderhooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\itempopuphooks.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\gamereference.h">

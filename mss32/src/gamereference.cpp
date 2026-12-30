@@ -22,9 +22,12 @@
 #include "cursorimpl.h"
 #include "formattedtext.h"
 #include "gamereferencedata.h"
+#include "image2decorator.h"
 #include "image2fill.h"
 #include "image2scaled.h"
 #include "image2text.h"
+#include "inventoryview.h"
+#include "itempopuphooks.h"
 #include "mempool.h"
 #include "mqimage2.h"
 #include "originalfunctions.h"
@@ -208,16 +211,6 @@ static constexpr char textColor[]{"\\c016;012;008;"};
 static constexpr char hoverColor[]{"\\c150;040;010;"};
 static constexpr char selectedColor[]{"\\c150;010;010;"};
 static constexpr char dimColor[]{"\\c096;070;040;"};
-
-struct ImageDeleter
-{
-    void operator()(game::IMqImage2* image) const
-    {
-        image->vftable->destructor(image, 1);
-    }
-};
-
-using ImagePtr = std::unique_ptr<game::IMqImage2, ImageDeleter>;
 
 static bool contains(const CMqRect& area, const CMqPoint& point)
 {
@@ -2937,7 +2930,14 @@ void __fastcall interfManagerOnKeyPressHooked(game::CInterfManagerImpl* thisptr,
             return;
         }
 
+        if (scrollItemsWindow(keyCode)) {
+            return;
+        }
+
+        // The game could enable controls after the previous event
+        updateInventoryView(thisptr);
         getOriginalFunctions().interfManagerOnKeyPress(thisptr, message, key, lParam);
+        updateInventoryView(thisptr);
         return;
     }
 
@@ -2999,7 +2999,15 @@ void __fastcall interfManagerOnMousePressHooked(game::CInterfManagerImpl* thispt
         pressedButtons.erase(pressedButton);
     }
 
+    updateInventoryView(thisptr);
     getOriginalFunctions().interfManagerOnMousePress(thisptr, mouseButton, a3, point);
+    inventoryViewOnMousePress(thisptr, button);
+    updateInventoryView(thisptr);
+}
+
+const game::CMqPoint& getLastMousePosition()
+{
+    return lastMousePosition;
 }
 
 void __fastcall interfManagerOnMouseMoveHooked(game::CInterfManagerImpl* thisptr,
@@ -3016,6 +3024,7 @@ void __fastcall interfManagerOnMouseMoveHooked(game::CInterfManagerImpl* thisptr
 
     preloadReferenceImages(thisptr);
     getOriginalFunctions().interfManagerOnMouseMove(thisptr, a2, point);
+    updateInventoryView(thisptr);
 }
 
 void __fastcall interfManagerDrawHooked(game::CMqPresentationManager::IPresentation* thisptr,

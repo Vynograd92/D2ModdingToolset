@@ -27,6 +27,7 @@
 #include "interfaceutils.h"
 #include "midstack.h"
 #include "mqimage2.h"
+#include "objectcoordinates.h"
 #include "originalfunctions.h"
 #include "pictureinterf.h"
 #include "textboxinterf.h"
@@ -126,6 +127,10 @@ void __fastcall encLayoutCityUpdateHooked(game::CEncLayoutCity* thisptr,
 
     setTxtXpKilled(dialog, objectMap, fort);
     setTxtXpKilledStack(dialog, objectMap, fort);
+
+    if (fort) {
+        addMapElementCoordinates(dialog, "TXT_INFO", fort->mapElement, fort->name.string);
+    }
 }
 
 void __fastcall encLayoutCityOnObjectChangedHooked(game::CEncLayoutCity* thisptr,

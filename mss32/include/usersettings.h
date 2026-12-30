@@ -49,6 +49,7 @@ struct Hotkeys
     Hotkey quickSave;
     Hotkey customPathLayer;
     Hotkey gameReference;
+    Hotkey toggleMapObjects;
 };
 
 struct UnitEncyclopedia
@@ -77,6 +78,36 @@ struct MovementDisplay
     bool showMovementAfterAction{};
 
     bool previewWhileWaiting{};
+};
+
+/** Controls additional information on the strategic map. */
+struct StrategicMap
+{
+    /** Show coordinates of the tile under the cursor together with the grid. */
+    bool gridCoordinates;
+    /** Allow to view own stacks and cities during turns of other players. */
+    bool inventoryOnOtherTurns;
+    /** Show coordinates of objects in their description windows. */
+    bool objectCoordinates;
+    /** Mark capital button when a building was constructed this turn. */
+    bool buildingIndicator;
+    /** Mark spell book button when a spell was learned this turn. */
+    bool spellIndicator;
+
+    /** Objects hidden by the hotkey or the button. */
+    bool hideMountains;
+    bool hideLandmarks;
+    bool hideForests;
+    /** Capitals and villages. */
+    bool hideCities;
+    /** Sites, ruins, crystals, rods and tombs. */
+    bool hideObjects;
+
+    /** Highlight impassable tiles while objects are hidden. */
+    bool showBlockedTiles;
+    Color blockedTerrainColor;
+    Color blockedCityColor;
+    Color blockedObjectColor;
 };
 
 /** Controls rotating autosaves created by the game host. */
@@ -124,6 +155,8 @@ struct UserSettings
     bool showResources;
     bool showLandConverted;
     bool hideBuildingPopup;
+    /** Show all received items in a single window. */
+    bool showItemsTogether;
 
     int carryOverItemsMax;
 
@@ -141,6 +174,8 @@ struct UserSettings
     UnitEncyclopedia unitEncyclopedia;
 
     MovementDisplay movementDisplay;
+
+    StrategicMap map;
 
     Lobby lobby;
 };

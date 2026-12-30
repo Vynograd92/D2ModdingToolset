@@ -225,6 +225,8 @@ static void readHotkeySettings(const sol::table& table, Hotkeys& value)
     readHotkey(category.value(), "customPathLayer", value.customPathLayer, def.customPathLayer);
 
     readHotkey(category.value(), "gameReference", value.gameReference, def.gameReference);
+
+    readHotkey(category.value(), "toggleMapObjects", value.toggleMapObjects, def.toggleMapObjects);
 }
 
 static void readUnitEncyclopediaSettings(const sol::table& table, UnitEncyclopedia& value)
@@ -299,6 +301,49 @@ static void readMovementDisplaySettings(const sol::table& table, MovementDisplay
 
     if (outlineColor.has_value())
         value.outlineColor = readColor(outlineColor.value(), def.outlineColor);
+}
+
+static void readStrategicMapSettings(const sol::table& table, StrategicMap& value)
+{
+    const auto& def = defaultUserSettings().map;
+
+    value = def;
+
+    auto map = table.get<sol::optional<sol::table>>("strategicMap");
+    if (!map.has_value())
+        return;
+
+    value.gridCoordinates = readSetting(map.value(), "gridCoordinates", def.gridCoordinates);
+    value.inventoryOnOtherTurns = readSetting(map.value(), "inventoryOnOtherTurns",
+                                              def.inventoryOnOtherTurns);
+    value.objectCoordinates = readSetting(map.value(), "objectCoordinates", def.objectCoordinates);
+    value.buildingIndicator = readSetting(map.value(), "buildingIndicator", def.buildingIndicator);
+    value.spellIndicator = readSetting(map.value(), "spellIndicator", def.spellIndicator);
+
+    auto tiles = map.value().get<sol::optional<sol::table>>("blockedTiles");
+    if (tiles.has_value()) {
+        value.showBlockedTiles = readSetting(tiles.value(), "show", def.showBlockedTiles);
+
+        const auto readTileColor = [&tiles](const char* name, Color& color) {
+            auto table = tiles.value().get<sol::optional<sol::table>>(name);
+            if (table.has_value())
+                color = readColor(table.value(), color);
+        };
+
+        readTileColor("terrainColor", value.blockedTerrainColor);
+        readTileColor("cityColor", value.blockedCityColor);
+        readTileColor("objectColor", value.blockedObjectColor);
+    }
+
+    auto objects = map.value().get<sol::optional<sol::table>>("hiddenObjects");
+    if (!objects.has_value())
+        return;
+
+    value.hideMountains = readSetting(objects.value(), "mountains", def.hideMountains);
+    value.hideLandmarks = readSetting(objects.value(), "landmarks", def.hideLandmarks);
+    value.hideForests = readSetting(objects.value(), "forests", def.hideForests);
+    value.hideCities = readSetting(objects.value(), "cities", def.hideCities);
+    value.hideObjects = readSetting(objects.value(), "objects", def.hideObjects);
 }
 
 static void readLobbySettings(const sol::table& table, Lobby& value)
@@ -378,6 +423,8 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
                                              defaultUserSettings().showLandConverted);
     settings.hideBuildingPopup = readSetting(table, "hideBuildingPopup",
                                               defaultUserSettings().hideBuildingPopup);
+    settings.showItemsTogether = readSetting(table, "showItemsTogether",
+                                             defaultUserSettings().showItemsTogether);
     settings.carryOverItemsMax = readSetting(table, "carryOverItemsMax",
                                              defaultUserSettings().carryOverItemsMax, 0);
 
@@ -386,6 +433,7 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
     readHotkeySettings(table, settings.hotkeys);
     readUnitEncyclopediaSettings(table, settings.unitEncyclopedia);
     readMovementDisplaySettings(table, settings.movementDisplay);
+    readStrategicMapSettings(table, settings.map);
     readLobbySettings(table, settings.lobby);
 }
 
@@ -400,6 +448,7 @@ const UserSettings& baseUserSettings()
         settings.showResources = false;
         settings.showLandConverted = false;
         settings.hideBuildingPopup = false;
+        settings.showItemsTogether = false;
 
         settings.carryOverItemsMax = 5;
 
@@ -431,6 +480,21 @@ const UserSettings& baseUserSettings()
         settings.movementDisplay.textColor = {200, 200, 200};
         settings.movementDisplay.outlineColor = {0, 0, 0};
 
+        settings.map.gridCoordinates = false;
+        settings.map.inventoryOnOtherTurns = false;
+        settings.map.objectCoordinates = false;
+        settings.map.buildingIndicator = false;
+        settings.map.spellIndicator = false;
+        settings.map.hideMountains = true;
+        settings.map.hideLandmarks = true;
+        settings.map.hideForests = true;
+        settings.map.hideCities = true;
+        settings.map.hideObjects = true;
+        settings.map.showBlockedTiles = true;
+        settings.map.blockedTerrainColor = {125, 28, 20};
+        settings.map.blockedCityColor = {32, 62, 125};
+        settings.map.blockedObjectColor = {145, 112, 26};
+
         settings.hotkeys.openSelectedObject.key = 'I';
         settings.hotkeys.openSelectedObject.ctrl = false;
         settings.hotkeys.openSelectedObject.shift = false;
@@ -451,6 +515,11 @@ const UserSettings& baseUserSettings()
         settings.hotkeys.gameReference.shift = false;
         settings.hotkeys.gameReference.alt = false;
 
+        settings.hotkeys.toggleMapObjects.key = 'H';
+        settings.hotkeys.toggleMapObjects.ctrl = false;
+        settings.hotkeys.toggleMapObjects.shift = false;
+        settings.hotkeys.toggleMapObjects.alt = false;
+
         initialized = true;
     }
 
@@ -470,6 +539,7 @@ const UserSettings& defaultUserSettings()
 
         settings.showBanners = true;
         settings.showResources = true;
+        settings.showItemsTogether = true;
 
         settings.autosave.slots = 20;
         settings.autosave.original = false;
@@ -480,6 +550,11 @@ const UserSettings& defaultUserSettings()
 
         settings.movementDisplay.show = true;
         settings.movementDisplay.previewWhileWaiting = true;
+
+        settings.map.gridCoordinates = true;
+        settings.map.inventoryOnOtherTurns = true;
+        settings.map.buildingIndicator = true;
+        settings.map.spellIndicator = true;
 
         initialized = true;
     }

@@ -28,18 +28,26 @@ static std::array<Api, 4> functions = {{
     // Akella
     Api{
         (Api::Constructor)0x4ffe64,
+        (Api::GetDropResult)0x501a01,
+        (Api::OnDismissConfirmed)0x501934,
     },
     // Russobit
     Api{
         (Api::Constructor)0x4ffe64,
+        (Api::GetDropResult)0x501a01,
+        (Api::OnDismissConfirmed)0x501934,
     },
     // Gog
     Api{
         (Api::Constructor)0x4ff166,
+        (Api::GetDropResult)0x500d03,
+        (Api::OnDismissConfirmed)0x500c36,
     },
     // Scenario Editor
     Api{
         (Api::Constructor)0x476f31,
+        (Api::GetDropResult)nullptr,
+        (Api::OnDismissConfirmed)nullptr,
     }
 }};
 // clang-format on

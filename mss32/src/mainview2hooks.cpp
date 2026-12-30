@@ -27,6 +27,7 @@
 #include "mainview2.h"
 #include "mainview2hooks.h"
 #include "mapgraphics.h"
+#include "maplayers.h"
 #include "midclient.h"
 #include "midclientcore.h"
 #include "midcommandqueue2.h"
@@ -69,11 +70,14 @@ static void showGrid(int mapSize)
             }
 
             const CMqPoint mapPosition{x, y};
-            mapGraphics.showImageOnMap(&mapPosition, isoLayers().grid, gridImage, 0, 0);
+            mapGraphics.showImageOnMap(&mapPosition, isoLayers().grid,
+                                       createGridCellImage(gridImage), 0, 0);
         }
     }
 
     imagesApi.createOrFreeGameImages(&imagesPtr, nullptr);
+
+    showTileCoordinates(mapSize);
 }
 
 static void hideGrid()
@@ -81,6 +85,7 @@ static void hideGrid()
     using namespace game;
 
     MapGraphicsApi::get().hideLayerImages(isoLayers().grid);
+    hideTileCoordinates();
 }
 
 static void __fastcall mainView2OnToggleGrid(game::CMainView2* thisptr,
@@ -101,6 +106,70 @@ static void __fastcall mainView2OnToggleGrid(game::CMainView2* thisptr,
     hideGrid();
 }
 
+static void __fastcall mainView2OnToggleObjects(game::CMainView2* thisptr,
+                                                int /*%edx*/,
+                                                bool toggleOn,
+                                                game::CToggleButton*)
+{
+    setMapObjectsVisible(!toggleOn, thisptr->phaseGame);
+}
+
+static const char objectsButtonName[]{"TOG_OBJECTS"};
+
+/** Button can be missing in Interf.dlg, there is a hotkey for this. */
+static game::CToggleButton* findObjectsButton(game::CMainView2* mainView)
+{
+    using namespace game;
+
+    const auto& dialogApi{CDialogInterfApi::get()};
+    auto dialog{mainView->dialogInterf};
+
+    if (!dialogApi.findControl(dialog, objectsButtonName)) {
+        return nullptr;
+    }
+
+    auto toggleButton{dialogApi.findToggleButton(dialog, objectsButtonName)};
+    if (!toggleButton) {
+        spdlog::error("{:s} in {:s} must be a toggle button", objectsButtonName,
+                      dialog->data->dialogName);
+    }
+
+    return toggleButton;
+}
+
+void updateObjectsButton(game::CMainView2* mainView)
+{
+    if (auto toggleButton{findObjectsButton(mainView)}) {
+        game::CToggleButtonApi::get().setChecked(toggleButton, !isMapObjectsVisible());
+    }
+}
+
+/** Assigns callback to the button that hides objects of the map. */
+static void setupObjectsButton(game::CMainView2* mainView)
+{
+    using namespace game;
+
+    auto dialog{mainView->dialogInterf};
+    if (!findObjectsButton(mainView)) {
+        return;
+    }
+
+    const auto& mainViewApi{CMainView2Api::get()};
+    using ButtonCallback = CMainView2Api::Api::ToggleButtonCallback;
+
+    ButtonCallback callback{};
+    callback.callback = (ButtonCallback::Callback)&mainView2OnToggleObjects;
+
+    SmartPointer functor;
+    mainViewApi.createToggleButtonFunctor(&functor, 0, mainView, &callback);
+
+    const auto& buttonApi{CToggleButtonApi::get()};
+    buttonApi.assignFunctor(dialog, objectsButtonName, dialog->data->dialogName, &functor, 0);
+    SmartPointerApi::get().createOrFreeNoDtor(&functor, nullptr);
+
+    updateObjectsButton(mainView);
+}
+
 void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%edx*/)
 {
     using namespace game;
@@ -108,6 +177,8 @@ void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%e
     const auto& mainViewApi{CMainView2Api::get()};
 
     mainViewApi.showDialog(thisptr, nullptr);
+    setupObjectsButton(thisptr);
+    updateMapObjects(thisptr->phaseGame);
 
     static const char buttonName[]{"TOG_GRID"};
 

@@ -28,6 +28,7 @@
 #include "midplayer.h"
 #include "midsiteresourcemarket.h"
 #include "midvillage.h"
+#include "maplayers.h"
 #include "originalfunctions.h"
 #include "racetype.h"
 #include "stringintlist.h"
@@ -271,6 +272,7 @@ void __stdcall getMapElementIsoLayerImagesHooked(game::ImageLayerList* list,
 
     getOriginalFunctions().getMapElementIsoLayerImages(list, mapElement, objectMap, playerId,
                                                        objectives, unknown, animatedIso);
+    makeObjectHideable(list, mapElement);
 
     auto handlerMap{ImageDisplayHandlerApi::instance()};
 

@@ -49,6 +49,7 @@ std::array<GameRestrictions, 4> restrictions = {{
         (std::uint32_t*)0x6f0658,
         40,
         8,
+        (int*)0x6ebf6c,
     },
     // Russobit
     GameRestrictions{
@@ -74,6 +75,7 @@ std::array<GameRestrictions, 4> restrictions = {{
         (std::uint32_t*)0x6f0658,
         40,
         8,
+        (int*)0x6ebf6c,
     },
     // Gog
     GameRestrictions{
@@ -99,6 +101,7 @@ std::array<GameRestrictions, 4> restrictions = {{
         (std::uint32_t*)0x6ee5f8,
         40,
         8,
+        (int*)0x6e9f0c,
     },
     // Scenario Editor
     GameRestrictions{
@@ -124,6 +127,7 @@ std::array<GameRestrictions, 4> restrictions = {{
         (std::uint32_t*)nullptr,
         0,
         0,
+        (int*)nullptr,
     }
 }};
 // clang-format on

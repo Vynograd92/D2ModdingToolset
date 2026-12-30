@@ -152,7 +152,7 @@
     Configure the `hotkeys` category in [userSettings.lua](Scripts/userSettings.lua).
 
     Available actions:
-    - `openSelectedObject` — opens inventory for the selected stack or city;
+    - `openSelectedObject` — opens inventory for the selected stack or city. During turns of other players it shows own stack or city under the cursor, or the selected one, only for viewing; double click on the object does the same (`strategicMap.inventoryOnOtherTurns`, not in hotseat);
     - `quickSave` — performs quick save (host only in multiplayer).
   </details>
 - <details>
@@ -234,6 +234,15 @@
     ```
     TOGGLE  TOG_GRID,128,63,160,92,DLG_ISO_GRID_N,DLG_ISO_GRID_H,DLG_ISO_GRID_C,DLG_ISO_GRID_D,DLG_ISO_GRID_H,DLG_ISO_GRID_H,DLG_ISO_GRID_H,"",71
     ```
+
+    Coordinates of the tile under the cursor are shown when the grid is enabled, disable `strategicMap.gridCoordinates` in [userSettings.lua](Scripts/userSettings.lua) to hide them.
+  </details>
+- <details>
+    <summary>Shows all received items in a single window;</summary>
+
+    Different items with their quantities are shown in a 5x5 grid instead of a separate window for each item. Use mouse wheel, arrow keys or the scroll bar if there are more of them.<br />
+    Right click on an item shows its description.<br />
+    Disable `showItemsTogether` in [userSettings.lua](Scripts/userSettings.lua) to show them one by one.
   </details>
 - <details>
     <summary>Adds missing information to unit encyclopedia;</summary>
@@ -373,6 +382,35 @@
     <summary>Allows to specify a maximum allowed scout range for parties;</summary>
     
     Specify `stackMaxScoutRange` in [settings.lua](Scripts/settings.lua).
+  </details>
+- <details>
+    <summary>Allows to specify a scout range of capitals;</summary>
+
+    Specify `capitalScoutRange` in [settings.lua](Scripts/settings.lua).<br />
+    The range is applied when a new scenario starts, saved games are not changed.
+  </details>
+- <details>
+    <summary>Allows to dismiss leaders outside of cities;</summary>
+
+    Enable `dismissLeaderOutsideCity` in [settings.lua](Scripts/settings.lua).<br />
+    There must be no other units in the stack. Items of the leader are left in a bag on an adjacent tile.
+  </details>
+- <details>
+    <summary>Allows to hide objects of the strategic map and highlight impassable tiles;</summary>
+
+    Press H on the strategic map. The key is changed by `hotkeys.toggleMapObjects`, objects to hide are specified in `strategicMap.hiddenObjects` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Impassable tiles are highlighted while objects are hidden: mountains and landmarks, cities, other objects. Colors are specified in `strategicMap.blockedTiles`.<br />
+    Optionally, add toggle button with name `TOG_OBJECTS` to `DLG_ISO_LAND` in Interf.dlg.
+  </details>
+- <details>
+    <summary>Shows coordinates of objects in their descriptions;</summary>
+
+    Enable `strategicMap.objectCoordinates` in [userSettings.lua](Scripts/userSettings.lua).
+  </details>
+- <details>
+    <summary>Marks capital and spell book buttons if a building was constructed or a spell was learned this turn;</summary>
+
+    See `buildingIndicator` and `spellIndicator` under `strategicMap` category in [userSettings.lua](Scripts/userSettings.lua).
   </details>
 - <details>
     <summary>Allows unit regeneration modifiers to stack;</summary>

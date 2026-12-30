@@ -22,10 +22,29 @@
 
 namespace game {
 
+struct CMidgardID;
+struct IEncParamVftable;
+
 /** Interface for ingame encyclopedia parameters. */
 struct IEncParam
 {
-    void* vftable;
+    IEncParamVftable* vftable;
+};
+
+struct IEncParamVftable
+{
+    using Destructor = void(__thiscall*)(IEncParam* thisptr, char flags);
+    Destructor destructor;
+
+    using GetType = int(__thiscall*)(const IEncParam* thisptr);
+    GetType getType;
+
+    /** Returns true if parameters describe an object with id. */
+    using HasId = bool(__thiscall*)(const IEncParam* thisptr);
+    HasId hasId;
+
+    using GetId = const CMidgardID*(__thiscall*)(const IEncParam* thisptr);
+    GetId getId;
 };
 
 } // namespace game

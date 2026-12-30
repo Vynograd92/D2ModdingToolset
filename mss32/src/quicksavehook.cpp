@@ -21,6 +21,10 @@
 // TODO: If more strategic interface hotkeys are added, rename this file to better reflect its
 // broader purpose.
 #include "game.h"
+#include "inventoryview.h"
+#include "mainview2.h"
+#include "mainview2hooks.h"
+#include "maplayers.h"
 #include "midgard.h"
 #include "midmusic.h"
 #include "savefolders.h"
@@ -111,10 +115,18 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
         auto phaseGame = gameFunctions().stratInterfGetPhaseGame(thisPtr);
         const bool clientsTurn = gameFunctions().phaseGameIsClientsTurn(phaseGame);
 
-        if (!clientsTurn)
+        if (!clientsTurn) {
+            openInventoryView(static_cast<CMainView2*>(thisPtr), true);
             return 1;
+        }
 
         gameFunctions().stratInterfOpenSelectedObject(realThis);
+        return 1;
+    }
+
+    if (isHotkeyPressed(userSettings().hotkeys.toggleMapObjects, key)) {
+        toggleMapObjects(gameFunctions().stratInterfGetPhaseGame(thisPtr));
+        updateObjectsButton(static_cast<CMainView2*>(thisPtr));
         return 1;
     }
 
@@ -122,7 +134,11 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
     if (userSettings().saveFolders.enabled && isHotkeyPressed(quickLoad, key)
         && getCurrentSaveMode() != SaveMode::Network && !isSagaPlayed()) {
         if (canPlayerAct(thisPtr)) {
-            loadLatestQuickSave();
+            try {
+                loadLatestQuickSave();
+            } catch (const std::exception& e) {
+                spdlog::error("Failed to load quick save: {:s}", e.what());
+            }
         }
 
         return 1;

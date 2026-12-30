@@ -290,7 +290,61 @@ game::IMqImage2* scaleCapture(const CaptureRenderer& capture,
     return result;
 }
 
+/** Gets pixels of the image. Returns false if the image is not supported. */
+bool captureImage(game::IMqImage2* source, CaptureRenderer& capture)
+{
+    using namespace game;
+    CMqPoint sourceSize{};
+    source->vftable->getSize(source, &sourceSize);
+    if (!validSize(sourceSize))
+        return false;
+    PresentationMgrPtr manager{};
+    const auto& presentation = CMqPresentationManagerApi::get();
+    presentation.getPresentationManager(&manager);
+    auto* renderer = manager.data && manager.data->data ? manager.data->data->renderer : nullptr;
+    if (!renderer) {
+        presentation.presentationMgrPtrSetData(&manager, nullptr);
+        return false;
+    }
+    capture.vftable = &captureVftable;
+    capture.nativeRenderer = renderer;
+    capture.size = sourceSize;
+    capture.pixels.assign(static_cast<std::size_t>(sourceSize.x) * sourceSize.y,
+                          Color(255, 0, 255, 255));
+    const CMqPoint origin{};
+    const CMqRect area{0, 0, sourceSize.x, sourceSize.y};
+    source->vftable->render(source, &capture, &origin, &origin, &sourceSize, &area);
+    presentation.presentationMgrPtrSetData(&manager, nullptr);
+    return !capture.failed && capture.layers != 0;
+}
+
+/** Area must be inside the captured image. */
+CaptureRenderer cropCapture(const CaptureRenderer& capture, const game::CMqRect& area)
+{
+    CaptureRenderer cropped{};
+    cropped.size = {area.right - area.left, area.bottom - area.top};
+    cropped.pixels.reserve(static_cast<std::size_t>(cropped.size.x) * cropped.size.y);
+    for (int y = area.top; y < area.bottom; ++y) {
+        const auto row = capture.pixels.begin() + y * capture.size.x;
+        cropped.pixels.insert(cropped.pixels.end(), row + area.left, row + area.right);
+    }
+    return cropped;
+}
+
 } // namespace
+
+game::IMqImage2* createCroppedImage(game::IMqImage2* source,
+                                    const game::CMqRect& area,
+                                    const game::CMqPoint& targetSize)
+{
+    CaptureRenderer capture{};
+    if (!source || !validSize(targetSize) || !captureImage(source, capture))
+        return nullptr;
+    if (area.left < 0 || area.top < 0 || area.right > capture.size.x
+        || area.bottom > capture.size.y || area.left >= area.right || area.top >= area.bottom)
+        return nullptr;
+    return scaleCapture(cropCapture(capture, area), targetSize, true);
+}
 
 game::IMqImage2* createScaledImage(game::IMqImage2* source,
                                  const game::CMqPoint& targetSize,
@@ -303,39 +357,46 @@ std::vector<game::IMqImage2*> createScaledImages(game::IMqImage2* source,
                                                  const std::vector<game::CMqPoint>& targetSizes,
                                                  bool smooth)
 {
-    using namespace game;
-    std::vector<IMqImage2*> results(targetSizes.size());
+    std::vector<game::IMqImage2*> results(targetSizes.size());
     if (!source || std::none_of(targetSizes.begin(), targetSizes.end(), validSize))
         return results;
-    CMqPoint sourceSize{};
-    source->vftable->getSize(source, &sourceSize);
-    if (!validSize(sourceSize))
-        return results;
-    PresentationMgrPtr manager{};
-    const auto& presentation = CMqPresentationManagerApi::get();
-    presentation.getPresentationManager(&manager);
-    auto* renderer = manager.data && manager.data->data ? manager.data->data->renderer : nullptr;
-    if (!renderer) {
-        presentation.presentationMgrPtrSetData(&manager, nullptr);
-        return results;
-    }
     CaptureRenderer capture{};
-    capture.vftable = &captureVftable;
-    capture.nativeRenderer = renderer;
-    capture.size = sourceSize;
-    capture.pixels.assign(static_cast<std::size_t>(sourceSize.x) * sourceSize.y,
-                          Color(255, 0, 255, 255));
-    const CMqPoint origin{};
-    const CMqRect area{0, 0, sourceSize.x, sourceSize.y};
-    source->vftable->render(source, &capture, &origin, &origin, &sourceSize, &area);
-    presentation.presentationMgrPtrSetData(&manager, nullptr);
-    if (capture.failed || capture.layers == 0)
+    if (!captureImage(source, capture))
         return results;
     for (std::size_t i = 0; i < targetSizes.size(); ++i) {
         if (validSize(targetSizes[i]))
             results[i] = scaleCapture(capture, targetSizes[i], smooth);
     }
     return results;
+}
+
+game::IMqImage2* createFittedImage(game::IMqImage2* source,
+                                   const game::CMqPoint& maxSize,
+                                   double maxScale)
+{
+    CaptureRenderer capture{};
+    if (!source || !validSize(maxSize) || !captureImage(source, capture))
+        return nullptr;
+    game::CMqRect bounds{capture.size.x, capture.size.y, 0, 0};
+    for (int y = 0; y < capture.size.y; ++y) {
+        for (int x = 0; x < capture.size.x; ++x) {
+            const auto color = capture.pixels[y * capture.size.x + x];
+            if ((color.value & 0x00ffffff) == transparentRgb)
+                continue;
+            bounds.left = (std::min)(bounds.left, x);
+            bounds.top = (std::min)(bounds.top, y);
+            bounds.right = (std::max)(bounds.right, x + 1);
+            bounds.bottom = (std::max)(bounds.bottom, y + 1);
+        }
+    }
+    if (bounds.left >= bounds.right)
+        return nullptr;
+    const auto cropped = cropCapture(capture, bounds);
+    const double scale = (std::min)({maxScale, static_cast<double>(maxSize.x) / cropped.size.x,
+                                     static_cast<double>(maxSize.y) / cropped.size.y});
+    const game::CMqPoint size{(std::max)(1, static_cast<int>(cropped.size.x * scale)),
+                              (std::max)(1, static_cast<int>(cropped.size.y * scale))};
+    return scaleCapture(cropped, size, true);
 }
 
 } // namespace hooks

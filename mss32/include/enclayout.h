@@ -27,6 +27,8 @@ namespace game {
 struct IEncLayoutVftable;
 struct CDialogInterf;
 struct IMidObject;
+struct IEncParam;
+struct IMidgardObjectMap;
 
 struct IEncLayout : public CInterfaceT<IEncLayoutVftable>
 {
@@ -54,6 +56,13 @@ struct Api
 
     using Destructor = void(__thiscall*)(IEncLayout* thisptr);
     Destructor destructor;
+
+    /** Creates description of an object depending on its type. */
+    using Create = IEncLayout*(__stdcall*)(CInterface* parent,
+                                           const CMqRect* area,
+                                           IEncParam* encParam,
+                                           const IMidgardObjectMap* objectMap);
+    Create create;
 };
 
 Api& get();

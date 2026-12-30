@@ -35,6 +35,10 @@ settings = {
 	-- For example: not less than 7 because of Centaur Lancer (g000uu5111) in original game
 	stackMaxScoutRange = 8,
 
+	-- Number of tiles around the capital that its owner can see [1 : 100]
+	-- Applied when a new scenario starts, saved games are not changed
+	capitalScoutRange = 6,
+
 	-- Total armor shatter damage [0 : 100]
 	shatteredArmorMax = 100,
 	-- Maximum armor shatter damage per attack [0 : 100]
@@ -221,4 +225,9 @@ settings = {
 	},
 
 	trainerCampLowerCost = false,
+
+	-- Allow to dismiss a leader outside of cities when there are no other units in the stack.
+	-- Items of the leader are left in a bag on an adjacent tile
+	-- and are lost if there is no suitable tile
+	dismissLeaderOutsideCity = false,
 }

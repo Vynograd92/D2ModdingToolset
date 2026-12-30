@@ -31,6 +31,7 @@ static std::array<Api, 3> functions = {{
         (Api::Destructor)0x4cc971,
         (Api::RemoveDropTarget)0x56d09b,
         (Api::RemoveDropSource)0x56d010,
+        (Api::HandleMouse)0x56cd16,
     },
     // Russobit
     Api{
@@ -38,6 +39,7 @@ static std::array<Api, 3> functions = {{
         (Api::Destructor)0x4cc971,
         (Api::RemoveDropTarget)0x56d09b,
         (Api::RemoveDropSource)0x56d010,
+        (Api::HandleMouse)0x56cd16,
     },
     // Gog
     Api{
@@ -45,6 +47,7 @@ static std::array<Api, 3> functions = {{
         (Api::Destructor)0x4cc068,
         (Api::RemoveDropTarget)0x56c745,
         (Api::RemoveDropSource)0x56c6ba,
+        (Api::HandleMouse)0x56c3c0,
     },
 }};
 // clang-format on

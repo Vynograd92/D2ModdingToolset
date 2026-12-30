@@ -53,6 +53,9 @@ void __fastcall interfManagerDrawHooked(game::CMqPresentationManager::IPresentat
                                         int /*%edx*/,
                                         game::IMqRenderer2* renderer);
 
+/** Returns position of the mouse in the coordinates of the interface. */
+const game::CMqPoint& getLastMousePosition();
+
 } // namespace hooks
 
 #endif // GAMEREFERENCE_H

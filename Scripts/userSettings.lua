@@ -28,6 +28,10 @@ settings = {
 
 	hideBuildingPopup = false,
 
+	-- Show all received items (from a chest, ruin, etc.) in a single window, up to 25 at once.
+	-- Items are shown one by one if disabled
+	showItemsTogether = true,
+
 	-- Maximum number of items the player is allowed to transfer
 	-- between campaign scenarios [0 : INT_MAX]
 	carryOverItemsMax = 5,
@@ -177,6 +181,73 @@ settings = {
 			ctrl = false,
 			shift = false,
 			alt = false,
+		},
+		-- Show or hide objects on the strategic map, see strategicMap.hiddenObjects
+		toggleMapObjects = {
+			key = "H",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
+	},
+
+	-- Additional information on the strategic map.
+	strategicMap = {
+
+		-- Show coordinates of the tile under the cursor when the grid is enabled
+		gridCoordinates = true,
+
+		-- Allow to view own stacks and cities during turns of other players.
+		-- Use the openSelectedObject hotkey or double click, nothing can be changed there.
+		-- Does not work in hotseat
+		inventoryOnOtherTurns = true,
+
+		-- Show coordinates of objects next to their names in description windows (right click)
+		objectCoordinates = false,
+
+		-- Mark the capital button if a building was constructed this turn
+		buildingIndicator = true,
+
+		-- Mark the spell book button if a spell was learned this turn
+		spellIndicator = true,
+
+		-- Objects hidden by the toggleMapObjects hotkey
+		-- or by the optional TOG_OBJECTS toggle button of DLG_ISO_LAND
+		hiddenObjects = {
+			mountains = true,
+			landmarks = true,
+			forests = true,
+			-- Capitals and villages
+			cities = true,
+			-- Sites, ruins, crystals, rods and tombs
+			objects = true,
+		},
+
+		-- Highlight explored impassable tiles while objects are hidden.
+		-- Color components are all in range [0 : 255]
+		blockedTiles = {
+			show = true,
+
+			-- Mountains and landmarks
+			terrainColor = {
+				red = 125,
+				green = 28,
+				blue = 20,
+			},
+
+			-- Capitals and villages
+			cityColor = {
+				red = 32,
+				green = 62,
+				blue = 125,
+			},
+
+			-- Sites, ruins, crystals, rods and tombs
+			objectColor = {
+				red = 145,
+				green = 112,
+				blue = 26,
+			},
 		},
 	},
 

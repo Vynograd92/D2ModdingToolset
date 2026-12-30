@@ -170,6 +170,13 @@ static std::array<Functions, 4> functions = {{
         (AiChooseBuilding)0x4472b4,
         (AiChooseBuilding)0x447d1b,
         (GetAvailableBuildings)0x5facf5,
+        (GetDismissStatus)0x5e0531,
+        (DismissLeader)0x5d7db3,
+        (CreateBag)0x5e834e,
+        (MoveItem)0x5d8820,
+        (CreateItemInterf)0x4d9fff,
+        (GetItemIcon)0x5b6432,
+        (StratInterfShowMainDialog)0x49015a,
     },
     // Russobit
     Functions{
@@ -316,6 +323,13 @@ static std::array<Functions, 4> functions = {{
         (AiChooseBuilding)0x4472b4,
         (AiChooseBuilding)0x447d1b,
         (GetAvailableBuildings)0x5facf5,
+        (GetDismissStatus)0x5e0531,
+        (DismissLeader)0x5d7db3,
+        (CreateBag)0x5e834e,
+        (MoveItem)0x5d8820,
+        (CreateItemInterf)0x4d9fff,
+        (GetItemIcon)0x5b6432,
+        (StratInterfShowMainDialog)0x49015a,
     },
     // Gog
     Functions{
@@ -462,6 +476,13 @@ static std::array<Functions, 4> functions = {{
         (AiChooseBuilding)0x446ea3,
         (AiChooseBuilding)0x44790a,
         (GetAvailableBuildings)0x5f9988,
+        (GetDismissStatus)0x5df266,
+        (DismissLeader)0x5d6ac1,
+        (CreateBag)0x5e704d,
+        (MoveItem)0x5d752e,
+        (CreateItemInterf)0x4d964b,
+        (GetItemIcon)0x5b5683,
+        (StratInterfShowMainDialog)0x48fc5e,
     },
     // Scenario Editor
     Functions{
@@ -608,6 +629,13 @@ static std::array<Functions, 4> functions = {{
         (AiChooseBuilding)nullptr,
         (AiChooseBuilding)nullptr,
         (GetAvailableBuildings)nullptr,
+        (GetDismissStatus)nullptr,
+        (DismissLeader)nullptr,
+        (CreateBag)nullptr,
+        (MoveItem)nullptr,
+        (CreateItemInterf)nullptr,
+        (GetItemIcon)nullptr,
+        (StratInterfShowMainDialog)nullptr,
     },
 }};
 

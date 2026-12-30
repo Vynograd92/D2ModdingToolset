@@ -29,21 +29,25 @@ static std::array<Api, 4> functions = {{
     Api{
         (Api::Constructor)0x5746a7,
         (Api::Destructor)0x5746e3,
+        (Api::Create)0x5746ee,
     },
     // Russobit
     Api{
         (Api::Constructor)0x5746a7,
         (Api::Destructor)0x5746e3,
+        (Api::Create)0x5746ee,
     },
     // Gog
     Api{
         (Api::Constructor)0x573cfc,
         (Api::Destructor)0x573d38,
+        (Api::Create)0x573d43,
     },
     // Scenario Editor
     Api{
         (Api::Constructor)0x4c5127,
         (Api::Destructor)0x4c5163,
+        (Api::Create)nullptr,
     },
 }};
 // clang-format on

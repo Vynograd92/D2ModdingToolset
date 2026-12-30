@@ -29,6 +29,7 @@
 #include "unitsforhire.h"
 #include "utils.h"
 #include "version.h"
+#include "windowfocus.h"
 #include <spdlog/sinks/msvc_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/spdlog.h>
@@ -115,6 +116,11 @@ static void adjustGameRestrictions()
     }
 
     if (executableIsGame()) {
+        if (gameSettings().capitalScoutRange != baseGameSettings().capitalScoutRange) {
+            spdlog::debug("Set 'capitalScoutRange' to {:d}", gameSettings().capitalScoutRange);
+            writeProtectedMemory(restrictions.capitalScoutRange, gameSettings().capitalScoutRange);
+        }
+
         if (gameSettings().criticalHitDamage != baseGameSettings().criticalHitDamage) {
             spdlog::debug("Set 'criticalHitDamage' to {:d}", (int)gameSettings().criticalHitDamage);
             writeProtectedMemory(restrictions.criticalHitDamage, gameSettings().criticalHitDamage);
@@ -477,5 +483,10 @@ BOOL APIENTRY DllMain(HMODULE hDll, DWORD reason, LPVOID reserved)
     hooks::initializeCustomAttacks();
     hooks::initializeCustomModifiers();
     hooks::initializeCustomAiBattleLogic();
+
+    if (hooks::executableIsGame()) {
+        hooks::startWindowFocusCheck();
+    }
+
     return TRUE;
 }

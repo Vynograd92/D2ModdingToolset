@@ -106,6 +106,16 @@ struct SaveFolderScope
     SaveFolderScope& operator=(const SaveFolderScope&) = delete;
 };
 
+/**
+ * The game uses buffers of 260 characters and creates temporary files in the same folder,
+ * one character is for the path separator.
+ */
+bool isPathTooLong(std::size_t folderLength, std::size_t nameLength, const char* extension)
+{
+    constexpr std::size_t maxPathLength{246};
+    return folderLength + 1 + nameLength + std::strlen(extension) >= maxPathLength;
+}
+
 const char* getEventName(AutosaveEvent event)
 {
     switch (event) {
@@ -178,6 +188,13 @@ std::string getFileNamePart(const char* playerName)
         if (static_cast<unsigned char>(c) < ' ' || std::strchr("<>:\"/\\|?*.%", c)) {
             c = '_';
         }
+    }
+
+    // Windows does not create files and folders with names of devices
+    static const std::regex deviceName{R"((con|prn|aux|nul|com\d|lpt\d)\s*)",
+                                       std::regex::icase};
+    if (std::regex_match(result, deviceName)) {
+        result.insert(result.begin(), '_');
     }
 
     return result;
@@ -265,7 +282,7 @@ std::string getCurrentDate()
 }
 
 /** Finds out where to continue saving the started or restored game. */
-void initializeGameFolder(const game::CMidServerLogicCoreData* data)
+void initializeGameFolder(const game::CMidServerLogicCoreData* data, bool newScenario)
 {
     static const std::regex date{R"(\d{2}-\d{2}-\d{4})"};
 
@@ -273,6 +290,11 @@ void initializeGameFolder(const game::CMidServerLogicCoreData* data)
     restoredOpponents.clear();
 
     auto loadedFolder{takeLoadedFolder()};
+    if (newScenario) {
+        // The folder is left from a save that was chosen in the menu, but its game did not start
+        loadedFolder.reset();
+    }
+
     if (getSaveMode(data) == SaveMode::Saga) {
         const auto& midgardApi = game::CMidgardApi::get();
         const auto* midgard = midgardApi.instance();
@@ -434,10 +456,7 @@ std::string saveToSlot(game::CMidServerLogic* logic,
                        .string();
         }
 
-        // The game uses buffers of 260 characters and creates temporary files in the same folder,
-        // one character is for the path separator
-        constexpr std::size_t maxPathLength{246};
-        if (std::strlen(folder) + 1 + name.length() + std::strlen(extension) >= maxPathLength) {
+        if (isPathTooLong(std::strlen(folder), name.length(), extension)) {
             spdlog::error("Autosave '{:s}{:s}' is skipped, its path is too long", name, extension);
             return {};
         }
@@ -530,13 +549,17 @@ void onPlayerStartedScenario(game::CMidServerLogic* logic, bool firstPlayer, boo
     }
 
     if (core && userSettings().saveFolders.enabled) {
-        if (firstPlayer) {
-            opponents.clear();
-            initializeGameFolder(core);
-        }
+        try {
+            if (firstPlayer) {
+                opponents.clear();
+                initializeGameFolder(core, newScenario);
+            }
 
-        // Quick saves need the folder even if autosaves are disabled
-        updateAutosaveFolder(core);
+            // Quick saves need the folder even if autosaves are disabled
+            updateAutosaveFolder(core);
+        } catch (const std::exception& e) {
+            spdlog::error("Failed to choose folder for autosaves: {:s}", e.what());
+        }
     }
 
     if (firstPlayer) {
@@ -604,6 +627,35 @@ const char* __fastcall getSaveGameFolderHooked(const game::GameSettings* const* 
                               : getOriginalFunctions().getSaveGameFolder(thisptr);
 }
 
+/**
+ * The window of saving waits for this message, the original function always sends it.
+ * Requests of the remote players are ignored in the same way as the game does.
+ */
+static void sendSaveFailedMsg(game::CMidServerLogic* logic,
+                              const char* name,
+                              bool autosave,
+                              std::uint32_t playerNetId)
+{
+    using namespace game;
+
+    const auto* data = logic->coreData;
+    if (!data || (!data->hotseatGame && playerNetId != data->playerNetId)) {
+        return;
+    }
+
+    // CMidServerLogicCore::sendNetMsg
+    using SendNetMsg = void(__thiscall*)(CMidServerLogicCore* thisptr, const CNetMsg* message);
+    constexpr std::size_t sendNetMsgIndex{3};
+
+    CCmdGameSavedMsg message{};
+    CCmdGameSavedMsgApi::get().constructor(&message, false, name ? name : "", autosave);
+    const auto sendNetMsg = static_cast<const SendNetMsg*>(logic->CMidServerLogicCore::vftable)
+        [sendNetMsgIndex];
+    auto* netMessage = reinterpret_cast<CNetMsg*>(&message);
+    sendNetMsg(logic, netMessage);
+    message.vftable->destructor(netMessage, 0);
+}
+
 bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
                                              int /*%edx*/,
                                              const char* name,
@@ -618,6 +670,7 @@ bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
         // The game does not check the index and reads scenarios out of bounds
         if (!updateSagaScenarioIndex("Before saving")) {
             spdlog::error("[campaign] '{:s}' is not saved", name ? name : "");
+            sendSaveFailedMsg(thisptr, name, autosave != 0, playerNetId);
             return false;
         }
 
@@ -647,22 +700,28 @@ bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
     }
 
     const std::filesystem::path path{name};
-    const auto subfolder{path.parent_path()};
+    auto subfolder{path.parent_path()};
     if (!isSafeSubfolder(subfolder)) {
         spdlog::error("Wrong save folder '{:s}'", subfolder.string());
+        sendSaveFailedMsg(thisptr, name, autosave != 0, playerNetId);
         return false;
     }
 
     std::error_code error;
-    const auto folder{root / subfolder};
+    const auto fileName{path.filename().string()};
+    const char* extension{saga ? ".csg" : ".sg"};
+    auto folder{root / subfolder};
     std::filesystem::create_directories(folder, error);
-    if (!std::filesystem::is_directory(folder, error)) {
-        spdlog::error("Failed to create save folder '{:s}'", folder.string());
-        return false;
+    if (!std::filesystem::is_directory(folder, error)
+        || isPathTooLong(folder.string().length(), fileName.length(), extension)) {
+        // It is better to have the save in the main folder than not to have it at all
+        spdlog::error("Can not save '{:s}' to folder '{:s}', the main one is used", fileName,
+                      folder.string());
+        subfolder.clear();
+        folder = root;
     }
 
-    const auto fileName{path.filename().string()};
-    const std::filesystem::path expected{fileName + (saga ? ".csg" : ".sg")};
+    const std::filesystem::path expected{fileName + extension};
     const auto quickSaves{getQuickSaves(folder)};
     const auto previousTime{std::filesystem::last_write_time(folder / expected, error)};
     const bool existed = !error;
@@ -696,9 +755,9 @@ bool __fastcall midServerLogicSaveGameHooked(game::CMidServerLogic* thisptr,
         }
     }
 
-    // The game does not report errors for sagas
+    // The game informs only clients about errors
     const auto time{std::filesystem::last_write_time(folder / expected, error)};
-    if (error || (saga && existed && time == previousTime)) {
+    if (error || (existed && time == previousTime)) {
         spdlog::error("Save file '{:s}' was not written", (subfolder / expected).string());
         return false;
     }
@@ -753,7 +812,12 @@ void __fastcall sendSaveGameMsgHooked(game::CPhaseGame* thisptr,
 
 bool __stdcall isSaveReadOnlyHooked(const char* name)
 {
-    const auto folder{(getSaveRoot() / getSaveInterfFolder()).string()};
+    auto folder{(getSaveRoot() / getSaveInterfFolder()).string()};
+    if (isPathTooLong(folder.length(), name ? std::strlen(name) : 0, ".csg")) {
+        // The save will be created in the main folder, see midServerLogicSaveGameHooked
+        folder.clear();
+    }
+
     const SaveFolderScope folderScope{folder};
     return getOriginalFunctions().isSaveReadOnly(name);
 }

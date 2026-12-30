@@ -64,6 +64,14 @@ static bool isDisposableSave(const fs::path& path)
            && std::regex_match(date.parent_path().filename().wstring(), archiveName);
 }
 
+/** The game does not overwrite such files too. */
+static bool isReadOnly(const fs::path& path)
+{
+    std::error_code error;
+    const auto permissions{fs::status(path, error).permissions()};
+    return !error && (permissions & fs::perms::owner_write) == fs::perms::none;
+}
+
 /** Never process the whole disk because of a wrong save folder. */
 static bool isValidSaveFolder(const fs::path& saveFolder)
 {
@@ -135,7 +143,7 @@ SaveCleanupResult removeOldSaves(const fs::path& folderPath, int months)
                                         error};
     for (const fs::recursive_directory_iterator end; !error && it != end; it.increment(error)) {
         std::error_code fileError;
-        if (!it->is_regular_file(fileError)
+        if (!it->is_regular_file(fileError) || isReadOnly(it->path())
             || !isDisposableSave(it->path().lexically_relative(saveFolder))) {
             continue;
         }
@@ -228,6 +236,11 @@ static SaveCleanupResult cleanQuickSaves(const fs::path& saveFolder, int maxCoun
 
     while (saves.size() > static_cast<std::size_t>(maxCount)) {
         std::error_code fileError;
+        if (isReadOnly(saves.back().path)) {
+            // Protected by the player. Numbers can not be changed safely while this file exists
+            return result;
+        }
+
         if (fs::remove(saves.back().path, fileError)) {
             ++result.removed;
         } else if (fileError) {

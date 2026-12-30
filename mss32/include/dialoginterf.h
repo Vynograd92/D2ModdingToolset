@@ -44,6 +44,7 @@ struct CDialogInterfData
     SmartPtr<CMidAutoDlgLog> log;
     Map<char[48] /* control name */, int /* child index */> childControls;
     IMqImage2* background;
+    /** Opaque part of the background, interfaces behind it are not drawn. */
     CMqRect area;
 };
 

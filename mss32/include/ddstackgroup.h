@@ -24,6 +24,7 @@
 
 namespace game {
 
+struct CMqPoint;
 struct ITask;
 struct CPhaseGame;
 struct CMidDragDropInterf;
@@ -69,6 +70,19 @@ struct Api
                                                     CMidDragDropInterf* dragDropInterf,
                                                     const char* addUnitDialogName);
     Constructor constructor;
+
+    /**
+     * Returns 0 if dragged item, unit or cursor can be used on the unit at mouse position,
+     * other values if not.
+     */
+    using GetDropResult = int(__thiscall*)(CDDStackGroup* thisptr,
+                                           IMidDropSource* dropSource,
+                                           const CMqPoint* mousePosition);
+    GetDropResult getDropResult;
+
+    /** Called when the message box is closed, asks server to dismiss the unit. */
+    using OnDismissConfirmed = void(__thiscall*)(CDDStackGroup* thisptr, int a2, bool confirmed);
+    OnDismissConfirmed onDismissConfirmed;
 };
 
 Api& get();

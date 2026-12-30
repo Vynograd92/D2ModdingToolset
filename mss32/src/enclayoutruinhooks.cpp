@@ -23,6 +23,7 @@
 #include "gameutils.h"
 #include "interfaceutils.h"
 #include "midruin.h"
+#include "objectcoordinates.h"
 #include "originalfunctions.h"
 #include "textboxinterf.h"
 #include "utils.h"
@@ -72,6 +73,12 @@ void __stdcall encLayoutRuinUpdateHooked(const game::CEncLayoutRuinData* data,
     getOriginalFunctions().encLayoutRuinUpdate(data, ruin, dialog);
 
     setTxtXpKilled(dialog, data->objectMap, ruin);
+
+    if (ruin) {
+        addMapElementCoordinates(dialog, "TXT_NAME", ruin->mapElement, ruin->title.string);
+        // Ruin that is not explored yet has a different window
+        addMapElementCoordinates(dialog, "TXT_INFO", ruin->mapElement, ruin->title.string);
+    }
 }
 
 } // namespace hooks

@@ -70,6 +70,8 @@ struct GameRestrictions
     // (Akella 0x4EA0D6)
     std::uint32_t gameNameMaxLength;
     std::uint32_t passwordMaxLength;
+    /** Number of tiles around the capital that its owner can see. */
+    int* capitalScoutRange;
 };
 
 GameRestrictions& gameRestrictions();

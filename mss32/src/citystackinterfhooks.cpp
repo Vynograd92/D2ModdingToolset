@@ -19,6 +19,7 @@
 
 #include "citystackinterfhooks.h"
 #include "citystackinterf.h"
+#include "inventoryview.h"
 #include "middragdropinterfhooks.h"
 #include "originalfunctions.h"
 
@@ -28,6 +29,10 @@ void __fastcall cityStackInterfOnObjectChangedHooked(game::CCityStackInterf* thi
                                                      int /*%edx*/,
                                                      game::IMidScenarioObject* obj)
 {
+    if (!inventoryViewOnObjectChanged(&thisptr->dragDropInterf, obj)) {
+        return;
+    }
+
     getOriginalFunctions().cityStackInterfOnObjectChanged(thisptr, obj);
 
     midDragDropInterfResetCurrentSource(&thisptr->dragDropInterf);

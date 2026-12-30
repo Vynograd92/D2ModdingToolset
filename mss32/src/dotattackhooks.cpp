@@ -32,6 +32,7 @@
 #include "hooks.h"
 #include "midgardobjectmap.h"
 #include "modifierutils.h"
+#include "originalfunctions.h"
 #include "ussoldier.h"
 #include "usunit.h"
 #include <string>
@@ -481,6 +482,19 @@ namespace hooks {
         addToBattleAttackInfo(*attackInfo, targetUnit);
     }
 
+    /**
+     * The game stores id of the attack in the same field where scripts and 'experimental' hooks
+     * store damage. Damage is not an id of any attack, the game crashes if it processes such effect.
+     */
+    static bool isDotAppliedByGame(int value)
+    {
+        static const bool experimental = gameSettings().extendedBattle.experimental
+                                         != baseGameSettings().extendedBattle.experimental;
+
+        const game::CMidgardID attackId{value};
+        return !experimental && getAttackImpl(&attackId) != nullptr;
+    }
+
     //EFFECT
     void __fastcall blisterEffectOnHitHooked(game::CBatAttackBlisterEffect* thisptr,
                                              int /*%edx*/,
@@ -500,6 +514,12 @@ namespace hooks {
         static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
+        if (isDotAppliedByGame(targetInfo->blisterAppliedDamage)) {
+            getOriginalFunctions().blisterEffectOnHit(thisptr, objectMap, battleMsgData, targetUnitId,
+                                                 attackInfo);
+            return;
+        }
+
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
         int damage = std::clamp(targetInfo->blisterAppliedDamage, 0, maxDotDamage);
@@ -547,6 +567,12 @@ namespace hooks {
         static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
+        if (isDotAppliedByGame(targetInfo->frostbiteAppliedDamage)) {
+            getOriginalFunctions().frostbiteEffectOnHit(thisptr, objectMap, battleMsgData, targetUnitId,
+                                                 attackInfo);
+            return;
+        }
+
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
         int damage = std::clamp(targetInfo->frostbiteAppliedDamage, 0, maxDotDamage);
@@ -593,6 +619,12 @@ namespace hooks {
         static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
+        if (isDotAppliedByGame(targetInfo->poisonAppliedDamage)) {
+            getOriginalFunctions().poisonEffectOnHit(thisptr, objectMap, battleMsgData, targetUnitId,
+                                                 attackInfo);
+            return;
+        }
+
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
         int damage = std::clamp(targetInfo->poisonAppliedDamage, 0, maxDotDamage);

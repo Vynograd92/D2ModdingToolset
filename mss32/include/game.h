@@ -89,6 +89,12 @@ struct CCmdNobleResultMsg;
 struct UpdateDisableResult;
 struct UnitInfo;
 struct CMidServerLogicData;
+struct CItemCount;
+
+template <typename T>
+struct CInterfaceT;
+struct CInterfaceVftable;
+using CInterface = CInterfaceT<CInterfaceVftable>;
 
 enum class ModifierElementTypeFlag : int;
 
@@ -846,6 +852,60 @@ using MidServerLogicDataBeginTurn = bool(__thiscall*)(CMidServerLogicData* thisp
 
 
 
+enum class DismissStatus : int
+{
+    Allowed,
+    /** Unit can not be removed from the group. */
+    Forbidden,
+    Guardian,
+    NoUnit = 4,
+    /** Leader can not leave other units of the stack. */
+    LeaderHasUnits,
+    LeaderOutsideCity,
+};
+
+/** Checks if a unit of a stack or a garrison can be dismissed. */
+using GetDismissStatus = DismissStatus(__stdcall*)(const IMidgardObjectMap* objectMap,
+                                                   const CMidgardID* groupId,
+                                                   int unitIndex);
+
+/**
+ * Leaves items of the leader in the city and removes the stack.
+ * Checks GetDismissStatus first. Used by server.
+ */
+using DismissLeader = bool(__stdcall*)(IMidgardObjectMap* objectMap, const CMidgardID* stackId);
+
+/**
+ * Creates an empty bag. The tile must not be a mountain,
+ * only roads and locations are allowed on it.
+ * @param apply 0 to only check that the bag can be created.
+ */
+using CreateBag = bool(__stdcall*)(const CMqPoint* position,
+                                   int image,
+                                   IMidgardObjectMap* objectMap,
+                                   int apply);
+
+/** Moves item between inventories, leader takes it off if it is equipped. */
+using MoveItem = bool(__stdcall*)(IMidgardObjectMap* objectMap,
+                                  const CMidgardID* fromId,
+                                  const CMidgardID* toId,
+                                  const CMidgardID* itemId);
+
+/**
+ * Creates and shows window with the first of received items, removes the item from the list.
+ * The task calls it again when the window is closed until the list is empty.
+ */
+using CreateItemInterf = void(__stdcall*)(void* task,
+                                          CPhaseGame* phaseGame,
+                                          CInterface** itemInterf,
+                                          CItemCount* itemCount);
+
+/** Returns item icon from IconItem.ff. */
+using GetItemIcon = IMqImage2*(__stdcall*)(const CMidgardID* globalItemId, int a2);
+
+/** Shows DLG_STRATEGIC and assigns callbacks to its buttons. */
+using StratInterfShowMainDialog = CDialogInterf*(__thiscall*)(void* thisptr);
+
 /** Game and editor functions that can be hooked. */
 struct Functions
 {
@@ -996,6 +1056,13 @@ struct Functions
     /** Chooses temple, magic tower, guild or sideshow units building. */
     AiChooseBuilding aiChooseSpecialBuilding;
     GetAvailableBuildings getAvailableBuildings;
+    GetDismissStatus getDismissStatus;
+    DismissLeader dismissLeader;
+    CreateBag createBag;
+    MoveItem moveItem;
+    CreateItemInterf createItemInterf;
+    GetItemIcon getItemIcon;
+    StratInterfShowMainDialog stratInterfShowMainDialog;
 };
 
 /** Global variables used in game. */

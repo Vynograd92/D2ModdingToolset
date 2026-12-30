@@ -40,7 +40,11 @@ struct IResetStackExtVftable
         __thiscall*)(IResetStackExt* thisptr, const CMidgardID* unitImplId, int a3, int a4, int a5);
     HireLeader hireLeader;
 
-    void* methods[2];
+    void* method2;
+
+    /** Returns true if the interface can continue to work when its stack is erased. */
+    using IsStackErasable = bool(__thiscall*)(const IResetStackExt* thisptr);
+    IsStackErasable isStackErasable;
 
     /**
      * Returns ids of units or leaders that can be hired.

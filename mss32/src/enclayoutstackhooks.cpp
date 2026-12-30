@@ -22,6 +22,7 @@
 #include "gameutils.h"
 #include "interfaceutils.h"
 #include "midstack.h"
+#include "objectcoordinates.h"
 #include "originalfunctions.h"
 #include "textboxinterf.h"
 #include "utils.h"
@@ -73,6 +74,12 @@ void __fastcall encLayoutStackUpdateHooked(game::CEncLayoutStack* thisptr,
     getOriginalFunctions().encLayoutStackUpdate(thisptr, objectMap, stack, dialog);
 
     setTxtXpKilled(thisptr->dialog, objectMap, stack);
+
+    if (stack) {
+        // Stack that is not explored yet has a different window
+        addMapElementCoordinates(thisptr->dialog, "TXT_NAME", *stack);
+        addMapElementCoordinates(thisptr->dialog, "TXT_INFO", *stack);
+    }
 }
 
 } // namespace hooks

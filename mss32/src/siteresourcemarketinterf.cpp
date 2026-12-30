@@ -191,7 +191,7 @@ static game::IResetStackExtVftable siteResMarketStackExtVftable{
     (game::IResetStackExtVftable::Destructor)siteResMarketInterfResetStackExtDtor,
     (game::IResetStackExtVftable::HireLeader)siteResMarketResetStackExtHireLeader,
     (void*)siteResMarketResetStackExtMethod2,
-    (void*)siteResMarketResetStackExtMethod3,
+    (game::IResetStackExtVftable::IsStackErasable)siteResMarketResetStackExtMethod3,
     (game::IResetStackExtVftable::GetUnitIdsForHire)siteResMarketResetStackExtGetUnitIdsForHire,
     (game::IResetStackExtVftable::GetStackId)siteResMarketResetStackExtGetStackId};
 

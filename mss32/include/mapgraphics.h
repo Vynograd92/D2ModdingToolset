@@ -116,6 +116,18 @@ struct Api
     /** Hides all images on selected layer. */
     using HideLayerImages = void(__stdcall*)(const CIsoLayer* layer);
     HideLayerImages hideLayerImages;
+
+    /**
+     * Shows specified image on selected layer, previous image of the tile is removed.
+     * All images of the strategic map are added by this method, showImageOnMap calls it too.
+     */
+    using ShowMapImage = bool(__thiscall*)(MapGraphics** thisptr,
+                                           const CMqPoint* mapPosition,
+                                           const CIsoLayer* layer,
+                                           IMqImage2* image,
+                                           int a5,
+                                           int a6);
+    ShowMapImage showMapImage;
 };
 
 Api& get();

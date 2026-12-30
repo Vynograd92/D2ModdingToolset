@@ -59,6 +59,12 @@ struct Api
     using RemoveDropSource = void(__thiscall*)(CMidDragDropInterf* thisptr,
                                                IMidDropSource* dropSource);
     RemoveDropSource removeDropSource;
+
+    /** Passes mouse events to a drop source under the cursor when nothing is dragged. */
+    using HandleMouse = bool(__thiscall*)(CMidDragDropInterf* thisptr,
+                                          std::uint32_t mouseButton,
+                                          const CMqPoint* mousePosition);
+    HandleMouse handleMouseWithoutSource;
 };
 
 Api& get();

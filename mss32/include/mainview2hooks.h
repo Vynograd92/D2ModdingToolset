@@ -35,6 +35,9 @@ void __fastcall mainView2HandleCmdStackVisitMsgHooked(game::CMainView2* thisptr,
 
 void __fastcall mainView2CommandQueueCallbackHooked(game::CMainView2* thisptr, int /*%edx*/);
 
+/** Button of the current dialog must show the same state after the hotkey is used. */
+void updateObjectsButton(game::CMainView2* mainView);
+
 } // namespace hooks
 
 #endif // MAINVIEW2HOOKS_H

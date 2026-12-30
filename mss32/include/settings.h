@@ -36,6 +36,7 @@ struct Settings
     int unitMaxDamage;
     int unitMaxArmor;
     int stackScoutRangeMax;
+    int capitalScoutRange;
     int shatteredArmorMax;
     int shatterDamageMax;
     int drainAttackHeal;
@@ -211,6 +212,7 @@ struct Settings
     bool cacheLeaderDataOnTransform{false};
     bool fogSpellHideEnemyVision{false};
     bool trainerCampLowerCost{false};
+    bool dismissLeaderOutsideCity{false};
 };
 
 const Settings& baseGameSettings();

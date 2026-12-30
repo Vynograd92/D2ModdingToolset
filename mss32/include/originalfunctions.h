@@ -20,6 +20,7 @@
 #ifndef ORIGINALFUNCTIONS_H
 #define ORIGINALFUNCTIONS_H
 
+#include "batattack.h"
 #include "attackimpl.h"
 #include "autodialog.h"
 #include "battlemsgdata.h"
@@ -37,9 +38,11 @@
 #include "trainingcostapi.h"
 #include "d2osexception.h"
 #include "ddcarryoveritems.h"
+#include "ddstackgroup.h"
 #include "editboxinterf.h"
 #include "effectinterf.h"
 #include "effectresult.h"
+#include "enclayout.h"
 #include "enclayoutcity.h"
 #include "enclayoutruin.h"
 #include "enclayoutspell.h"
@@ -68,6 +71,7 @@
 #include "midgardplan.h"
 #include "textboxinterf.h"
 #include "middragdropinterf.h"
+#include "mapgraphics.h"
 #include "midgardscenariomap.h"
 #include "midmsgsender.h"
 #include "midobjectlock.h"
@@ -267,6 +271,8 @@ struct OriginalFunctions
     game::CMidgardApi::Api::ClearNetworkStateAndService midgardClearNetworkStateAndService;
 
     game::CMidCommandQueue2Api::Api::Push midCommandQueue2Push;
+    game::CMidCommandQueue2Api::Api::CommandQueueMessageCallback commandQueueMessageCallback;
+    game::CMidDragDropInterfApi::Api::HandleMouse dragDropHandleMouseWithoutSource;
     game::CMidCommandQueue2Api::Api::NMMapConstructor netMsgMapConstructor;
     game::CCommandMsgApi::Api::Create commandMsgCreate;
 
@@ -320,6 +326,19 @@ struct OriginalFunctions
     game::CInterfManagerImplApi::Api::OnMousePress interfManagerOnMousePress;
     game::CInterfManagerImplApi::Api::OnMouseMove interfManagerOnMouseMove;
     game::CInterfManagerImplApi::Api::Draw interfManagerDraw;
+
+    game::MapGraphicsApi::Api::ShowMapImage showMapImage;
+    game::IEncLayoutApi::Api::Create createEncLayout;
+    game::GetDismissStatus getDismissStatus;
+    game::DismissLeader dismissLeader;
+    game::CDDStackGroupApi::Api::GetDropResult stackGroupGetDropResult;
+    game::CDDStackGroupApi::Api::OnDismissConfirmed stackGroupOnDismissConfirmed;
+    game::CreateItemInterf createItemInterf;
+    game::StratInterfShowMainDialog stratInterfShowMainDialog;
+
+    game::IBatAttackVftable::OnAttack blisterEffectOnHit;
+    game::IBatAttackVftable::OnAttack frostbiteEffectOnHit;
+    game::IBatAttackVftable::OnAttack poisonEffectOnHit;
 };
 
 OriginalFunctions& getOriginalFunctions();

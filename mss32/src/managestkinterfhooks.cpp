@@ -18,6 +18,7 @@
  */
 
 #include "managestkinterfhooks.h"
+#include "inventoryview.h"
 #include "managestkinterf.h"
 #include "middragdropinterfhooks.h"
 #include "originalfunctions.h"
@@ -28,6 +29,10 @@ void __fastcall manageStkInterfOnObjectChangedHooked(game::CManageStkInterf* thi
                                                      int /*%edx*/,
                                                      game::IMidScenarioObject* obj)
 {
+    if (!inventoryViewOnObjectChanged(thisptr, obj)) {
+        return;
+    }
+
     getOriginalFunctions().manageStkInterfOnObjectChanged(thisptr, obj);
 
     midDragDropInterfResetCurrentSource(thisptr);
