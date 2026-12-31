@@ -154,6 +154,8 @@
     Available actions:
     - `openSelectedObject` — opens inventory for the selected stack or city. During turns of other players it shows own stack or city under the cursor, or the selected one, only for viewing; double click on the object does the same (`strategicMap.inventoryOnOtherTurns`, not in hotseat);
     - `quickSave` — performs quick save (host only in multiplayer).
+
+    During turns of other players key `A` opens own capital, the same key as in the own turn. Buildings can be examined with right click, building scheme, magic tower (if it is built) and garrison can be opened, but nothing can be built, learned, hired or moved. `openSelectedObject` and double click on the capital open its garrison when there is a hero inside, and the capital itself otherwise. All windows are closed when the own turn starts. Enabled by `strategicMap.inventoryOnOtherTurns`, does not work in hotseat.
   </details>
 - <details>
     <summary>Adds in-game reference: units, items, spells, lords, buildings and modifiers with search and links;</summary>

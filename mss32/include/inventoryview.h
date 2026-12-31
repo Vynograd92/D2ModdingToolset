@@ -35,10 +35,14 @@ namespace hooks {
 
 /**
  * Shows window of player's own stack or city during turns of other players, only for viewing.
+ * Capital without a hero is shown with openCapitalView, as in the own turn.
  * Object under the cursor is preferred to the selected one.
  * @param useSelection show selected object when there is no suitable object under the cursor.
  */
 void openInventoryView(game::CMainView2* mainView, bool useSelection);
+
+/** Shows buildings, magic tower and garrison of player's own capital, only for viewing. */
+void openCapitalView(game::CMainView2* mainView);
 
 /** Opens the window by double click on the map. Must be called after the event is processed. */
 void inventoryViewOnMousePress(const game::CInterfManagerImpl* manager, std::uint32_t mouseButton);

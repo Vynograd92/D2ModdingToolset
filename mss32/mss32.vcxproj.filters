@@ -1675,6 +1675,9 @@
     <ClCompile Include="src\strategicindicators.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\capitalinterf.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\inventoryview.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4209,6 +4212,9 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\strategicindicators.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\capitalinterf.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\inventoryview.h">

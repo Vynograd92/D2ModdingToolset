@@ -130,6 +130,15 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
         return 1;
     }
 
+    // The same key as in the own turn, its button is absent during turns of other players
+    const Hotkey openCapital{'A'};
+    if (isHotkeyPressed(openCapital, key)
+        && !gameFunctions().phaseGameIsClientsTurn(
+            gameFunctions().stratInterfGetPhaseGame(thisPtr))) {
+        openCapitalView(static_cast<CMainView2*>(thisPtr));
+        return 1;
+    }
+
     const Hotkey quickLoad{'L', true};
     if (userSettings().saveFolders.enabled && isHotkeyPressed(quickLoad, key)
         && getCurrentSaveMode() != SaveMode::Network && !isSagaPlayed()) {

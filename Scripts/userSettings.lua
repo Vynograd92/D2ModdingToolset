@@ -203,6 +203,7 @@ settings = {
 
 		-- Allow to view own stacks and cities during turns of other players.
 		-- Use the openSelectedObject hotkey or double click, nothing can be changed there.
+		-- Key A shows own capital: buildings, magic tower and garrison.
 		-- Does not work in hotseat
 		inventoryOnOtherTurns = true,
 

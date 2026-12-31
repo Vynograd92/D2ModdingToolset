@@ -467,6 +467,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\maplayers.cpp" />
     <ClCompile Include="src\objectcoordinates.cpp" />
     <ClCompile Include="src\strategicindicators.cpp" />
+    <ClCompile Include="src\capitalinterf.cpp" />
     <ClCompile Include="src\inventoryview.cpp" />
     <ClCompile Include="src\midtaskopeninterf.cpp" />
     <ClCompile Include="src\spellbookhooks.cpp" />
@@ -1131,6 +1132,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\maplayers.h" />
     <ClInclude Include="include\objectcoordinates.h" />
     <ClInclude Include="include\strategicindicators.h" />
+    <ClInclude Include="include\capitalinterf.h" />
     <ClInclude Include="include\inventoryview.h" />
     <ClInclude Include="include\midtaskopeninterf.h" />
     <ClInclude Include="include\spellbookhooks.h" />
