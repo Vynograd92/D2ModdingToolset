@@ -23,6 +23,7 @@
 #include "interfaceutils.h"
 #include "listbox.h"
 #include "originalfunctions.h"
+#include "utils.h"
 #include <Windows.h>
 #include <string>
 
@@ -31,6 +32,33 @@ namespace hooks {
 static bool isKeyDown(int key)
 {
     return (GetAsyncKeyState(key) & 0x8000) != 0;
+}
+
+static std::string trimWhitespace(const std::string& text)
+{
+    constexpr const char* whitespace{" \t\r\n"};
+
+    const auto begin = text.find_first_not_of(whitespace);
+    if (begin == std::string::npos) {
+        return {};
+    }
+
+    return text.substr(begin, text.find_last_not_of(whitespace) - begin + 1);
+}
+
+/** Removes text that the game adds to accepted cheat codes, only the code is left. */
+static std::string getMessageText(const std::string& message)
+{
+    // "Code: %CHEAT%"
+    static const std::string cheatFormat{getInterfaceText("X005TA0395")};
+
+    const auto prefixLength = cheatFormat.find("%CHEAT%");
+    if (prefixLength != std::string::npos && prefixLength > 0
+        && message.compare(0, prefixLength, cheatFormat, 0, prefixLength) == 0) {
+        return trimWhitespace(message.substr(prefixLength));
+    }
+
+    return trimWhitespace(message);
 }
 
 /** Returns selected line of the chat window or all lines. */
@@ -50,7 +78,7 @@ static std::string getChatText(const game::CChatInterf* chatInterf, bool allLine
                                                                  "LBOX_TEXT_AREA");
         const int index = listBox ? CListBoxInterfApi::get().selectedIndex(listBox) : -1;
         const char* message = index >= 0 && index < total ? messages.bgn[index].message : nullptr;
-        return message ? message : "";
+        return message ? getMessageText(message) : "";
     }
 
     std::string text;

@@ -9,6 +9,7 @@ on:
       - "mss32/**"
       - "Scripts/settings.lua"
       - "Scripts/userSettings.lua"
+      - "Scripts/gameReferenceTexts.lua"
       - ".github/workflows/mss32.yml"
       - ".github/actions/build-deps/**"
   workflow_dispatch:
@@ -103,7 +104,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path package\Scripts | Out-Null
           Copy-Item out\mss32.dll package\ -ErrorAction Stop
-          Copy-Item Scripts\settings.lua, Scripts\userSettings.lua package\Scripts\ -ErrorAction Stop
+          Copy-Item Scripts\settings.lua, Scripts\userSettings.lua, Scripts\gameReferenceTexts.lua package\Scripts\ -ErrorAction Stop
 
       - name: Upload mss32.dll with settings
         uses: actions/upload-artifact@v7

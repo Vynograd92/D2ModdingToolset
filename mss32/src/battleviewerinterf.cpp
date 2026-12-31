@@ -27,6 +27,7 @@ namespace game::BattleViewerInterfApi {
 static std::array<Api, 3> functions = {{
     // Akella
     Api{
+        (Api::Constructor)0x62e250,
         (Api::MarkAttackTargets)0x6340f5,
         (Api::IsUnitOnTheLeft)0x63e7f9,
         (Api::IsFlipped)0x63af35,
@@ -64,6 +65,7 @@ static std::array<Api, 3> functions = {{
     },
     // Russobit
     Api{
+        (Api::Constructor)0x62e250,
         (Api::MarkAttackTargets)0x6340f5,
         (Api::IsUnitOnTheLeft)0x63e7f9,
         (Api::IsFlipped)0x63af35,
@@ -101,6 +103,7 @@ static std::array<Api, 3> functions = {{
     },
     // Gog
     Api{
+        (Api::Constructor)0x62cc90,
         (Api::MarkAttackTargets)0x632b35,
         (Api::IsUnitOnTheLeft)0x63d239,
         (Api::IsFlipped)0x639975,

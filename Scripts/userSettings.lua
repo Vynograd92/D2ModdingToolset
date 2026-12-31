@@ -11,6 +11,7 @@ https://github.com/bartonsun/D2ModdingToolset
 
 If you got this file from the GitHub repository, settings have their default values specified.
 If you omit any setting it will have its default value.
+Features are disabled by default to keep the original behavior of the game.
 
 
 ]]--
@@ -18,10 +19,10 @@ If you omit any setting it will have its default value.
 settings = {
 
 	-- Show troops banners
-	showBanners = true,
+	showBanners = false,
 
 	-- Show resources panel
-	showResources = true,
+	showResources = false,
 
 	-- Show percentage of land coverted
 	showLandConverted = false,
@@ -30,11 +31,72 @@ settings = {
 
 	-- Show all received items (from a chest, ruin, etc.) in a single window, up to 25 at once.
 	-- Items are shown one by one if disabled
-	showItemsTogether = true,
+	showItemsTogether = false,
 
 	-- Show costs of spells with icons of mana in spell books of the capital and strategic map,
 	-- add total of research and casting costs in the capital. Original texts are shown if disabled
 	spellCostIcons = false,
+
+	-- Show how many times a spell was cast this turn below its name in the spell book
+	-- of the strategic map, for example 1/2 for mages
+	spellUses = false,
+
+	-- Allow to open the options window in battle with the battleOptions hotkey
+	-- or by the optional BTN_OPTIONS button of DLG_BATTLE_OPTIONS.
+	-- Save, load, export and quit buttons are hidden there.
+	-- Changed battle speed and animation are applied starting from the next battle
+	battleOptions = false,
+
+	-- Optional BTN_PREV_LEADER and BTN_NEXT_LEADER buttons of DLG_MANAGE_STACK
+	-- show the previous or the next own stack that is outside of cities
+	stackWindowLeaders = false,
+
+	-- Optional BTN_WAND_SCROLL button of DLG_MANAGE_STACK
+	-- opens the window with scrolls and wands of the stack
+	stackWindowScrolls = false,
+
+	-- Replay of turns on the strategic map, see replayOwnTurn and replayOtherTurns hotkeys
+	-- and optional BTN_REPLAY_OWN and BTN_REPLAY_OTHERS buttons of the map dialogs.
+	-- Only actions that the player could see are shown, battles are shown as a mark on the map.
+	-- Turns are not saved, only the ones played after the game was started or loaded are available.
+	-- Any key or mouse button stops the replay
+	turnReplay = {
+		enabled = false,
+		-- Milliseconds to move a stack to the next tile
+		tileTime = 180,
+		-- Milliseconds to show spells, battles and other events
+		eventTime = 1200,
+	},
+
+	-- Experience bar on portraits of units in windows of stacks and cities.
+	-- Color components are all in range [0 : 255]
+	unitXpBar = {
+		show = false,
+
+		-- Also show it in descriptions of own stacks and cities, right click on the map.
+		-- See showSpiedXpBar in settings.lua for other players
+		showInDescriptions = false,
+
+		borderColor = {
+			red = 255,
+			green = 255,
+			blue = 255,
+		},
+
+		-- Gained experience
+		fillColor = {
+			red = 60,
+			green = 200,
+			blue = 40,
+		},
+
+		-- Experience that is still needed
+		emptyColor = {
+			red = 12,
+			green = 60,
+			blue = 12,
+		},
+	},
 
 	-- Maximum number of items the player is allowed to transfer
 	-- between campaign scenarios [0 : INT_MAX]
@@ -63,7 +125,7 @@ settings = {
 			-- Number of files kept for each event in each folder,
 			-- the oldest one is overwritten [0 : 999]
 			-- 0 disables rotating autosaves and brings the original autosave back
-			slots = 20,
+			slots = 0,
 
 			-- Save when a player's turn begins
 			turnStart = true,
@@ -77,7 +139,7 @@ settings = {
 			beforeBattle = true,
 
 			-- Keep the original autosave made by the end turn button too
-			original = false,
+			original = true,
 		},
 
 		-- Subfolders of the save folder in the load and save game menus.
@@ -87,7 +149,7 @@ settings = {
 		folders = {
 			-- true:  show folders and create saves in them
 			-- false: original behavior
-			enabled = true,
+			enabled = false,
 
 			-- true:  recently changed folders and files are on top
 			-- false: sort by name
@@ -181,14 +243,36 @@ settings = {
 		-- Works on the strategic map, in battle and during turns of other players.
 		-- Use keys that are not used for typing, F1 - F11 for example. Empty key disables it.
 		gameReference = {
-			key = "F1",
+			key = "",
 			ctrl = false,
 			shift = false,
 			alt = false,
 		},
-		-- Show or hide objects on the strategic map, see strategicMap.hiddenObjects
+		-- Show or hide objects on the strategic map, see strategicMap.hiddenObjects.
+		-- "H" for example. Empty key disables it
 		toggleMapObjects = {
-			key = "H",
+			key = "",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
+		-- Options window in battle, see battleOptions. Empty key disables it
+		battleOptions = {
+			key = "O",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
+		-- Replay the latest own turn, see turnReplay
+		replayOwnTurn = {
+			key = "T",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
+		-- Replay turns of all other players after the own one
+		replayOtherTurns = {
+			key = "E",
 			ctrl = false,
 			shift = false,
 			alt = false,
@@ -199,22 +283,28 @@ settings = {
 	strategicMap = {
 
 		-- Show coordinates of the tile under the cursor when the grid is enabled
-		gridCoordinates = true,
+		gridCoordinates = false,
 
 		-- Allow to view own stacks and cities during turns of other players.
 		-- Use the openSelectedObject hotkey or double click, nothing can be changed there.
 		-- Key A shows own capital: buildings, magic tower and garrison.
 		-- Does not work in hotseat
-		inventoryOnOtherTurns = true,
+		inventoryOnOtherTurns = false,
 
 		-- Show coordinates of objects next to their names in description windows (right click)
 		objectCoordinates = false,
 
 		-- Mark the capital button if a building was constructed this turn
-		buildingIndicator = true,
+		buildingIndicator = false,
 
 		-- Mark the spell book button if a spell was learned this turn
-		spellIndicator = true,
+		spellIndicator = false,
+
+		-- Show ground and owner of the explored tile under the cursor
+		tileInfo = false,
+
+		-- Show names of spells near their animation
+		spellNames = false,
 
 		-- Objects hidden by the toggleMapObjects hotkey
 		-- or by the optional TOG_OBJECTS toggle button of DLG_ISO_LAND
@@ -260,12 +350,12 @@ settings = {
 	movementCost = {
 
 		-- Show stacks movement cost
-		show = true,
+		show = false,
 
 		-- Show remaining movement points after an action on the first red flag
-		showMovementAfterAction = true,
+		showMovementAfterAction = false,
 
-		previewWhileWaiting = true,
+		previewWhileWaiting = false,
 
 		-- Color components are all in range [0 : 255]
 		textColor = {
@@ -298,10 +388,10 @@ settings = {
 	unitEncyclopedia = {
 
 		-- Additional display of some stats bonuses, regeneration, xp reward for killing, etc.
-		detailedUnitDescription = true,
+		detailedUnitDescription = false,
 
 		-- Additional display of some stats bonuses, drain, critical hit, custom attack ratios, etc.
-		detailedAttackDescription = true,
+		detailedAttackDescription = false,
 
 		-- Additional display of dynamic upgrade values (only for unit type encyclopedia to avoid clutter)
 		-- Enable detailedUnitDescription and/or detailedAttackDescription to show upgrade values for corresponding stats

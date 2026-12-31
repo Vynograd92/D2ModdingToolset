@@ -42,6 +42,10 @@ struct IMidObject;
 struct IUsSoldier;
 struct IUsNoble;
 struct IUsStackLeader;
+struct IUsSummon;
+struct CCommandMsg;
+struct CMidAnim2System;
+struct IMidAnim2;
 struct IMidgardObjectMap;
 struct TLordType;
 struct CMidPlayer;
@@ -766,6 +770,32 @@ using GetNobleActions = bool(__stdcall*)(const IMidgardObjectMap* objectMap,
                                          const CMidgardID* objectId,
                                          Set<LNobleActionCat>* nobleActions);
 
+using GetStackNobleActions = bool(__stdcall*)(const IMidgardObjectMap* objectMap,
+                                              bool diplomat,
+                                              bool spySent,
+                                              const CMidgardID* stackId,
+                                              bool checkSpy,
+                                              Set<LNobleActionCat>* nobleActions);
+
+using CastUnitImplToSummon = const IUsSummon*(__stdcall*)(const IUsUnit* unitImpl);
+
+/** Returns true if stack leader is alive and can use wands and scrolls. */
+using CanUseWandsAndScrolls = bool(__stdcall*)(const IMidgardObjectMap* objectMap,
+                                               const CMidgardID* stackId);
+
+/** Fills the list with animations that show the command on the client before it is applied. */
+using CreateCommandMsgAnimation = bool(__stdcall*)(const CMidgardID* playerId,
+                                                   const CMidgardID* turnPlayerId,
+                                                   const CCommandMsg* command,
+                                                   const IMidgardObjectMap* objectMap,
+                                                   CMidAnim2System* animSystem,
+                                                   List<IMidAnim2*>* animations);
+
+/** Creates portrait of the unit for windows where units can be dragged. */
+using CreateUnitPortrait = IMqImage2*(__stdcall*)(const IMidgardObjectMap* objectMap,
+                                                  const CMidgardID* unitId,
+                                                  int leftSide);
+
 using GetNobleActionResultDescription =
     String*(__stdcall*)(String* description,
                         const LNobleActionCat nobleActionCat,
@@ -1063,6 +1093,12 @@ struct Functions
     CreateItemInterf createItemInterf;
     GetItemIcon getItemIcon;
     StratInterfShowMainDialog stratInterfShowMainDialog;
+    /** Returns actions that noble can do with the stack, called by getPossible actions checks. */
+    GetStackNobleActions getStackNobleActions;
+    CastUnitImplToSummon castUnitImplToSummon;
+    CanUseWandsAndScrolls canUseWandsAndScrolls;
+    CreateUnitPortrait createUnitPortrait;
+    CreateCommandMsgAnimation createCommandMsgAnimation;
 };
 
 /** Global variables used in game. */

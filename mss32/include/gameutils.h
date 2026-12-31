@@ -25,6 +25,7 @@
 #include <string>
 
 namespace game {
+struct CPhase;
 struct CMidgardID;
 struct CMidUnitGroup;
 struct IMidgardObjectMap;
@@ -271,6 +272,12 @@ const game::CMqPoint getObjectEntrance(const game::CMqPoint& position, int sizeX
 game::CMidServerLogic* getServerLogic();
 
 bool isCurrentPlayer(const game::CMidgardID* playerId);
+
+/** Returns phase of the scenario on the client or nullptr. Must be used only in the main thread. */
+game::CPhase* getClientPhase();
+
+/** Returns true if the player looks at the screen now. Must be used only in the main thread. */
+bool isClientPlayer(const game::CMidgardID& playerId);
 
 } // namespace hooks
 

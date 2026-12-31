@@ -28,6 +28,7 @@
 #include "midgard.h"
 #include "midmusic.h"
 #include "savefolders.h"
+#include "turnreplay.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <settings.h>
@@ -128,6 +129,19 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
         toggleMapObjects(gameFunctions().stratInterfGetPhaseGame(thisPtr));
         updateObjectsButton(static_cast<CMainView2*>(thisPtr));
         return 1;
+    }
+
+    if (userSettings().turnReplay.enabled) {
+        const auto& hotkeys{userSettings().hotkeys};
+        if (isHotkeyPressed(hotkeys.replayOwnTurn, key)) {
+            startTurnReplay(TurnReplay::Own);
+            return 1;
+        }
+
+        if (isHotkeyPressed(hotkeys.replayOtherTurns, key)) {
+            startTurnReplay(TurnReplay::Others);
+            return 1;
+        }
     }
 
     // The same key as in the own turn, its button is absent during turns of other players

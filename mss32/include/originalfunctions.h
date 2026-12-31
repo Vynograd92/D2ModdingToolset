@@ -38,6 +38,8 @@
 #include "currency.h"
 #include "cmdgamesavedmsg.h"
 #include "trainingcostapi.h"
+#include "battleviewerinterf.h"
+#include "managestkinterf.h"
 #include "d2osexception.h"
 #include "ddcarryoveritems.h"
 #include "ddstackgroup.h"
@@ -65,6 +67,7 @@
 #include "menunewskirmishmulti.h"
 #include "menunewskirmishsingle.h"
 #include "menuphase.h"
+#include "midanim2spell.h"
 #include "midcommandqueue2.h"
 #include "midevcondition.h"
 #include "mideveffect.h"
@@ -340,6 +343,14 @@ struct OriginalFunctions
     game::StratInterfShowMainDialog stratInterfShowMainDialog;
     game::SpellBookInterfApi::Api::ShowResearchSpell showResearchSpell;
     game::SpellBookInterfApi::Api::ShowCastSpell showCastSpell;
+    game::SpellBookInterfApi::Api::DrawListItem spellBookDrawListItem;
+    game::GetStackNobleActions getStackNobleActions;
+    game::CreateUnitPortrait createUnitPortrait;
+    game::CreateCommandMsgAnimation createCommandMsgAnimation;
+    game::CMidAnim2SpellApi::Api::Create createSpellAnim;
+    game::CMidAnim2SpellApi::Api::Destructor spellAnimDtor;
+    game::BattleViewerInterfApi::Api::Constructor battleViewerInterfCtor;
+    game::CManageStkInterfApi::Api::Constructor manageStkInterfCtor;
 
     game::IBatAttackVftable::OnAttack blisterEffectOnHit;
     game::IBatAttackVftable::OnAttack frostbiteEffectOnHit;

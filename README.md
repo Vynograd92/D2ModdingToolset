@@ -160,7 +160,7 @@
 - <details>
     <summary>Adds in-game reference: units, items, spells, lords, buildings and modifiers with search and links;</summary>
 
-    Press F1 to open it in the menu, on the strategic map or in battle. The key is changed by `hotkeys.gameReference` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Set `hotkeys.gameReference`, to `F1` for example, and press the key to open it in the menu, on the strategic map or in battle. It is disabled by default, see [userSettings.lua](Scripts/userSettings.lua).<br />
     Texts and translation are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua), copy it to the `Scripts` folder of the game.<br />
     See [gameReference](gameReference.md) for detailed description.
   </details>
@@ -180,6 +180,7 @@
     <summary>Allows to copy messages from the chat;</summary>
 
     Select a message in the chat window of the strategic map and press Ctrl + C. Ctrl + Shift + C copies all messages of the window.<br />
+    Only the code itself is copied from messages about entered codes.<br />
     Works in single player, hotseat and network games, including lines added by `showvariables`.
   </details>
  - <details>
@@ -255,7 +256,7 @@
     TOGGLE  TOG_GRID,128,63,160,92,DLG_ISO_GRID_N,DLG_ISO_GRID_H,DLG_ISO_GRID_C,DLG_ISO_GRID_D,DLG_ISO_GRID_H,DLG_ISO_GRID_H,DLG_ISO_GRID_H,"",71
     ```
 
-    Coordinates of the tile under the cursor are shown when the grid is enabled, disable `strategicMap.gridCoordinates` in [userSettings.lua](Scripts/userSettings.lua) to hide them.
+    Coordinates of the tile under the cursor are shown when the grid is enabled, enable `strategicMap.gridCoordinates` in [userSettings.lua](Scripts/userSettings.lua) to show them.
   </details>
 - <details>
     <summary>Shows all received items in a single window;</summary>
@@ -263,7 +264,7 @@
     Different items with their quantities are shown in a 5x5 grid instead of a separate window for each item. Use mouse wheel, arrow keys or the scroll bar if there are more of them.<br />
     Name of the item under the cursor is shown below the grid, right click shows its description.<br />
     Title of the window is in plural when there are several items, its text is `foundItems` in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua). The original title is used if the text is absent or empty.<br />
-    Disable `showItemsTogether` in [userSettings.lua](Scripts/userSettings.lua) to show them one by one.
+    Enable `showItemsTogether` in [userSettings.lua](Scripts/userSettings.lua), otherwise they are shown one by one.
   </details>
 - <details>
     <summary>Allows to show costs of spells with icons of mana and total of research and casting costs;</summary>
@@ -425,9 +426,51 @@
 - <details>
     <summary>Allows to hide objects of the strategic map and highlight impassable tiles;</summary>
 
-    Press H on the strategic map. The key is changed by `hotkeys.toggleMapObjects`, objects to hide are specified in `strategicMap.hiddenObjects` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Set `hotkeys.toggleMapObjects`, to `H` for example, and press the key on the strategic map. It is disabled by default, objects to hide are specified in `strategicMap.hiddenObjects` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Impassable tiles are highlighted while objects are hidden: mountains and landmarks, cities, other objects. Colors are specified in `strategicMap.blockedTiles`.<br />
     Optionally, add toggle button with name `TOG_OBJECTS` to `DLG_ISO_LAND` in Interf.dlg.
+  </details>
+- <details>
+    <summary>Replays turns on the strategic map;</summary>
+
+    Press T to replay the latest own turn and E to replay turns of other players after it. The keys are changed by `hotkeys.replayOwnTurn` and `hotkeys.replayOtherTurns`, speed is specified in `turnReplay` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Only actions that the player could see are shown. Battles are shown as a mark on the map, own visits of merchants, mage towers, mercenary camps, trainers and resource markets as a text. Any key or mouse button stops the replay.<br />
+    Turns are not stored in saves, only the ones played after the game was started or loaded are available.<br />
+    Optionally, add buttons `BTN_REPLAY_OWN` and `BTN_REPLAY_OTHERS` to `DLG_ISO_LAND`, see [Interf.dlg](Examples/Interf.dlg). Images there are placeholders.
+  </details>
+- <details>
+    <summary>Shows ground and owner of the tile under the cursor, names of spells near their animation;</summary>
+
+    See `strategicMap.tileInfo` and `strategicMap.spellNames` in [userSettings.lua](Scripts/userSettings.lua).
+  </details>
+- <details>
+    <summary>Allows to open options in battle;</summary>
+
+    Press O in battle. The key is changed by `hotkeys.battleOptions`, the feature is enabled by `battleOptions` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    Optionally, add dialog `DLG_BATTLE_OPTIONS` with button `BTN_OPTIONS`, see [Interf.dlg](Examples/Interf.dlg). Changed battle speed and animation are applied starting from the next battle.
+  </details>
+- <details>
+    <summary>Buttons to switch leaders and to open scrolls and wands in the stack window;</summary>
+
+    Add buttons `BTN_PREV_LEADER`, `BTN_NEXT_LEADER` and `BTN_WAND_SCROLL` to `DLG_MANAGE_STACK`, see [Interf.dlg](Examples/Interf.dlg). Every button is optional.<br />
+    See `stackWindowLeaders` and `stackWindowScrolls` in [userSettings.lua](Scripts/userSettings.lua).
+  </details>
+- <details>
+    <summary>Experience bar on portraits of units, number of spell casts this turn in the spell book;</summary>
+
+    See `unitXpBar` and `spellUses` in [userSettings.lua](Scripts/userSettings.lua).<br />
+    `showInDescriptions` of `unitXpBar` adds the bar to descriptions of own stacks and cities. Specify `showSpiedXpBar` and `showNeutralXpBar` in [settings.lua](Scripts/settings.lua) to see it for players with your spy and for neutrals.
+  </details>
+- <details>
+    <summary>Shows life time of summoned units and orders of stacks in descriptions;</summary>
+
+    Specify `showSummonLifeTime` and `showStackOrder` in [settings.lua](Scripts/settings.lua), both are disabled by default.<br />
+    Optionally, add text boxes `TXT_LIFE_TIME` and `TXT_ORDER` to the stack description dialog, otherwise the texts are added to the existing ones. Texts are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua).
+  </details>
+- <details>
+    <summary>Allows thieves to forge orders of stacks with a single unit;</summary>
+
+    Enable `misfitSingleUnit` in [settings.lua](Scripts/settings.lua).
   </details>
 - <details>
     <summary>Shows coordinates of objects in their descriptions;</summary>

@@ -18,14 +18,23 @@
  */
 
 #include "enclayoutstackhooks.h"
+#include "borderedimg.h"
 #include "dialoginterf.h"
+#include "enclayoutcityhooks.h"
+#include "gamereferencedata.h"
 #include "gameutils.h"
 #include "interfaceutils.h"
 #include "midstack.h"
+#include "midunit.h"
 #include "objectcoordinates.h"
 #include "originalfunctions.h"
+#include "pictureinterf.h"
+#include "stackinfo.h"
 #include "textboxinterf.h"
+#include "unitutils.h"
+#include "unitxpbar.h"
 #include "utils.h"
+#include <fmt/format.h>
 #include <string>
 
 namespace hooks {
@@ -65,6 +74,94 @@ static void setTxtXpKilled(game::CDialogInterf* dialog,
     }
 }
 
+/**
+ * Shows the text in the control, adds it to the text of the fallback control
+ * if the dialog does not have the first one.
+ */
+static void addStackInfo(game::CDialogInterf* dialog,
+                         const char* controlName,
+                         const char* fallbackName,
+                         ReferenceText caption,
+                         const std::string& value)
+{
+    using namespace game;
+
+    const auto& dialogApi{CDialogInterfApi::get()};
+    const bool hasControl{dialogApi.findControl(dialog, controlName) != nullptr};
+    if (!hasControl && (value.empty() || !dialogApi.findControl(dialog, fallbackName))) {
+        return;
+    }
+
+    const auto textBox{dialogApi.findTextBox(dialog, hasControl ? controlName : fallbackName)};
+    if (!textBox) {
+        return;
+    }
+
+    auto text{value.empty() ? std::string{}
+                            : fmt::format("{:s}: {:s}", getReferenceText(caption), value)};
+    if (!hasControl && textBox->data->text.string) {
+        text = fmt::format("{:s}, {:s}", textBox->data->text.string, text);
+    }
+
+    CTextBoxInterfApi::get().setString(textBox, text.c_str());
+}
+
+static void addStackInfo(game::CDialogInterf* dialog,
+                         const game::IMidgardObjectMap* objectMap,
+                         const game::CMidStack* stack)
+{
+    using namespace game;
+
+    const auto leader{static_cast<const CMidUnit*>(
+        objectMap->vftable->findScenarioObjectById(objectMap, &stack->leaderId))};
+    addStackInfo(dialog, "TXT_LIFE_TIME", "TXT_BATTLES", ReferenceText::LifeTime,
+                 leader ? getLifeTimeText(objectMap, leader, leader->unitImpl) : "");
+    addStackInfo(dialog, "TXT_ORDER", "TXT_RACE", ReferenceText::Order, getOrderText(stack));
+}
+
+/** Replaces portraits of units with the same ones that have experience bars. */
+static void addXpBars(game::CDialogInterf* dialog,
+                      const game::IMidgardObjectMap* objectMap,
+                      const game::CMidStack* stack)
+{
+    using namespace game;
+
+    // Stack that is not explored yet has a different window
+    const auto& dialogApi{CDialogInterfApi::get()};
+    if (!hasControl(dialog, "IMG_UNIT_1")
+        || !isXpBarInDescriptionVisible(objectMap, stack->ownerId)) {
+        return;
+    }
+
+    for (int position = 0; position < 6; ++position) {
+        const auto unitId{CMidUnitGroupApi::get().getUnitIdByPosition(&stack->group, position)};
+        const auto unit{*unitId != emptyId
+                            ? static_cast<const CMidUnit*>(
+                                  objectMap->vftable->findScenarioObjectById(objectMap, unitId))
+                            : nullptr};
+        if (!unit) {
+            continue;
+        }
+
+        const auto pictureName{fmt::format("IMG_UNIT_{:d}", position + 1)};
+        const auto picture{dialogApi.findPicture(dialog, pictureName.c_str())};
+        const bool small{isUnitSmall(unit)};
+        if (picture) {
+            const auto face{addXpBar(objectMap, unit, createUnitFaceImage(unit, true))};
+            // The game has already changed size of the picture to the size of the portrait
+            const CMqPoint offset{};
+            CPictureInterfApi::get().setImage(
+                picture,
+                createBorderedImage(face, small ? BorderType::UnitSmall : BorderType::UnitLarge),
+                &offset);
+        }
+
+        if (!small) {
+            ++position;
+        }
+    }
+}
+
 void __fastcall encLayoutStackUpdateHooked(game::CEncLayoutStack* thisptr,
                                            int /*%edx*/,
                                            const game::IMidgardObjectMap* objectMap,
@@ -79,6 +176,8 @@ void __fastcall encLayoutStackUpdateHooked(game::CEncLayoutStack* thisptr,
         // Stack that is not explored yet has a different window
         addMapElementCoordinates(thisptr->dialog, "TXT_NAME", *stack);
         addMapElementCoordinates(thisptr->dialog, "TXT_INFO", *stack);
+        addStackInfo(thisptr->dialog, objectMap, stack);
+        addXpBars(thisptr->dialog, objectMap, stack);
     }
 }
 

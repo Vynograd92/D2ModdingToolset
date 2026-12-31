@@ -227,6 +227,10 @@ static void readHotkeySettings(const sol::table& table, Hotkeys& value)
     readHotkey(category.value(), "gameReference", value.gameReference, def.gameReference);
 
     readHotkey(category.value(), "toggleMapObjects", value.toggleMapObjects, def.toggleMapObjects);
+
+    readHotkey(category.value(), "battleOptions", value.battleOptions, def.battleOptions);
+    readHotkey(category.value(), "replayOwnTurn", value.replayOwnTurn, def.replayOwnTurn);
+    readHotkey(category.value(), "replayOtherTurns", value.replayOtherTurns, def.replayOtherTurns);
 }
 
 static void readUnitEncyclopediaSettings(const sol::table& table, UnitEncyclopedia& value)
@@ -319,6 +323,8 @@ static void readStrategicMapSettings(const sol::table& table, StrategicMap& valu
     value.objectCoordinates = readSetting(map.value(), "objectCoordinates", def.objectCoordinates);
     value.buildingIndicator = readSetting(map.value(), "buildingIndicator", def.buildingIndicator);
     value.spellIndicator = readSetting(map.value(), "spellIndicator", def.spellIndicator);
+    value.tileInfo = readSetting(map.value(), "tileInfo", def.tileInfo);
+    value.spellNames = readSetting(map.value(), "spellNames", def.spellNames);
 
     auto tiles = map.value().get<sol::optional<sol::table>>("blockedTiles");
     if (tiles.has_value()) {
@@ -344,6 +350,46 @@ static void readStrategicMapSettings(const sol::table& table, StrategicMap& valu
     value.hideForests = readSetting(objects.value(), "forests", def.hideForests);
     value.hideCities = readSetting(objects.value(), "cities", def.hideCities);
     value.hideObjects = readSetting(objects.value(), "objects", def.hideObjects);
+}
+
+static void readTurnReplaySettings(const sol::table& table, TurnReplaySettings& value)
+{
+    const auto& def = defaultUserSettings().turnReplay;
+
+    value = def;
+
+    auto replay = table.get<sol::optional<sol::table>>("turnReplay");
+    if (!replay.has_value())
+        return;
+
+    value.enabled = readSetting(replay.value(), "enabled", def.enabled);
+    value.tileTime = readSetting(replay.value(), "tileTime", def.tileTime, 20, 5000);
+    value.eventTime = readSetting(replay.value(), "eventTime", def.eventTime, 100, 10000);
+}
+
+static void readUnitXpBarSettings(const sol::table& table, UnitXpBar& value)
+{
+    const auto& def = defaultUserSettings().unitXpBar;
+
+    value = def;
+
+    auto bar = table.get<sol::optional<sol::table>>("unitXpBar");
+    if (!bar.has_value())
+        return;
+
+    value.show = readSetting(bar.value(), "show", def.show);
+    value.showInDescriptions = readSetting(bar.value(), "showInDescriptions",
+                                           def.showInDescriptions);
+
+    const auto readBarColor = [&bar](const char* name, Color& color) {
+        auto table = bar.value().get<sol::optional<sol::table>>(name);
+        if (table.has_value())
+            color = readColor(table.value(), color);
+    };
+
+    readBarColor("borderColor", value.borderColor);
+    readBarColor("fillColor", value.fillColor);
+    readBarColor("emptyColor", value.emptyColor);
 }
 
 static void readLobbySettings(const sol::table& table, Lobby& value)
@@ -427,6 +473,13 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
                                              defaultUserSettings().showItemsTogether);
     settings.spellCostIcons = readSetting(table, "spellCostIcons",
                                           defaultUserSettings().spellCostIcons);
+    settings.spellUses = readSetting(table, "spellUses", defaultUserSettings().spellUses);
+    settings.battleOptions = readSetting(table, "battleOptions",
+                                         defaultUserSettings().battleOptions);
+    settings.stackWindowLeaders = readSetting(table, "stackWindowLeaders",
+                                              defaultUserSettings().stackWindowLeaders);
+    settings.stackWindowScrolls = readSetting(table, "stackWindowScrolls",
+                                              defaultUserSettings().stackWindowScrolls);
     settings.carryOverItemsMax = readSetting(table, "carryOverItemsMax",
                                              defaultUserSettings().carryOverItemsMax, 0);
 
@@ -436,6 +489,8 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
     readUnitEncyclopediaSettings(table, settings.unitEncyclopedia);
     readMovementDisplaySettings(table, settings.movementDisplay);
     readStrategicMapSettings(table, settings.map);
+    readUnitXpBarSettings(table, settings.unitXpBar);
+    readTurnReplaySettings(table, settings.turnReplay);
     readLobbySettings(table, settings.lobby);
 }
 
@@ -452,6 +507,18 @@ const UserSettings& baseUserSettings()
         settings.hideBuildingPopup = false;
         settings.showItemsTogether = false;
         settings.spellCostIcons = false;
+        settings.spellUses = false;
+        settings.battleOptions = false;
+        settings.stackWindowLeaders = false;
+        settings.stackWindowScrolls = false;
+
+        settings.turnReplay = {false, 180, 1200};
+
+        settings.unitXpBar.show = false;
+        settings.unitXpBar.showInDescriptions = false;
+        settings.unitXpBar.borderColor = {255, 255, 255};
+        settings.unitXpBar.fillColor = {60, 200, 40};
+        settings.unitXpBar.emptyColor = {12, 60, 12};
 
         settings.carryOverItemsMax = 5;
 
@@ -488,6 +555,8 @@ const UserSettings& baseUserSettings()
         settings.map.objectCoordinates = false;
         settings.map.buildingIndicator = false;
         settings.map.spellIndicator = false;
+        settings.map.tileInfo = false;
+        settings.map.spellNames = false;
         settings.map.hideMountains = true;
         settings.map.hideLandmarks = true;
         settings.map.hideForests = true;
@@ -513,15 +582,25 @@ const UserSettings& baseUserSettings()
         settings.hotkeys.customPathLayer.shift = false;
         settings.hotkeys.customPathLayer.alt = false;
 
-        settings.hotkeys.gameReference.key = VK_F1;
+        // Disabled without a key
+        settings.hotkeys.gameReference.key = 0;
         settings.hotkeys.gameReference.ctrl = false;
         settings.hotkeys.gameReference.shift = false;
         settings.hotkeys.gameReference.alt = false;
 
-        settings.hotkeys.toggleMapObjects.key = 'H';
+        // Disabled without a key
+        settings.hotkeys.toggleMapObjects.key = 0;
         settings.hotkeys.toggleMapObjects.ctrl = false;
         settings.hotkeys.toggleMapObjects.shift = false;
         settings.hotkeys.toggleMapObjects.alt = false;
+
+        settings.hotkeys.battleOptions.key = 'O';
+        settings.hotkeys.battleOptions.ctrl = false;
+        settings.hotkeys.battleOptions.shift = false;
+        settings.hotkeys.battleOptions.alt = false;
+
+        settings.hotkeys.replayOwnTurn = {'T'};
+        settings.hotkeys.replayOtherTurns = {'E'};
 
         initialized = true;
     }
@@ -529,40 +608,10 @@ const UserSettings& baseUserSettings()
     return settings;
 }
 
+/** All features are disabled by default to keep the original behavior of the game. */
 const UserSettings& defaultUserSettings()
 {
-    static UserSettings settings;
-    static bool initialized = false;
-
-    if (!initialized) {
-
-        
-        const auto& base = baseUserSettings();
-        settings = base;
-
-        settings.showBanners = true;
-        settings.showResources = true;
-        settings.showItemsTogether = true;
-
-        settings.autosave.slots = 20;
-        settings.autosave.original = false;
-        settings.saveFolders.enabled = true;
-
-        settings.unitEncyclopedia.detailedUnitDescription = true;
-        settings.unitEncyclopedia.detailedAttackDescription = true;
-
-        settings.movementDisplay.show = true;
-        settings.movementDisplay.previewWhileWaiting = true;
-
-        settings.map.gridCoordinates = true;
-        settings.map.inventoryOnOtherTurns = true;
-        settings.map.buildingIndicator = true;
-        settings.map.spellIndicator = true;
-
-        initialized = true;
-    }
-
-    return settings;
+    return baseUserSettings();
 }
 
 

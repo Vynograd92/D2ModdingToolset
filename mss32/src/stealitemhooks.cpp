@@ -60,9 +60,10 @@ thread_local StealItemBuildContext g_stealItemCtx;
 // lua
 //
 
-static std::optional<sol::environment> env;
+// Client and server threads have their own Lua states, objects of one must not be used by other
+static thread_local std::optional<sol::environment> env;
 
-static std::optional<sol::function> theftFilterItemsMerchantLua;
+static thread_local std::optional<sol::function> theftFilterItemsMerchantLua;
 
 static int getItemTotalCost(const game::StealItemEntry* item)
 {

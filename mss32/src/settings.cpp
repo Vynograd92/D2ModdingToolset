@@ -353,6 +353,11 @@ static void readSettings(const sol::table& table, Settings& settings)
     settings.dismissLeaderOutsideCity = readSetting(table, "dismissLeaderOutsideCity", defaultGameSettings().dismissLeaderOutsideCity);
     settings.cryogenCheatCode = readSetting(table, "cryogenCheatCode", defaultGameSettings().cryogenCheatCode);
     settings.showVariablesInNetworkGame = readSetting(table, "showVariablesInNetworkGame", defaultGameSettings().showVariablesInNetworkGame);
+    settings.misfitSingleUnit = readSetting(table, "misfitSingleUnit", defaultGameSettings().misfitSingleUnit);
+    settings.showSummonLifeTime = static_cast<Settings::StackInfo>(readSetting(table, "showSummonLifeTime", static_cast<int>(defaultGameSettings().showSummonLifeTime), 0, 2));
+    settings.showStackOrder = static_cast<Settings::StackInfo>(readSetting(table, "showStackOrder", static_cast<int>(defaultGameSettings().showStackOrder), 0, 2));
+    settings.showSpiedXpBar = readSetting(table, "showSpiedXpBar", defaultGameSettings().showSpiedXpBar);
+    settings.showNeutralXpBar = readSetting(table, "showNeutralXpBar", defaultGameSettings().showNeutralXpBar);
 
     auto chances = table.get<sol::optional<sol::table>>("longEffectRemoveChances");
     if (chances.has_value())
@@ -485,6 +490,11 @@ const Settings& baseGameSettings()
         settings.dismissLeaderOutsideCity = false;
         settings.cryogenCheatCode = false;
         settings.showVariablesInNetworkGame = false;
+        settings.misfitSingleUnit = false;
+        settings.showSummonLifeTime = Settings::StackInfo::None;
+        settings.showStackOrder = Settings::StackInfo::None;
+        settings.showSpiedXpBar = false;
+        settings.showNeutralXpBar = false;
 
         initialized = true;
     }

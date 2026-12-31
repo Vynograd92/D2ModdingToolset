@@ -30,6 +30,7 @@
 #include "encparambase.h"
 #include "encunitdescriptor.h"
 #include "gameimages.h"
+#include "gamereferencedata.h"
 #include "gameutils.h"
 #include "imageptrvector.h"
 #include "interfaceutils.h"
@@ -45,6 +46,7 @@
 #include "racetype.h"
 #include "restrictions.h"
 #include "settings.h"
+#include "stackinfo.h"
 #include "stringarray.h"
 #include "textboxinterf.h"
 #include "textids.h"
@@ -53,6 +55,7 @@
 #include "unitutils.h"
 #include "usunitimpl.h"
 #include "utils.h"
+#include <fmt/format.h>
 #include <usersettings.h>
 
 namespace hooks {
@@ -1005,6 +1008,13 @@ static void setTxtUnitInfo(game::CEncLayoutUnit* layout)
     // \fnormal;\hL;\vT;%DESC%
     auto text = getInterfaceText("X005TA0422");
     replace(text, "%DESC%", descriptor->vftable->getUnitDescription(descriptor));
+
+    const auto lifeTime = getLifeTimeText(data->objectMap, getUnit(descriptor),
+                                          getUnitImpl(descriptor));
+    if (!lifeTime.empty()) {
+        text += fmt::format("\\n\\fMedBold;{:s}: \\fNormal;{:s}",
+                            getReferenceText(ReferenceText::LifeTime), lifeTime);
+    }
 
     auto textBox = CDialogInterfApi::get().findTextBox(layout->dialog, "TXT_UNIT_INFO");
     CTextBoxInterfApi::get().setString(textBox, text.c_str());

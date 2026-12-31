@@ -177,6 +177,11 @@ static std::array<Functions, 4> functions = {{
         (CreateItemInterf)0x4d9fff,
         (GetItemIcon)0x5b6432,
         (StratInterfShowMainDialog)0x49015a,
+        (GetStackNobleActions)0x5d46a2,
+        (CastUnitImplToSummon)0x4322c7,
+        (CanUseWandsAndScrolls)0x48e35c,
+        (CreateUnitPortrait)0x57067b,
+        (CreateCommandMsgAnimation)0x4f369b,
     },
     // Russobit
     Functions{
@@ -330,6 +335,11 @@ static std::array<Functions, 4> functions = {{
         (CreateItemInterf)0x4d9fff,
         (GetItemIcon)0x5b6432,
         (StratInterfShowMainDialog)0x49015a,
+        (GetStackNobleActions)0x5d46a2,
+        (CastUnitImplToSummon)0x4322c7,
+        (CanUseWandsAndScrolls)0x48e35c,
+        (CreateUnitPortrait)0x57067b,
+        (CreateCommandMsgAnimation)0x4f369b,
     },
     // Gog
     Functions{
@@ -483,6 +493,11 @@ static std::array<Functions, 4> functions = {{
         (CreateItemInterf)0x4d964b,
         (GetItemIcon)0x5b5683,
         (StratInterfShowMainDialog)0x48fc5e,
+        (GetStackNobleActions)0x5d35cb,
+        (CastUnitImplToSummon)0x431d8c,
+        (CanUseWandsAndScrolls)0x48de96,
+        (CreateUnitPortrait)0x56fc17,
+        (CreateCommandMsgAnimation)0x4f2ad0,
     },
     // Scenario Editor
     Functions{
@@ -636,6 +651,11 @@ static std::array<Functions, 4> functions = {{
         (CreateItemInterf)nullptr,
         (GetItemIcon)nullptr,
         (StratInterfShowMainDialog)nullptr,
+        (GetStackNobleActions)nullptr,
+        (CastUnitImplToSummon)nullptr,
+        (CanUseWandsAndScrolls)nullptr,
+        (CreateUnitPortrait)nullptr,
+        (CreateCommandMsgAnimation)nullptr,
     },
 }};
 

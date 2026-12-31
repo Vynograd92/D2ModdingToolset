@@ -18,10 +18,13 @@
  */
 
 #include "hooks.h"
+#include "battleoptions.h"
 #include "itempopuphooks.h"
 #include "mapgraphics.h"
 #include "maplayers.h"
+#include "midanim2spell.h"
 #include "objectcoordinates.h"
+#include "spellnamehooks.h"
 #include "stealitemhooks.h"
 #include "stealmerchantiteminterf.h"
 #include "aibuildinghooks.h"
@@ -230,6 +233,8 @@
 #include "currency.h"
 #include "trainingcostapi.h"
 #include "trainingcosthooks.h"
+#include "turnreplay.h"
+#include "unitxpbar.h"
 #include "usersettings.h"
 #include "sitecategoryhooks.h"
 #include "sitemerchantinterf.h"
@@ -935,6 +940,54 @@ static Hooks getGameHooks()
                                     (void**)&orig.showResearchSpell});
         hooks.emplace_back(HookInfo{spellBook.showCastSpell, showCastSpellHooked,
                                     (void**)&orig.showCastSpell});
+    }
+
+    if (gameSettings().misfitSingleUnit) {
+        // Allow to forge orders of stacks with a single unit
+        hooks.emplace_back(HookInfo{fn.getStackNobleActions, getStackNobleActionsHooked,
+                                    (void**)&orig.getStackNobleActions});
+    }
+
+    if (userSettings().spellUses) {
+        // Show how many times spells were cast this turn
+        hooks.emplace_back(HookInfo{SpellBookInterfApi::get().drawListItem,
+                                    spellBookDrawListItemHooked,
+                                    (void**)&orig.spellBookDrawListItem});
+    }
+
+    if (userSettings().unitXpBar.show) {
+        // Show experience on portraits of units
+        hooks.emplace_back(HookInfo{fn.createUnitPortrait, createUnitPortraitHooked,
+                                    (void**)&orig.createUnitPortrait});
+    }
+
+    if (userSettings().turnReplay.enabled) {
+        // Remember actions on the strategic map to replay turns
+        hooks.emplace_back(HookInfo{fn.createCommandMsgAnimation, createCommandMsgAnimationHooked,
+                                    (void**)&orig.createCommandMsgAnimation});
+    }
+
+    if (map.spellNames) {
+        // Show names of spells near their animation
+        const auto& spellAnim = CMidAnim2SpellApi::get();
+        hooks.emplace_back(
+            HookInfo{spellAnim.create, createSpellAnimHooked, (void**)&orig.createSpellAnim});
+        hooks.emplace_back(
+            HookInfo{spellAnim.destructor, spellAnimDtorHooked, (void**)&orig.spellAnimDtor});
+    }
+
+    if (userSettings().battleOptions) {
+        // Allow to open options window in battle
+        hooks.emplace_back(HookInfo{BattleViewerInterfApi::get().constructor,
+                                    battleViewerInterfCtorHooked,
+                                    (void**)&orig.battleViewerInterfCtor});
+    }
+
+    if (userSettings().stackWindowLeaders || userSettings().stackWindowScrolls) {
+        // Support additional buttons in the stack window
+        hooks.emplace_back(HookInfo{CManageStkInterfApi::get().constructor,
+                                    manageStkInterfCtorHooked,
+                                    (void**)&orig.manageStkInterfCtor});
     }
 
     if (userSettings().showItemsTogether) {

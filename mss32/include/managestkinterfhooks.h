@@ -22,6 +22,9 @@
 
 namespace game {
 struct CManageStkInterf;
+struct CMidgardID;
+struct CPhaseGame;
+struct ITask;
 struct IMidScenarioObject;
 } // namespace game
 
@@ -30,6 +33,14 @@ namespace hooks {
 void __fastcall manageStkInterfOnObjectChangedHooked(game::CManageStkInterf* thisptr,
                                                      int /*%edx*/,
                                                      game::IMidScenarioObject* obj);
+
+/** Assigns optional buttons that switch leaders and open window with scrolls and wands. */
+game::CManageStkInterf* __fastcall manageStkInterfCtorHooked(game::CManageStkInterf* thisptr,
+                                                             int /*%edx*/,
+                                                             game::ITask* task,
+                                                             game::CPhaseGame* phaseGame,
+                                                             const game::CMidgardID* stackId,
+                                                             bool isImportLeader);
 
 } // namespace hooks
 

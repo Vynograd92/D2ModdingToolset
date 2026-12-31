@@ -51,6 +51,14 @@ bool __stdcall getPossibleNobleActionsHooked(const game::IMidgardObjectMap* obje
                                              const game::CMidgardID* objectId,
                                              game::Set<game::LNobleActionCat>* nobleActions);
 
+/** Allows to forge orders of stacks with a single unit. */
+bool __stdcall getStackNobleActionsHooked(const game::IMidgardObjectMap* objectMap,
+                                          bool diplomat,
+                                          bool spySent,
+                                          const game::CMidgardID* stackId,
+                                          bool checkSpy,
+                                          game::Set<game::LNobleActionCat>* nobleActions);
+
 game::String* __stdcall getNobleActionResultDescriptionHooked(
     game::String* description,
     const game::LNobleActionCat nobleActionCat,

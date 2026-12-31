@@ -17,12 +17,14 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "button.h"
 #include "cmdstackvisitmsg.h"
 #include "d2string.h"
 #include "dialoginterf.h"
 #include "dynamiccast.h"
 #include "gameimages.h"
 #include "gameutils.h"
+#include "interfaceutils.h"
 #include "isolayers.h"
 #include "mainview2.h"
 #include "mainview2hooks.h"
@@ -41,6 +43,8 @@
 #include "taskmanager.h"
 #include "textboxinterf.h"
 #include "togglebutton.h"
+#include "turnreplay.h"
+#include "usersettings.h"
 
 #include <spdlog/spdlog.h>
 #include <textids.h>
@@ -170,6 +174,36 @@ static void setupObjectsButton(game::CMainView2* mainView)
     updateObjectsButton(mainView);
 }
 
+static void __fastcall replayOwnTurnCallback(game::CMainView2*, int /*%edx*/)
+{
+    startTurnReplay(TurnReplay::Own);
+}
+
+static void __fastcall replayOtherTurnsCallback(game::CMainView2*, int /*%edx*/)
+{
+    startTurnReplay(TurnReplay::Others);
+}
+
+/** Buttons can be missing in Interf.dlg, there are hotkeys for them. */
+static void setupReplayButton(game::CMainView2* mainView, const char* name, void* callback)
+{
+    using namespace game;
+
+    const auto dialog{mainView->dialogInterf};
+    if (!CDialogInterfApi::get().findControl(dialog, name)) {
+        return;
+    }
+
+    const auto button{CDialogInterfApi::get().findButton(dialog, name)};
+    if (!button) {
+        spdlog::error("{:s} in {:s} must be a button", name, dialog->data->dialogName);
+        return;
+    }
+
+    setButtonCallback(dialog, name, callback, mainView);
+    button->vftable->setEnabled(button, userSettings().turnReplay.enabled);
+}
+
 void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%edx*/)
 {
     using namespace game;
@@ -179,6 +213,8 @@ void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%e
     mainViewApi.showDialog(thisptr, nullptr);
     setupObjectsButton(thisptr);
     updateMapObjects(thisptr->phaseGame);
+    setupReplayButton(thisptr, "BTN_REPLAY_OWN", (void*)replayOwnTurnCallback);
+    setupReplayButton(thisptr, "BTN_REPLAY_OTHERS", (void*)replayOtherTurnsCallback);
 
     static const char buttonName[]{"TOG_GRID"};
 

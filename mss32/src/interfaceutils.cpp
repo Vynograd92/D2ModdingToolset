@@ -496,16 +496,22 @@ void copyToClipboard(const std::string& text)
 
     if (OpenClipboard(nullptr)) {
         EmptyClipboard();
-        const auto size = (wide.size() + 1) * sizeof(wchar_t);
-        HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, size);
-        if (hMem) {
-            memcpy(GlobalLock(hMem), wide.c_str(), size);
-            GlobalUnlock(hMem);
-            // Clipboard owns the memory only if the call was successful
-            if (!SetClipboardData(CF_UNICODETEXT, hMem)) {
-                GlobalFree(hMem);
+        const auto setData = [](UINT format, const void* data, std::size_t size) {
+            HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, size);
+            if (hMem) {
+                memcpy(GlobalLock(hMem), data, size);
+                GlobalUnlock(hMem);
+                // Clipboard owns the memory only if the call was successful
+                if (!SetClipboardData(format, hMem)) {
+                    GlobalFree(hMem);
+                }
             }
-        }
+        };
+
+        setData(CF_UNICODETEXT, wide.c_str(), (wide.size() + 1) * sizeof(wchar_t));
+        // The game pastes CF_TEXT, Windows would create it with '?' instead of Cyrillic letters
+        // if keyboard layout is English
+        setData(CF_TEXT, text.c_str(), text.size() + 1);
         CloseClipboard();
     }
 }

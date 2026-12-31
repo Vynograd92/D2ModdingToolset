@@ -30,24 +30,28 @@ static std::array<Api, 4> functions = {{
         (Api::ShowResearchSpell)0x4a2c05,
         (Api::ShowCastSpell)0x49fc57,
         (Api::GetResearchCost)0x60552c,
+        (Api::DrawListItem)0x4a05ad,
     },
     // Russobit
     Api{
         (Api::ShowResearchSpell)0x4a2c05,
         (Api::ShowCastSpell)0x49fc57,
         (Api::GetResearchCost)0x60552c,
+        (Api::DrawListItem)0x4a05ad,
     },
     // Gog
     Api{
         (Api::ShowResearchSpell)0x4a2481,
         (Api::ShowCastSpell)0x49f4c6,
         (Api::GetResearchCost)0x604039,
+        (Api::DrawListItem)0x49fe1c,
     },
     // Scenario Editor
     Api{
         (Api::ShowResearchSpell)nullptr,
         (Api::ShowCastSpell)nullptr,
         (Api::GetResearchCost)nullptr,
+        (Api::DrawListItem)nullptr,
     },
 }};
 // clang-format on

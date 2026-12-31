@@ -64,9 +64,10 @@ thread_local StealSpellBuildContext g_stealSpellCtx;
 // lua
 //
 
-static std::optional<sol::environment> env;
+// Client and server threads have their own Lua states, objects of one must not be used by other
+static thread_local std::optional<sol::environment> env;
 
-static std::optional<sol::function> theftFilterMageTowerLua;
+static thread_local std::optional<sol::function> theftFilterMageTowerLua;
 
 //
 // scenario variable

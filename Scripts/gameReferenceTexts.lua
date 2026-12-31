@@ -11,7 +11,7 @@ Change only texts in quotes, names on the left side must stay the same.
 - Save the file in UTF-8 without BOM.
 - Text can be an id from TApp.dbf, for example "X005TA0200".
 - The window shows built-in English text if a line or the whole file is absent.
-- costResearchAndCast and foundItems are used in other windows of the game.
+- costResearchAndCast, foundItems, lifeTime, order*, tile* and replay* are used in other windows of the game.
   Title of the game is shown if foundItems is absent.
 - Restart the game to see the changes.
 
@@ -196,6 +196,44 @@ gameReferenceTexts = {
 		lordMage = "Король-чародей",
 		lordWarrior = "Полководец",
 		lordDiplomat = "Правитель",
+
+		-- Descriptions of stacks and summoned units
+		lifeTime = "Срок жизни",
+		order = "Приказ",
+		orderNormal = "Обычный",
+		orderStand = "Стоять",
+		orderGuard = "Охранять",
+		orderAttackStack = "Атаковать отряд",
+		orderDefendStack = "Защищать отряд",
+		orderSecureCity = "Захватить город",
+		orderRoam = "Бродить",
+		orderMoveToLocation = "Идти к месту",
+		orderDefendLocation = "Защищать место",
+		orderBezerk = "Берсерк",
+		orderAssist = "Помогать",
+		orderSteal = "Красть",
+		orderDefendCity = "Защищать город",
+
+		-- Tile under the cursor on the strategic map
+		tilePlain = "Равнина",
+		tileForest = "Лес",
+		tileWater = "Вода",
+		tileMountain = "Горы",
+		tileNeutral = "Нейтральная земля",
+
+		-- Replay of turns
+		replay = "Повтор хода",
+		replayEmpty = "Повторять нечего",
+		replayBattle = "Бой",
+		replayNewStack = "Новый отряд",
+		replayItems = "Подобраны предметы",
+		replayRuin = "Руины разграблены",
+		replayCapture = "Город захвачен",
+		replayMerchant = "Лавка",
+		replayMageTower = "Башня магии",
+		replayMercenaries = "Лагерь наёмников",
+		replayTrainer = "Тренер",
+		replayResourceMarket = "Рынок ресурсов",
 	},
 
 	en = {
@@ -375,5 +413,43 @@ gameReferenceTexts = {
 		lordMage = "Mage",
 		lordWarrior = "Warrior",
 		lordDiplomat = "Guildmaster",
+
+		-- Descriptions of stacks and summoned units
+		lifeTime = "Life time",
+		order = "Order",
+		orderNormal = "Normal",
+		orderStand = "Stand",
+		orderGuard = "Guard",
+		orderAttackStack = "Attack stack",
+		orderDefendStack = "Defend stack",
+		orderSecureCity = "Secure city",
+		orderRoam = "Roam",
+		orderMoveToLocation = "Move to location",
+		orderDefendLocation = "Defend location",
+		orderBezerk = "Berserk",
+		orderAssist = "Assist",
+		orderSteal = "Steal",
+		orderDefendCity = "Defend city",
+
+		-- Tile under the cursor on the strategic map
+		tilePlain = "Plain",
+		tileForest = "Forest",
+		tileWater = "Water",
+		tileMountain = "Mountains",
+		tileNeutral = "Neutral land",
+
+		-- Replay of turns
+		replay = "Turn replay",
+		replayEmpty = "There is nothing to replay",
+		replayBattle = "Battle",
+		replayNewStack = "New stack",
+		replayItems = "Items are picked up",
+		replayRuin = "Ruin is looted",
+		replayCapture = "City is captured",
+		replayMerchant = "Merchant",
+		replayMageTower = "Mage tower",
+		replayMercenaries = "Mercenary camp",
+		replayTrainer = "Trainer",
+		replayResourceMarket = "Resource market",
 	},
 }

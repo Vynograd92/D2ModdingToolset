@@ -128,6 +128,13 @@ struct Api
                                            int a5,
                                            int a6);
     ShowMapImage showMapImage;
+
+    /** Shows tile in the center of the screen, camera is additionally moved by the pixel offset. */
+    using CenterCamera = void(__thiscall*)(MapGraphics** thisptr,
+                                           const CMqPoint* mapPosition,
+                                           int offsetX,
+                                           int offsetY);
+    CenterCamera centerCamera;
 };
 
 Api& get();

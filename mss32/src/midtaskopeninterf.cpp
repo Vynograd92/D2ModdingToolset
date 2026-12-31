@@ -29,19 +29,23 @@ static std::array<Api, 4> functions = {{
     Api{
         (Api::Constructor)0x492b19,
         (Api::Constructor)0x4870b5,
+        (Api::Constructor)0x492c3b,
     },
     // Russobit
     Api{
         (Api::Constructor)0x492b19,
         (Api::Constructor)0x4870b5,
+        (Api::Constructor)0x492c3b,
     },
     // Gog
     Api{
         (Api::Constructor)0x4925cf,
         (Api::Constructor)0x486c8e,
+        (Api::Constructor)0x4926f1,
     },
     // Scenario Editor
     Api{
+        (Api::Constructor)nullptr,
         (Api::Constructor)nullptr,
         (Api::Constructor)nullptr,
     },

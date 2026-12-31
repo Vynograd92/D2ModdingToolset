@@ -36,6 +36,7 @@
 #include "game.h"
 #include "gameimagedata.h"
 #include "gameimages.h"
+#include "gameutils.h"
 #include "globaldata.h"
 #include "idlist.h"
 #include "immunecat.h"
@@ -53,6 +54,7 @@
 #include "scripts.h"
 #include "settings.h"
 #include "strategicspell.h"
+#include "terraincat.h"
 #include "unitcat.h"
 #include "unitmodifier.h"
 #include "unitutils.h"
@@ -184,6 +186,38 @@ static const std::array<TextPair, static_cast<std::size_t>(Text::Count)> referen
     TextPair{"summons", "Summons"}, // Summons
     TextPair{"transformsInto", "Transforms into"}, // TransformsInto
     TextPair{"noProtection", "none"}, // NoProtection
+    TextPair{"lifeTime", "Life time"}, // LifeTime
+    TextPair{"order", "Order"}, // Order
+    TextPair{"orderNormal", "Normal"}, // OrderNormal
+    TextPair{"orderStand", "Stand"}, // OrderStand
+    TextPair{"orderGuard", "Guard"}, // OrderGuard
+    TextPair{"orderAttackStack", "Attack stack"}, // OrderAttackStack
+    TextPair{"orderDefendStack", "Defend stack"}, // OrderDefendStack
+    TextPair{"orderSecureCity", "Secure city"}, // OrderSecureCity
+    TextPair{"orderRoam", "Roam"}, // OrderRoam
+    TextPair{"orderMoveToLocation", "Move to location"}, // OrderMoveToLocation
+    TextPair{"orderDefendLocation", "Defend location"}, // OrderDefendLocation
+    TextPair{"orderBezerk", "Berserk"}, // OrderBezerk
+    TextPair{"orderAssist", "Assist"}, // OrderAssist
+    TextPair{"orderSteal", "Steal"}, // OrderSteal
+    TextPair{"orderDefendCity", "Defend city"}, // OrderDefendCity
+    TextPair{"tilePlain", "Plain"}, // TilePlain
+    TextPair{"tileForest", "Forest"}, // TileForest
+    TextPair{"tileWater", "Water"}, // TileWater
+    TextPair{"tileMountain", "Mountains"}, // TileMountain
+    TextPair{"tileNeutral", "Neutral land"}, // TileNeutral
+    TextPair{"replay", "Turn replay"}, // Replay
+    TextPair{"replayEmpty", "There is nothing to replay"}, // ReplayEmpty
+    TextPair{"replayBattle", "Battle"}, // ReplayBattle
+    TextPair{"replayNewStack", "New stack"}, // ReplayNewStack
+    TextPair{"replayItems", "Items are picked up"}, // ReplayItems
+    TextPair{"replayRuin", "Ruin is looted"}, // ReplayRuin
+    TextPair{"replayCapture", "City is captured"}, // ReplayCapture
+    TextPair{"replayMerchant", "Merchant"}, // ReplayMerchant
+    TextPair{"replayMageTower", "Mage tower"}, // ReplayMageTower
+    TextPair{"replayMercenaries", "Mercenary camp"}, // ReplayMercenaries
+    TextPair{"replayTrainer", "Trainer"}, // ReplayTrainer
+    TextPair{"replayResourceMarket", "Resource market"}, // ReplayResourceMarket
 }};
 // clang-format on
 
@@ -860,6 +894,26 @@ static std::string getRaceName(int raceId)
     id.value = raceId;
     const auto race = findRace(id);
     return race ? stripSpecifiers(getGlobalText(race->data->name)) : idToText(id);
+}
+
+std::string getTerrainOwnerName(game::TerrainId terrainId)
+{
+    using namespace game;
+
+    if (terrainId != TerrainCategories::get().neutral->id) {
+        const auto races = getGlobal()->races;
+        if (races && *races) {
+            const auto& entries = (*races)->data;
+            for (auto it = entries.bgn; it != entries.end; ++it) {
+                const auto data = it->second->data;
+                if (data->playable && getTerrainCategory(&data->raceType)->id == terrainId) {
+                    return stripSpecifiers(getGlobalText(data->name));
+                }
+            }
+        }
+    }
+
+    return getReferenceText(Text::TileNeutral);
 }
 
 struct GroupName

@@ -50,6 +50,9 @@ struct Hotkeys
     Hotkey customPathLayer;
     Hotkey gameReference;
     Hotkey toggleMapObjects;
+    Hotkey battleOptions;
+    Hotkey replayOwnTurn;
+    Hotkey replayOtherTurns;
 };
 
 struct UnitEncyclopedia
@@ -108,6 +111,31 @@ struct StrategicMap
     Color blockedTerrainColor;
     Color blockedCityColor;
     Color blockedObjectColor;
+
+    /** Show ground and owner of the tile under the cursor. */
+    bool tileInfo;
+    /** Show names of spells near their animation. */
+    bool spellNames;
+};
+
+/** Replays of turns on the strategic map. */
+struct TurnReplaySettings
+{
+    bool enabled;
+    /** Time in milliseconds to move a stack to the next tile. */
+    int tileTime;
+    /** Time in milliseconds to show everything except movement. */
+    int eventTime;
+};
+
+/** Controls experience bar on portraits of units in stack and city windows. */
+struct UnitXpBar
+{
+    bool show;
+    bool showInDescriptions; /**< Own stacks and cities, right click on the map. */
+    Color borderColor;
+    Color fillColor;
+    Color emptyColor;
 };
 
 /** Controls rotating autosaves created by the game host. */
@@ -159,6 +187,14 @@ struct UserSettings
     bool showItemsTogether;
     /** Show costs with icons of mana and their total in spell books. */
     bool spellCostIcons;
+    /** Show how many times a spell was cast this turn in the spell book. */
+    bool spellUses;
+    /** Allow to open options window in battle. */
+    bool battleOptions;
+    /** Enable buttons that switch leaders in the stack window. */
+    bool stackWindowLeaders;
+    /** Enable button that opens window with scrolls and wands from the stack window. */
+    bool stackWindowScrolls;
 
     int carryOverItemsMax;
 
@@ -178,6 +214,9 @@ struct UserSettings
     MovementDisplay movementDisplay;
 
     StrategicMap map;
+
+    UnitXpBar unitXpBar;
+    TurnReplaySettings turnReplay;
 
     Lobby lobby;
 };

@@ -79,6 +79,18 @@ assert_size(CManageStkInterf, 40);
 
 namespace CManageStkInterfApi {
 
+struct Api
+{
+    using Constructor = CManageStkInterf*(__thiscall*)(CManageStkInterf* thisptr,
+                                                       ITask* task,
+                                                       CPhaseGame* phaseGame,
+                                                       const CMidgardID* stackId,
+                                                       bool isImportLeader);
+    Constructor constructor;
+};
+
+Api& get();
+
 struct Vftable
 {
     const CMidDataCache2::INotifyVftable* notify;

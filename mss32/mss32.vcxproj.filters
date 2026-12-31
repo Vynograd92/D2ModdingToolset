@@ -1678,6 +1678,33 @@
     <ClCompile Include="src\capitalinterf.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\midspellcast.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\optioninterf.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\midanim2spell.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stackinfo.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\unitxpbar.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\spellnamehooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\turnreplay.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\battleoptions.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\tileinfo.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\inventoryview.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4215,6 +4242,36 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\capitalinterf.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\midspellcast.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\optioninterf.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\midanim2spell.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ussummon.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\stackinfo.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\unitxpbar.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\spellnamehooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\turnreplay.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\battleoptions.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\tileinfo.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\inventoryview.h">

@@ -581,8 +581,9 @@ game::Bank* __stdcall computePlayerDailyIncomeHooked(game::Bank* income,
     // A protected_function, not sol::function: under NDEBUG the latter is
     // sol::unsafe_function, and an error inside it leaves the Lua stack
     // unwound past the try/catch -- the Release-only crash T-32 traced.
-    static std::optional<sol::environment> env;
-    static std::optional<sol::protected_function> getIncome;
+    // Income is computed by both client and server threads and each of them has its own Lua state
+    static thread_local std::optional<sol::environment> env;
+    static thread_local std::optional<sol::protected_function> getIncome;
     const auto path{scriptsFolder() / "income.lua"};
     if (!env && !getIncome) {
         env = executeScriptFile(path, false, true);

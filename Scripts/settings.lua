@@ -238,4 +238,27 @@ settings = {
 	-- Allow 'showvariables' typed in the chat of a network or hotseat game to show scenario variables.
 	-- Only the player who typed it sees them, other players are not notified
 	showVariablesInNetworkGame = false,
+
+	-- Allow a thief to forge orders (shuffle units) of a stack with a single unit,
+	-- the unit is moved to a random place. AI players do not use this
+	misfitSingleUnit = false,
+
+	-- Show how many turns are left and life time of units summoned by spells in descriptions
+	-- of the unit and its stack, for example 8/13 (LIFE_TIME in GUnits.dbf) [0 : 2]
+	-- 0: do not show
+	-- 1: show for own stacks
+	-- 2: show for all stacks
+	showSummonLifeTime = 0,
+
+	-- Show order of a stack in its description: stand, guard, roam, etc. [0 : 2]
+	-- Values are the same as above. Stacks of human players do not have special orders
+	showStackOrder = 0,
+
+	-- Show experience bar of units in descriptions of stacks and cities of other players
+	-- if the player has a spy in their lands.
+	-- Colors and the same setting for own stacks are in unitXpBar in userSettings.lua
+	showSpiedXpBar = false,
+
+	-- The same for neutral stacks and cities, spies are not needed
+	showNeutralXpBar = false,
 }

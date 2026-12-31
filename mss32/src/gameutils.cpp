@@ -49,6 +49,7 @@
 #include "midstack.h"
 #include "midstackdestroyed.h"
 #include "midunit.h"
+#include "phase.h"
 #include "playerbuildings.h"
 #include "racetype.h"
 #include "ruinmovement.h"
@@ -1140,6 +1141,31 @@ const game::CMidPlayer* getCurrentPlayer(const game::IMidgardObjectMap* objectMa
     }
 
     return getPlayer(objectMap, playerId);
+}
+
+game::CPhase* getClientPhase()
+{
+    using namespace game;
+
+    // Scenario editor does not have CMidgard
+    if (!executableIsGame()) {
+        return nullptr;
+    }
+
+    const auto midgard{CMidgardApi::get().instance()};
+    if (!midgard || !midgard->data || !midgard->data->client || !midgard->data->client->data
+        || !midgard->data->client->data->scenarioStarted) {
+        return nullptr;
+    }
+
+    return midgard->data->client->data->phase;
+}
+
+bool isClientPlayer(const game::CMidgardID& playerId)
+{
+    const auto phase{getClientPhase()};
+    const auto currentId{phase ? game::CPhaseApi::get().getCurrentPlayerId(phase) : nullptr};
+    return currentId && *currentId == playerId;
 }
 
 } // namespace hooks

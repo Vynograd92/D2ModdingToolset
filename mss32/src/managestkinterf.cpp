@@ -24,6 +24,25 @@
 namespace game::CManageStkInterfApi {
 
 // clang-format off
+static std::array<Api, 4> functions = {{
+    // Akella
+    Api{
+        (Api::Constructor)0x496bae,
+    },
+    // Russobit
+    Api{
+        (Api::Constructor)0x496bae,
+    },
+    // Gog
+    Api{
+        (Api::Constructor)0x4965a7,
+    },
+    // Scenario Editor
+    Api{
+        (Api::Constructor)nullptr,
+    },
+}};
+
 static std::array<Vftable, 4> vftables = {{
     // Akella
     Vftable{
@@ -53,6 +72,11 @@ static std::array<Vftable, 4> vftables = {{
     Vftable{},
 }};
 // clang-format on
+
+Api& get()
+{
+    return functions[static_cast<int>(hooks::gameVersion())];
+}
 
 Vftable& vftable()
 {

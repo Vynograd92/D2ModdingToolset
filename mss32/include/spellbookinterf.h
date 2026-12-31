@@ -20,6 +20,8 @@
 #ifndef SPELLBOOKINTERF_H
 #define SPELLBOOKINTERF_H
 
+#include "imagepointlist.h"
+
 namespace game {
 
 struct Bank;
@@ -30,6 +32,34 @@ struct IMidgardObjectMap;
 
 /** Functions of DLG_RESEARCH_SPELL and DLG_CAST_SPELL. */
 namespace SpellBookInterfApi {
+
+struct CSpellBookVftable;
+
+/** Base class of windows with lists of spells: CSpellKnownInterf, CSpellCastInterf, etc. */
+struct CSpellBook
+{
+    CSpellBookVftable* vftable;
+};
+
+struct CSpellBookVftable
+{
+    void* interfaceMethods[34];
+    void* unknown[2];
+
+    using GetSpellLevel = int(__thiscall*)(const CSpellBook* thisptr);
+    GetSpellLevel getSpellLevel;
+
+    void* unknown2[2];
+
+    /** Returns id of the spell by its level and position in the list. */
+    using GetSpellId = const CMidgardID*(__thiscall*)(const CSpellBook* thisptr,
+                                                      int level,
+                                                      int index);
+    GetSpellId getSpellId;
+};
+
+assert_offset(CSpellBookVftable, getSpellLevel, 0x90);
+assert_offset(CSpellBookVftable, getSpellId, 0x9c);
 
 struct Api
 {
@@ -55,6 +85,14 @@ struct Api
                                              const CMidgardID* playerId,
                                              const CMidgardID* spellId);
     GetResearchCost getResearchCost;
+
+    /** Draws icon, name and casting cost of the spell. CSpellBook vftable index is 45. */
+    using DrawListItem = void(__thiscall*)(CSpellBook* thisptr,
+                                           ImagePointList* contents,
+                                           const CMqRect* lineArea,
+                                           int index,
+                                           bool selected);
+    DrawListItem drawListItem;
 };
 
 Api& get();

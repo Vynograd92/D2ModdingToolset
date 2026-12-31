@@ -21,12 +21,18 @@
 #include "autodialog.h"
 #include "currency.h"
 #include "dialoginterf.h"
+#include "dynamiccast.h"
 #include "formattedtext.h"
 #include "gamereferencedata.h"
+#include "gameutils.h"
 #include "globaldata.h"
 #include "image2decorator.h"
 #include "image2scaled.h"
+#include "lordcat.h"
+#include "lordtype.h"
 #include "middatacache.h"
+#include "midplayer.h"
+#include "midspellcast.h"
 #include "originalfunctions.h"
 #include "phasegame.h"
 #include "spellbookinterf.h"
@@ -36,6 +42,7 @@
 #include "widgetinterf.h"
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <fmt/format.h>
 #include <string>
 #include <vector>
@@ -279,6 +286,57 @@ void __stdcall showCastSpellHooked(void* spellInterf,
     getOriginalFunctions().showCastSpell(spellInterf, spellId, phaseGame, dialog);
 
     showSpellCosts(spellId, phaseGame, dialog, false);
+}
+
+static bool isTradeWindow(const game::SpellBookInterfApi::CSpellBook* window)
+{
+    const auto& rttiApi{game::RttiApi::get()};
+    const auto type{(*rttiApi.typeIdOperator)(window)};
+    return !std::strcmp((*rttiApi.typeInfoRawName)(type), ".?AVCTradeSpellInterf@@");
+}
+
+void __fastcall spellBookDrawListItemHooked(game::SpellBookInterfApi::CSpellBook* thisptr,
+                                            int /*%edx*/,
+                                            game::ImagePointList* contents,
+                                            const game::CMqRect* lineArea,
+                                            int index,
+                                            bool selected)
+{
+    using namespace game;
+
+    getOriginalFunctions().spellBookDrawListItem(thisptr, contents, lineArea, index, selected);
+
+    const auto phase{getClientPhase()};
+    if (index < 0 || !phase || isTradeWindow(thisptr)) {
+        return;
+    }
+
+    const auto objectMap{CPhaseApi::get().getDataCache(phase)};
+    const auto playerId{CPhaseApi::get().getCurrentPlayerId(phase)};
+    const auto player{objectMap && playerId ? getPlayer(objectMap, playerId) : nullptr};
+    const auto spellId{
+        thisptr->vftable->getSpellId(thisptr, thisptr->vftable->getSpellLevel(thisptr), index)};
+    const auto& spellCastApi{CMidSpellCastApi::get()};
+    const auto spellCast{player && spellId ? spellCastApi.get(objectMap) : nullptr};
+    if (!spellCast) {
+        return;
+    }
+
+    const int casts{spellCastApi.getCastsCount(spellCast, playerId, spellId)};
+    if (casts <= 0) {
+        return;
+    }
+
+    const auto& globalApi{GlobalDataApi::get()};
+    const auto lord{static_cast<const TLordType*>(
+        globalApi.findById((*globalApi.getGlobalData())->lords, &player->lordId))};
+    const bool mage{lord && lord->data->lordCategory.id == LordCategories::get().mage->id};
+
+    // Limits are hardcoded in the game
+    const auto text{fmt::format("\\hR;\\vB;\\fMedBold;\\c000;000;000;{:d}/{:d}", casts, mage ? 2 : 1)};
+    const CMqRect textArea{0, 0, lineArea->right - lineArea->left - 10,
+                           lineArea->bottom - lineArea->top - 6};
+    ImagePointListApi::get().addText(contents, lineArea, text.c_str(), &textArea, false, 0);
 }
 
 } // namespace hooks

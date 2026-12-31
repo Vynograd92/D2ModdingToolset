@@ -1,7 +1,7 @@
 # Game reference
 
 A window with all units, items, spells, lords, buildings and modifiers of the current game or mod.
-It is opened with **F1** and is modelled on the d2info program. Everything is read from the loaded game database, so it always matches the installed mod.
+It is opened with a hotkey, **F1** for example, and is modelled on the d2info program. Everything is read from the loaded game database, so it always matches the installed mod.
 
 - Works in the main menu, on the strategic map, in cities, in battle and during turns of other players, including network games.
 - Only reads data: it does not change the game, saves or network traffic.
@@ -10,12 +10,12 @@ It is opened with **F1** and is modelled on the d2info program. Everything is re
 ### Installation
 1. Install the toolset as described in [README](README.md#installation).
 2. Copy [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua) to the `Scripts` folder of the game. It contains Russian and English texts and can be used as is. The same file is included in [Scripts](Scripts), so it is already there if the whole folder was copied.
-3. Start the game and press F1.
+3. Set `hotkeys.gameReference` as below, start the game and press the key.
 
 The window also works without this file, all its labels are in English in this case.
 
 ### Hotkey
-Set `hotkeys.gameReference` in [userSettings.lua](Scripts/userSettings.lua). F1 is used if the setting is absent.
+Set `hotkeys.gameReference` in [userSettings.lua](Scripts/userSettings.lua). The window is disabled if the setting is absent or the key is empty.
 ```lua
 settings = {
 	hotkeys = {

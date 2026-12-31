@@ -26,7 +26,9 @@ struct CDialogInterf;
 struct CFortification;
 struct CEncLayoutCity;
 struct IMidObject;
+struct CMidUnit;
 struct CMidUnitGroup;
+struct IMqImage2;
 } // namespace game
 
 namespace hooks {
@@ -47,6 +49,9 @@ void __stdcall encLayoutCityUpdateGroupUiHooked(const game::IMidgardObjectMap* o
                                                 const char* txtStackNameFormat,
                                                 const char* imgStackNameFormat,
                                                 bool isStackGroup);
+
+/** Creates portrait of the unit that shows its hit points. */
+game::IMqImage2* createUnitFaceImage(const game::CMidUnit* unit, bool isStackGroup);
 
 } // namespace hooks
 

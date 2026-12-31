@@ -121,8 +121,9 @@ bool __stdcall getLeadersHireListHooked(const game::IMidgardObjectMap* objectMap
     listApi.pushBack(hireList, &nobleId);
 
 
-    static std::optional<sol::environment> env;
-    static std::optional<sol::function> processFunction;
+    // Client and server threads have their own Lua states, objects of one must not be used by other
+    static thread_local std::optional<sol::environment> env;
+    static thread_local std::optional<sol::function> processFunction;
     const std::filesystem::path path = scriptsFolder() / "hire.lua";
 
     if (!env && !processFunction) {

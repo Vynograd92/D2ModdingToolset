@@ -65,8 +65,9 @@
 
 namespace hooks {
 
-static std::optional<sol::environment> env;
-static std::optional<sol::function> movementActionPenaltyLua;
+// Client and server threads have their own Lua states, objects of one must not be used by other
+static thread_local std::optional<sol::environment> env;
+static thread_local std::optional<sol::function> movementActionPenaltyLua;
 static bool movementActionPenaltyLuaErrorShown = false;
 
 static bool isIdsEqualOrBothNull(const game::CMidgardID* id1, const game::CMidgardID* id2)

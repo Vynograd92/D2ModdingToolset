@@ -44,6 +44,8 @@ static std::array<Api, 4> functions = {{
         (Api::GetSpellAreaFogImage)0x5b3dbe,
         (Api::GetStackCreationImage)0x5b7f6c,
         (Api::GetBuildingIcon)0x5b7847,
+        (Api::GetStackImageNames)0x5c5242,
+        (Api::GetStackImageNames)0x5c5048,
     },
     // Russobit
     Api{
@@ -64,6 +66,8 @@ static std::array<Api, 4> functions = {{
         (Api::GetSpellAreaFogImage)0x5b3dbe,
         (Api::GetStackCreationImage)0x5b7f6c,
         (Api::GetBuildingIcon)0x5b7847,
+        (Api::GetStackImageNames)0x5c5242,
+        (Api::GetStackImageNames)0x5c5048,
     },
     // Gog
     Api{
@@ -84,6 +88,8 @@ static std::array<Api, 4> functions = {{
         (Api::GetSpellAreaFogImage)0x5b3084,
         (Api::GetStackCreationImage)0x5b7125,
         (Api::GetBuildingIcon)0x5b6a4d,
+        (Api::GetStackImageNames)0x5c422b,
+        (Api::GetStackImageNames)0x5c4031,
     },
     // Scenario Editor
     Api{
@@ -104,6 +110,8 @@ static std::array<Api, 4> functions = {{
         (Api::GetSpellAreaFogImage)nullptr,
         (Api::GetStackCreationImage)nullptr,
         (Api::GetBuildingIcon)nullptr,
+        (Api::GetStackImageNames)nullptr,
+        (Api::GetStackImageNames)nullptr,
     },
 }};
 // clang-format on

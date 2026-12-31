@@ -269,6 +269,19 @@ namespace BattleViewerInterfApi {
 
 struct Api
 {
+    using Constructor = CBattleViewerInterf*(__thiscall*)(CBattleViewerInterf* thisptr,
+                                                          ITask* task,
+                                                          const BattleMsgData* battleMsgData,
+                                                          const IMidgardObjectMap* objectMap,
+                                                          int backgroundIndex,
+                                                          bool playerIsAttacker,
+                                                          int battleSpeed,
+                                                          bool battleAnimations,
+                                                          IBatNotify* battleNotify,
+                                                          bool stickyEncyclopedia,
+                                                          bool flippedBattle);
+    Constructor constructor;
+
     using MarkAttackTargets = bool(__thiscall*)(CBattleViewerInterf* thisptr,
                                                 const CMqPoint* mousePosition,
                                                 bool setBigFace);

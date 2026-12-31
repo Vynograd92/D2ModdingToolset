@@ -35,6 +35,7 @@ static std::array<Api, 4> functions = {{
         (Api::ShowImageOnMap)0x5adf66,
         (Api::HideLayerImages)0x5ae08a,
         (Api::ShowMapImage)0x541020,
+        (Api::CenterCamera)0x541588,
     },
     // Russobit
     Api{
@@ -46,6 +47,7 @@ static std::array<Api, 4> functions = {{
         (Api::ShowImageOnMap)0x5adf66,
         (Api::HideLayerImages)0x5ae08a,
         (Api::ShowMapImage)0x541020,
+        (Api::CenterCamera)0x541588,
     },
     // Gog
     Api{
@@ -57,6 +59,7 @@ static std::array<Api, 4> functions = {{
         (Api::ShowImageOnMap)0x5ad1ee,
         (Api::HideLayerImages)0x5ad312,
         (Api::ShowMapImage)0x5406d6,
+        (Api::CenterCamera)0x540c38,
     },
     // Scenario Editor
     Api{
@@ -68,6 +71,7 @@ static std::array<Api, 4> functions = {{
         (Api::ShowImageOnMap)0x554042,
         (Api::HideLayerImages)0x55411d,
         (Api::ShowMapImage)nullptr,
+        (Api::CenterCamera)nullptr,
     },
 }};
 // clang-format on

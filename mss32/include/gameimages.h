@@ -28,6 +28,7 @@
 namespace game {
 
 struct CLogFile;
+struct CMqPoint;
 struct IMqImage2;
 struct LRaceCategory;
 struct CMidgardID;
@@ -168,6 +169,21 @@ struct Api
      */
     using GetBuildingIcon = IMqImage2*(__stdcall*)(const CMidgardID* buildingId);
     GetBuildingIcon getBuildingIcon;
+
+    /**
+     * Returns IsoUnit.ff image names of the moving stack.
+     * Position is used to choose between images of the leader and the boat.
+     */
+    using GetStackImageNames = void(__stdcall*)(List<String>* imageNames,
+                                                const void* isoUnit,
+                                                const IMidgardObjectMap* objectMap,
+                                                const CMidgardID* stackId,
+                                                int facing,
+                                                const CMqPoint* mapPosition,
+                                                int unused);
+    GetStackImageNames getStackImageNames;
+    /** The same for the shadow of the stack. */
+    GetStackImageNames getStackShadowNames;
 };
 
 Api& get();

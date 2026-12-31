@@ -20,10 +20,16 @@
 #ifndef SPELLBOOKHOOKS_H
 #define SPELLBOOKHOOKS_H
 
+#include "imagepointlist.h"
+
 namespace game {
 struct CDialogInterf;
 struct CMidgardID;
 struct CPhaseGame;
+
+namespace SpellBookInterfApi {
+struct CSpellBook;
+}
 } // namespace game
 
 namespace hooks {
@@ -38,6 +44,14 @@ void __stdcall showCastSpellHooked(void* spellInterf,
                                    const game::CMidgardID* spellId,
                                    game::CPhaseGame* phaseGame,
                                    game::CDialogInterf* dialog);
+
+/** Shows how many times the spell was cast this turn. */
+void __fastcall spellBookDrawListItemHooked(game::SpellBookInterfApi::CSpellBook* thisptr,
+                                            int /*%edx*/,
+                                            game::ImagePointList* contents,
+                                            const game::CMqRect* lineArea,
+                                            int index,
+                                            bool selected);
 
 } // namespace hooks
 

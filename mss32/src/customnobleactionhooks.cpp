@@ -19,8 +19,11 @@
 
 #include "customnobleactionhooks.h"
 #include "customnobleactioncategories.h"
+#include "gameutils.h"
 #include "midsite.h"
 #include "midsiteresourcemarket.h"
+#include "midstack.h"
+#include "midunit.h"
 #include "nobleactioncategoryset.h"
 #include "nobleactionresultstealmarket.h"
 #include "originalfunctions.h"
@@ -114,6 +117,42 @@ bool __stdcall getPossibleNobleActionsHooked(const game::IMidgardObjectMap* obje
 
     return getOriginalFunctions().getPossibleNobleActions(objectMap, playerId, objectId,
                                                           nobleActions);
+}
+
+bool __stdcall getStackNobleActionsHooked(const game::IMidgardObjectMap* objectMap,
+                                          bool diplomat,
+                                          bool spySent,
+                                          const game::CMidgardID* stackId,
+                                          bool checkSpy,
+                                          game::Set<game::LNobleActionCat>* nobleActions)
+{
+    using namespace game;
+
+    const bool result{getOriginalFunctions().getStackNobleActions(objectMap, diplomat, spySent,
+                                                                  stackId, checkSpy, nobleActions)};
+    if (!diplomat) {
+        return result;
+    }
+
+    // The game adds the action when there are at least two alive units
+    int aliveUnits{0};
+    const auto stack{getStack(objectMap, stackId)};
+    if (stack) {
+        for (auto id = stack->group.units.bgn; id != stack->group.units.end; ++id) {
+            const auto unit{static_cast<const CMidUnit*>(
+                objectMap->vftable->findScenarioObjectById(objectMap, id))};
+            if (unit && unit->currentHp > 0) {
+                ++aliveUnits;
+            }
+        }
+    }
+
+    if (aliveUnits == 1) {
+        NobleActionCatSetInsertIterator it{};
+        NobleActionCatSetApi::get().insert(nobleActions, &it, NobleActionCategories::get().misfit);
+    }
+
+    return result;
 }
 
 game::String* __stdcall getNobleActionResultDescriptionHooked(

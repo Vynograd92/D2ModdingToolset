@@ -28,19 +28,19 @@ static std::array<Api, 4> functions = {{
     // Akella
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
+        (Api::GetTerrain)0x5e6ead,
         (Api::GetGround)0x5e6f63,
     },
     // Russobit
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
+        (Api::GetTerrain)0x5e6ead,
         (Api::GetGround)0x5e6f63,
     },
     // Gog
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
+        (Api::GetTerrain)0x5e5bc2,
         (Api::GetGround)0x5e5c78,
     },
     // Scenario Editor

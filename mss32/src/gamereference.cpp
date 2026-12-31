@@ -18,6 +18,7 @@
  */
 
 #include "gamereference.h"
+#include "battleoptions.h"
 #include "autodialog.h"
 #include "cursorimpl.h"
 #include "formattedtext.h"
@@ -33,6 +34,8 @@
 #include "mqimage2.h"
 #include "originalfunctions.h"
 #include "quicksavehook.h"
+#include "tileinfo.h"
+#include "turnreplay.h"
 #include "usersettings.h"
 #include <algorithm>
 #include <array>
@@ -3004,6 +3007,16 @@ void __fastcall interfManagerOnKeyPressHooked(game::CInterfManagerImpl* thisptr,
     updateReferenceWindow(thisptr);
 
     const auto messageId = message & 0xffff;
+    if (isTurnReplayActive()) {
+        // Characters and repeated messages can belong to the hotkey that started the replay
+        const bool pressed = messageId == WM_KEYDOWN || messageId == WM_SYSKEYDOWN;
+        if ((pressed && !(lParam & 0x40000000)) || messageId == WM_MOUSEWHEEL) {
+            stopTurnReplay();
+        }
+
+        return;
+    }
+
     const int keyCode = static_cast<int>(key & 0xffff);
     const auto& hotkey = userSettings().hotkeys.gameReference;
     const bool hotkeyPressed = hotkey.key && messageId != WM_MOUSEWHEEL
@@ -3022,6 +3035,12 @@ void __fastcall interfManagerOnKeyPressHooked(game::CInterfManagerImpl* thisptr,
         }
 
         if (scrollItemsWindow(keyCode)) {
+            return;
+        }
+
+        const auto& optionsHotkey = userSettings().hotkeys.battleOptions;
+        if (optionsHotkey.key && messageId != WM_MOUSEWHEEL && !repeated
+            && isHotkeyPressed(optionsHotkey, keyCode) && openBattleOptions(thisptr)) {
             return;
         }
 
@@ -3064,6 +3083,12 @@ void __fastcall interfManagerOnMousePressHooked(game::CInterfManagerImpl* thispt
                          || button == WM_MBUTTONDOWN;
     // Button up message is always the next one after button down
     const auto pressedButton = pressed ? button : button - 1;
+
+    if (pressed && isTurnReplayActive()) {
+        stopTurnReplay();
+        windowButtons.insert(pressedButton);
+        return;
+    }
 
     if (referenceWindow) {
         if (!referenceWindow->handleMouse(button, *point)) {
@@ -3114,6 +3139,7 @@ void __fastcall interfManagerOnMouseMoveHooked(game::CInterfManagerImpl* thisptr
     }
 
     preloadReferenceImages(thisptr);
+    prepareTileInfo(thisptr);
     getOriginalFunctions().interfManagerOnMouseMove(thisptr, a2, point);
     updateInventoryView(thisptr);
 }
@@ -3127,6 +3153,8 @@ void __fastcall interfManagerDrawHooked(game::CMqPresentationManager::IPresentat
     getOriginalFunctions().interfManagerDraw(thisptr, renderer);
     const auto manager = static_cast<CInterfManagerImpl*>(thisptr);
     if (!referenceWindow || isWindowCovered(manager)) {
+        drawTurnReplay(manager, renderer);
+        drawTileInfo(manager, renderer);
         return;
     }
 

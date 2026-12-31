@@ -215,6 +215,24 @@ struct Settings
     bool dismissLeaderOutsideCity{false};
     bool cryogenCheatCode{false};
     bool showVariablesInNetworkGame{false};
+    /** Allow noble to forge orders (misfit) of a stack with a single unit. */
+    bool misfitSingleUnit{false};
+
+    /** Whose stacks show additional information in their descriptions. */
+    enum class StackInfo : int
+    {
+        None,
+        Own,
+        All,
+    };
+
+    /** Show life time of summoned units. */
+    StackInfo showSummonLifeTime{StackInfo::None};
+    /** Show order of a stack. */
+    StackInfo showStackOrder{StackInfo::None};
+    /** Show experience of units of other players if there is a spy. */
+    bool showSpiedXpBar{};
+    bool showNeutralXpBar{};
 };
 
 const Settings& baseGameSettings();

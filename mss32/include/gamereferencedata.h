@@ -276,6 +276,39 @@ enum class ReferenceText : int
     Summons,
     TransformsInto,
     NoProtection,
+    /** Used in other windows of the game. */
+    LifeTime,
+    Order,
+    OrderNormal,
+    OrderStand,
+    OrderGuard,
+    OrderAttackStack,
+    OrderDefendStack,
+    OrderSecureCity,
+    OrderRoam,
+    OrderMoveToLocation,
+    OrderDefendLocation,
+    OrderBezerk,
+    OrderAssist,
+    OrderSteal,
+    OrderDefendCity,
+    TilePlain,
+    TileForest,
+    TileWater,
+    TileMountain,
+    TileNeutral,
+    Replay,
+    ReplayEmpty,
+    ReplayBattle,
+    ReplayNewStack,
+    ReplayItems,
+    ReplayRuin,
+    ReplayCapture,
+    ReplayMerchant,
+    ReplayMageTower,
+    ReplayMercenaries,
+    ReplayTrainer,
+    ReplayResourceMarket,
     Count,
 };
 
@@ -308,6 +341,9 @@ ReferenceCard getReferenceCard(ReferenceSection section,
 
 /** Creates image of the object, caller owns it. Returns nullptr if there is no image. */
 game::IMqImage2* createReferenceImage(ReferenceSection section, const game::CMidgardID& id);
+
+/** Returns name of the race that owns the terrain or the text for neutral one. */
+std::string getTerrainOwnerName(game::TerrainId terrainId);
 
 } // namespace hooks
 

@@ -46,6 +46,8 @@ struct Api
     Constructor manageStackConstructor;
     /** Shows CCityStackInterf: garrison and visitor of a city or capital. */
     Constructor cityStackConstructor;
+    /** Shows CWandScrollInterf: scrolls and wands of a stack. */
+    Constructor wandScrollConstructor;
 };
 
 Api& get();

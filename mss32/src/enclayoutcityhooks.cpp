@@ -31,6 +31,7 @@
 #include "originalfunctions.h"
 #include "pictureinterf.h"
 #include "textboxinterf.h"
+#include "unitxpbar.h"
 #include "unitutils.h"
 #include "usunit.h"
 #include "utils.h"
@@ -270,7 +271,8 @@ void updateTxtStack(game::CDialogInterf* dialog,
     CTextBoxInterfApi::get().setString(txtStack, unitName.c_str());
 }
 
-void updateImgStack(game::CDialogInterf* dialog,
+void updateImgStack(const game::IMidgardObjectMap* objectMap,
+                    game::CDialogInterf* dialog,
                     const game::CMidUnit* unit,
                     int unitPosition,
                     const char* imgStackNameFormat,
@@ -287,6 +289,11 @@ void updateImgStack(game::CDialogInterf* dialog,
     alignUnitUiControls(dialog, imgStack, unitPosition, imgStackNameFormat, isUnitSmall);
 
     auto faceImage = unit ? createUnitFaceImage(unit, isStackGroup) : nullptr;
+    if (unit
+        && isXpBarInDescriptionVisible(objectMap, getPlayerIdByUnitId(objectMap, &unit->id))) {
+        faceImage = addXpBar(objectMap, unit, faceImage);
+    }
+
     auto borderedFaceImage = createBorderedImage(faceImage, isUnitSmall ? BorderType::UnitSmall
                                                                         : BorderType::UnitLarge);
 
@@ -312,14 +319,15 @@ void __stdcall encLayoutCityUpdateGroupUiHooked(const game::IMidgardObjectMap* o
 
             bool isUnitSmall = hooks::isUnitSmall(unit);
             updateTxtStack(dialog, unit, unitPosition, txtStackNameFormat, isUnitSmall);
-            updateImgStack(dialog, unit, unitPosition, imgStackNameFormat, isUnitSmall,
+            updateImgStack(objectMap, dialog, unit, unitPosition, imgStackNameFormat, isUnitSmall,
                            isStackGroup);
             if (!isUnitSmall) {
                 ++unitPosition;
             }
         } else {
             updateTxtStack(dialog, nullptr, unitPosition, txtStackNameFormat, true);
-            updateImgStack(dialog, nullptr, unitPosition, imgStackNameFormat, true, isStackGroup);
+            updateImgStack(objectMap, dialog, nullptr, unitPosition, imgStackNameFormat, true,
+                           isStackGroup);
         }
     }
 }
