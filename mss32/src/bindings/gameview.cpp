@@ -32,6 +32,10 @@ void GameView::bind(sol::state& lua)
     view["unitMinDamage"] = sol::property(&GameView::getUnitMinDamage);
     view["unitMaxArmor"] = sol::property(&GameView::getUnitMaxArmor);
     view["leaderAdditionalDamage"] = sol::property(&GameView::getLeaderAdditionalDamage);
+    view["unitMaxLevel"] = sol::property(&GameView::getUnitMaxLevel);
+    view["unitMaxTier"] = sol::property(&GameView::getUnitMaxTier);
+    view["leaderMaxLevel"] = sol::property(&GameView::getLeaderMaxLevel);
+    view["spellMaxLevel"] = sol::property(&GameView::getSpellMaxLevel);
     view["editor"] = sol::property(&GameView::isEditor);
 }
 
@@ -53,6 +57,26 @@ int GameView::getLeaderAdditionalDamage() const
 int GameView::getUnitMaxArmor() const
 {
     return hooks::gameSettings().unitMaxArmor;
+}
+
+int GameView::getUnitMaxLevel() const
+{
+    return *game::gameRestrictions().unitMaxLevel;
+}
+
+int GameView::getUnitMaxTier() const
+{
+    return game::gameRestrictions().unitTier->max;
+}
+
+int GameView::getLeaderMaxLevel() const
+{
+    return game::gameRestrictions().leaderLevel->max;
+}
+
+int GameView::getSpellMaxLevel() const
+{
+    return game::gameRestrictions().spellLevel->max;
 }
 
 bool GameView::isEditor() const

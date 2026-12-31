@@ -1702,6 +1702,15 @@
     <ClCompile Include="src\turnhooks.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\cheatcodes.cpp">
+      <Filter>game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\cheathooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\chatinterfhooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\spellutils.cpp">
       <Filter>game</Filter>
     </ClCompile>
@@ -4227,6 +4236,15 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\turnhooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\cheatcodes.h">
+      <Filter>game</Filter>
+    </ClInclude>
+    <ClInclude Include="include\cheathooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\chatinterfhooks.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\spellutils.h">

@@ -18,6 +18,7 @@
  */
 
 #include "movepathhooks.h"
+#include "cheathooks.h"
 #include "dynamiccast.h"
 #include "fortification.h"
 #include "game.h"
@@ -675,6 +676,11 @@ void __stdcall showMovementPathHooked(const game::IMidgardObjectMap* objectMap,
                                                                 path.string(), e.what()));
                             }
                         }
+                    }
+
+                    if (isCryogenActive(&stack->ownerId)) {
+                        // Battles and visits do not spend movement points
+                        movementAfterAction = maxMovement;
                     }
 
                     if (terrainOnlyPreview && !secondSegmentPreview && actionTargetId

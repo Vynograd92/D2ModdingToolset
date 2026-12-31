@@ -162,6 +162,24 @@
     Texts and translation are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua), copy it to the `Scripts` folder of the game.<br />
     See [gameReference](gameReference.md) for detailed description.
   </details>
+- <details>
+    <summary>Adds cheat code <code>cryogen</code> and private <code>showvariables</code> for network and hotseat games;</summary>
+
+    Enable `cryogenCheatCode` and `showVariablesInNetworkGame` in [settings.lua](Scripts/settings.lua), both are disabled by default.<br />
+    `cryogen` is typed in the chat like the other codes of the game and works only in single player. It is a reference to the nickname of its author and to the song "Cryogen" by Muse.<br />
+    The code gives maximum of gold and mana, reveals the map, explores ruins and sends spies to all players.
+    Until the end of the scenario movement points of own stacks are restored after every action (battles cost nothing), rods are free, any number of buildings and spells can be built and learned per turn.
+    AI players do not get any of this. The code has to be typed again after loading a game or returning to the menu.
+
+    `showvariables` typed in the chat of a network or hotseat game adds scenario variables to the chat window of the player who typed it. Nothing is sent and other players do not see it. Variables disappear when the chat window is closed, so messages of players are kept.<br />
+    See [cheatCodes](cheatCodes.md) for detailed description.
+  </details>
+- <details>
+    <summary>Allows to copy messages from the chat;</summary>
+
+    Select a message in the chat window of the strategic map and press Ctrl + C. Ctrl + Shift + C copies all messages of the window.<br />
+    Works in single player, hotseat and network games, including lines added by `showvariables`.
+  </details>
  - <details>
     <summary>Allows to customize inventory item sort order;</summary>
 

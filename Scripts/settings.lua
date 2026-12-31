@@ -230,4 +230,12 @@ settings = {
 	-- Items of the leader are left in a bag on an adjacent tile,
 	-- the leader is not dismissed if there is no suitable tile
 	dismissLeaderOutsideCity = false,
+
+	-- Allow 'cryogen' cheat code in single player: maximum of gold and mana, revealed map,
+	-- spies, endless movement, free rods, unlimited building and spell research per turn
+	cryogenCheatCode = false,
+
+	-- Allow 'showvariables' typed in the chat of a network or hotseat game to show scenario variables.
+	-- Only the player who typed it sees them, other players are not notified
+	showVariablesInNetworkGame = false,
 }

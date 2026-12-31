@@ -213,6 +213,8 @@ struct Settings
     bool fogSpellHideEnemyVision{false};
     bool trainerCampLowerCost{false};
     bool dismissLeaderOutsideCity{false};
+    bool cryogenCheatCode{false};
+    bool showVariablesInNetworkGame{false};
 };
 
 const Settings& baseGameSettings();

@@ -35,6 +35,10 @@ public:
     int getUnitMinDamage() const;
     int getLeaderAdditionalDamage() const;
     int getUnitMaxArmor() const;
+    int getUnitMaxLevel() const;
+    int getUnitMaxTier() const;
+    int getLeaderMaxLevel() const;
+    int getSpellMaxLevel() const;
     bool isEditor() const;
 };
 

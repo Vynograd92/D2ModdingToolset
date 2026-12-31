@@ -167,6 +167,10 @@
 #include "menunewskirmishsinglehooks.h"
 #include "strategicindicators.h"
 #include "turnhooks.h"
+#include "cheatcodes.h"
+#include "cheathooks.h"
+#include "chatinterf.h"
+#include "chatinterfhooks.h"
 #include "menuphasehooks.h"
 #include "midautodlgimages.h"
 #include "midautodlgimageshooks.h"
@@ -1032,6 +1036,22 @@ static Hooks getGameHooks()
             hooks::getAddStealItemOrig()});
       
 
+    // clang-format off
+    if (gameSettings().cryogenCheatCode) {
+        // Add 'cryogen' cheat code
+        hooks.emplace_back(HookInfo{CheatCodesApi::get().isCheatCode, isCheatCodeHooked, (void**)&orig.isCheatCode});
+        hooks.emplace_back(HookInfo{CheatCodesApi::get().applyCheatCode, applyCheatCodeHooked, (void**)&orig.applyCheatCode});
+        hooks.emplace_back(HookInfo{CheatCodesApi::get().isSpySentTo, isSpySentToHooked, (void**)&orig.isSpySentTo});
+        hooks.emplace_back(HookInfo{CheatCodesApi::get().getRodPlacementCost, getRodPlacementCostHooked, (void**)&orig.getRodPlacementCost});
+        hookSendObjectsChanges = true;
+    }
+
+    if (gameSettings().showVariablesInNetworkGame) {
+        // Show scenario variables in the chat window of a network or hotseat game
+        hooks.emplace_back(HookInfo{CheatCodesApi::get().sendChatMessage, sendChatMessageHooked, (void**)&orig.sendChatMessage});
+    }
+    // clang-format on
+
     if (hookSendObjectsChanges) {
         hooks.emplace_back(HookInfo{CMidServerLogicApi::vftable().midMsgSender->sendObjectsChanges,
                                     midServerLogicSendObjectsChangesHooked,
@@ -1367,6 +1387,13 @@ Hooks getVftableHooks()
         hooks.emplace_back(HookInfo{&CEncLayoutUnitApi::vftable()->handleKeyboard,
                                     encLayoutUnitHandleKeyboardHooked,
                                     (void**)&orig.encLayoutUnitHandleKeyboard});
+    }
+
+    if (CChatInterfApi::popupVftable()) {
+        // Allow to copy messages from the chat window
+        hooks.emplace_back(HookInfo{&CChatInterfApi::popupVftable()->handleKeyboard,
+                                    chatInterfHandleKeyboardHooked,
+                                    (void**)&orig.chatInterfHandleKeyboard});
     }
 
     return hooks;

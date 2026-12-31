@@ -20,6 +20,7 @@
 #ifndef ORIGINALFUNCTIONS_H
 #define ORIGINALFUNCTIONS_H
 
+#include "cheatcodes.h"
 #include "batattack.h"
 #include "attackimpl.h"
 #include "autodialog.h"
@@ -165,6 +166,7 @@ struct OriginalFunctions
     game::CEncLayoutUnitApi::Api::Initialize encLayoutUnitInitialize;
     game::CEncLayoutUnitApi::Api::Update encLayoutUnitUpdate;
     game::CInterfaceVftable::HandleKeyboard encLayoutUnitHandleKeyboard;
+    game::CInterfaceVftable::HandleKeyboard chatInterfHandleKeyboard;
 
     game::CEncLayoutStackApi::Api::Update encLayoutStackUpdate;
 
@@ -342,6 +344,12 @@ struct OriginalFunctions
     game::IBatAttackVftable::OnAttack blisterEffectOnHit;
     game::IBatAttackVftable::OnAttack frostbiteEffectOnHit;
     game::IBatAttackVftable::OnAttack poisonEffectOnHit;
+
+    game::CheatCodesApi::Api::IsCheatCode isCheatCode;
+    game::CheatCodesApi::Api::ApplyCheatCode applyCheatCode;
+    game::CheatCodesApi::Api::IsSpySentTo isSpySentTo;
+    game::CheatCodesApi::Api::GetRodPlacementCost getRodPlacementCost;
+    game::CheatCodesApi::Api::SendChatMessage sendChatMessage;
 };
 
 OriginalFunctions& getOriginalFunctions();

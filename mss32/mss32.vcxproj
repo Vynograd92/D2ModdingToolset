@@ -303,6 +303,9 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\buildingcat.cpp" />
     <ClCompile Include="src\buildingtype.cpp" />
     <ClCompile Include="src\chatinterf.cpp" />
+    <ClCompile Include="src\cheatcodes.cpp" />
+    <ClCompile Include="src\cheathooks.cpp" />
+    <ClCompile Include="src\chatinterfhooks.cpp" />
     <ClCompile Include="src\citystackinterfhooks.cpp" />
     <ClCompile Include="src\cmdmovestackendmsg.cpp" />
     <ClCompile Include="src\customaibattle.cpp" />
@@ -934,6 +937,9 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\buildingcat.h" />
     <ClInclude Include="include\buildingtype.h" />
     <ClInclude Include="include\chatinterf.h" />
+    <ClInclude Include="include\cheatcodes.h" />
+    <ClInclude Include="include\cheathooks.h" />
+    <ClInclude Include="include\chatinterfhooks.h" />
     <ClInclude Include="include\citystackinterfhooks.h" />
     <ClInclude Include="include\cmdmovestackendmsg.h" />
     <ClInclude Include="include\cmdstackvisitmsg.h" />

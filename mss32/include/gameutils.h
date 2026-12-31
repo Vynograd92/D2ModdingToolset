@@ -31,6 +31,7 @@ struct IMidgardObjectMap;
 struct BattleMsgData;
 struct CScenarioInfo;
 struct CMidPlayer;
+struct CMidServerLogic;
 struct CMidScenVariables;
 struct CMidgardPlan;
 struct CMidgardMap;
@@ -265,6 +266,9 @@ bool isInventoryContainsItem(const game::IMidgardObjectMap* objectMap,
                              const game::CMidgardID& globalItemId);
 
 const game::CMqPoint getObjectEntrance(const game::CMqPoint& position, int sizeX, int sizeY);
+
+/** Returns server logic if the server runs in this process, nullptr otherwise. */
+game::CMidServerLogic* getServerLogic();
 
 bool isCurrentPlayer(const game::CMidgardID* playerId);
 

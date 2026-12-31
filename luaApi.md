@@ -364,6 +364,26 @@ Additional damage granted by leader ability `Heavy strike`. Currently 100.
 ```lua
 game.leaderAdditionalDamage
 ```
+##### unitMaxLevel
+Maximum level of units that are not leaders.
+```lua
+game.unitMaxLevel
+```
+##### unitMaxTier
+Maximum tier of units and level of their buildings allowed by the game. See `scenario.buildingMaxLevel` for the limit of the scenario.
+```lua
+game.unitMaxTier
+```
+##### leaderMaxLevel
+Maximum leader level allowed by the game. See `scenario.leaderMaxLevel` for the limit of the scenario.
+```lua
+game.leaderMaxLevel
+```
+##### spellMaxLevel
+Maximum spell level allowed by the game. See `scenario.spellMaxLevel` for the limit of the scenario.
+```lua
+game.spellMaxLevel
+```
 
 ---
 
@@ -1902,6 +1922,31 @@ scenario.day
 Returns scenario map size.
 ```lua
 scenario.size
+```
+##### buildingMaxLevel
+Returns maximum level of buildings that can be built in the scenario. Units can not be upgraded above it. `MAX_UNIT` in scenario file.
+```lua
+scenario.buildingMaxLevel
+```
+##### leaderMaxLevel
+Returns maximum level leaders can reach in the scenario. `MAX_LEADER` in scenario file.
+```lua
+scenario.leaderMaxLevel
+```
+##### spellMaxLevel
+Returns maximum level of spells in the scenario. `MAX_SPELL` in scenario file.
+```lua
+scenario.spellMaxLevel
+```
+##### cityMaxLevel
+Returns maximum level cities can be upgraded to in the scenario. `MAX_CITY` in scenario file.
+```lua
+scenario.cityMaxLevel
+```
+##### suggestedLevel
+Returns leader level suggested by the scenario author. `SUGG_LVL` in scenario file.
+```lua
+scenario.suggestedLevel
 ```
 ##### diplomacy
 Returns object that holds [diplomacy](luaApi.md#diplomacy) relations between races.

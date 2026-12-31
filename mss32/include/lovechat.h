@@ -24,7 +24,7 @@
 
 namespace game {
 
-struct TextMessage;
+struct LRaceCategory;
 struct ILoveChatVftable;
 
 // Yes, this name was used in original game source code
@@ -38,11 +38,15 @@ struct ILoveChatVftable
     using Destructor = void(__thiscall*)(ILoveChat* thisptr, char flags);
     Destructor destructor;
 
-    using Method1 = void(__thiscall*)(ILoveChat* thisptr,
-                                      const TextMessage* chatMessage,
-                                      const char* messageText,
-                                      bool a4);
-    Method1 method1;
+    /**
+     * Shows new message, called for each message that client receives.
+     * CChatInterf adds line to its list and does nothing if 'infoOnly' is set.
+     */
+    using AddMessage = void(__thiscall*)(ILoveChat* thisptr,
+                                         const LRaceCategory* race,
+                                         const char* messageText,
+                                         bool infoOnly);
+    AddMessage addMessage;
 };
 
 assert_vftable_size(ILoveChatVftable, 2);

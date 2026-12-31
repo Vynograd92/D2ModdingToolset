@@ -233,6 +233,11 @@ public:
     int getCurrentDay() const;
     int getSize() const;
     int getDifficulty() const;
+    int getBuildingMaxLevel() const;
+    int getLeaderMaxLevel() const;
+    int getSpellMaxLevel() const;
+    int getCityMaxLevel() const;
+    int getSuggestedLevel() const;
 
     std::optional<DiplomacyView> getDiplomacy() const;
 

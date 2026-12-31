@@ -63,6 +63,9 @@ struct Api
 
 Api& get();
 
+/** Returns vftable of the CMidPopupInterf base class. */
+CInterfaceVftable* popupVftable();
+
 } // namespace CChatInterfApi
 
 } // namespace game

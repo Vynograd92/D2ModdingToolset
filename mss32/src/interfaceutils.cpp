@@ -28,6 +28,7 @@
 #include "editboxinterf.h"
 #include "editor.h"
 #include "encunitdescriptor.h"
+#include "gamereferencedata.h"
 #include "interfmanager.h"
 #include "leaderunitdescriptor.h"
 #include "mempool.h"
@@ -490,13 +491,20 @@ void openInBrowser(const std::string& url)
 }
 void copyToClipboard(const std::string& text)
 {
+    // CF_TEXT would be decoded according to the current keyboard layout
+    const auto wide = referenceTextToWide(text);
+
     if (OpenClipboard(nullptr)) {
         EmptyClipboard();
-        HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, text.size() + 1);
+        const auto size = (wide.size() + 1) * sizeof(wchar_t);
+        HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, size);
         if (hMem) {
-            memcpy(GlobalLock(hMem), text.c_str(), text.size() + 1);
+            memcpy(GlobalLock(hMem), wide.c_str(), size);
             GlobalUnlock(hMem);
-            SetClipboardData(CF_TEXT, hMem);
+            // Clipboard owns the memory only if the call was successful
+            if (!SetClipboardData(CF_UNICODETEXT, hMem)) {
+                GlobalFree(hMem);
+            }
         }
         CloseClipboard();
     }

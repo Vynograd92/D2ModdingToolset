@@ -42,11 +42,27 @@ static std::array<Api, 4> functions = {{
         (Api::ListBoxDisplayHandler)nullptr,
     },
 }};
+
+static std::array<CInterfaceVftable*, 4> popupVftables = {{
+    // Akella
+    (CInterfaceVftable*)0x6da33c,
+    // Russobit
+    (CInterfaceVftable*)0x6da33c,
+    // Gog
+    (CInterfaceVftable*)0x6d82dc,
+    // Scenario Editor
+    (CInterfaceVftable*)nullptr,
+}};
 // clang-format on
 
 Api& get()
 {
     return functions[static_cast<int>(hooks::gameVersion())];
+}
+
+CInterfaceVftable* popupVftable()
+{
+    return popupVftables[static_cast<int>(hooks::gameVersion())];
 }
 
 } // namespace game::CChatInterfApi

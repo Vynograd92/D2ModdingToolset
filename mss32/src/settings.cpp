@@ -351,6 +351,8 @@ static void readSettings(const sol::table& table, Settings& settings)
     settings.fogSpellHideEnemyVision = readSetting(table, "fogSpellHideEnemyVision", defaultGameSettings().fogSpellHideEnemyVision);
     settings.trainerCampLowerCost = readSetting(table, "trainerCampLowerCost", defaultGameSettings().trainerCampLowerCost);
     settings.dismissLeaderOutsideCity = readSetting(table, "dismissLeaderOutsideCity", defaultGameSettings().dismissLeaderOutsideCity);
+    settings.cryogenCheatCode = readSetting(table, "cryogenCheatCode", defaultGameSettings().cryogenCheatCode);
+    settings.showVariablesInNetworkGame = readSetting(table, "showVariablesInNetworkGame", defaultGameSettings().showVariablesInNetworkGame);
 
     auto chances = table.get<sol::optional<sol::table>>("longEffectRemoveChances");
     if (chances.has_value())
@@ -481,6 +483,8 @@ const Settings& baseGameSettings()
         settings.fogSpellHideEnemyVision = false;
         settings.trainerCampLowerCost = false;
         settings.dismissLeaderOutsideCity = false;
+        settings.cryogenCheatCode = false;
+        settings.showVariablesInNetworkGame = false;
 
         initialized = true;
     }

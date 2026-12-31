@@ -19,6 +19,7 @@
 
 #include "midserverlogichooks.h"
 #include "autosavehooks.h"
+#include "cheathooks.h"
 #include "cmdmovestackendmsg.h"
 #include "d2list.h"
 #include "dynamiccast.h"
@@ -147,6 +148,8 @@ bool __fastcall midServerLogicSendObjectsChangesHooked(game::IMidMsgSender* this
 
     const auto serverLogic = castMidMsgSenderToMidServerLogic(thisptr);
     auto scenarioMap = CMidServerLogicApi::get().getObjectMap(serverLogic);
+
+    cryogenBeforeSendObjectsChanges(serverLogic);
 
     if (gameSettings().modifiers.validateUnitsOnGroupChanged) {
         addValidatedUnitsToChangedObjects(scenarioMap);
@@ -624,6 +627,9 @@ game::CMidServerLogic* __fastcall midServerLogicCtorHooked(game::CMidServerLogic
                                                            int gameVersion)
 {
     using namespace game;
+
+    // New game or loaded one
+    resetCryogen();
 
     getOriginalFunctions().midServerLogicCtor(thisptr, server, multiplayerGame, hotseatGame, a5,
                                               gameVersion);

@@ -3,6 +3,7 @@
  */
 
 #include "turnhooks.h"
+#include "cheathooks.h"
 #include "autosavehooks.h"
 
 #include "commandmsg.h"
@@ -40,6 +41,10 @@ bool __fastcall beginTurnHooked(game::CMidServerLogicData* thisptr,
     rememberHumanPlayers(logic);
     const bool credited = isIncomeCredited(logic, playerId);
     const bool result = beginTurnOrig(thisptr, playerId);
+
+    if (result && thisptr) {
+        cryogenOnTurnStart(thisptr->logic, playerId);
+    }
 
     // A repeated turn start (reconnect, restored game) does not run turn.lua again.
     if (!result || !logic || !playerId || credited || !claimTurnStart(logic, playerId)) {

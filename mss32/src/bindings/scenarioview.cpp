@@ -160,6 +160,11 @@ void ScenarioView::bind(sol::state& lua)
     scenario["day"] = sol::property(&ScenarioView::getCurrentDay);
     scenario["size"] = sol::property(&ScenarioView::getSize);
     scenario["difficulty"] = sol::property(&ScenarioView::getDifficulty);
+    scenario["buildingMaxLevel"] = sol::property(&ScenarioView::getBuildingMaxLevel);
+    scenario["leaderMaxLevel"] = sol::property(&ScenarioView::getLeaderMaxLevel);
+    scenario["spellMaxLevel"] = sol::property(&ScenarioView::getSpellMaxLevel);
+    scenario["cityMaxLevel"] = sol::property(&ScenarioView::getCityMaxLevel);
+    scenario["suggestedLevel"] = sol::property(&ScenarioView::getSuggestedLevel);
     scenario["diplomacy"] = sol::property(&ScenarioView::getDiplomacy);
     scenario["forEachStack"] = &ScenarioView::forEachStack;
     scenario["forEachLocation"] = &ScenarioView::forEachLocation;
@@ -931,6 +936,56 @@ int ScenarioView::getDifficulty() const
 
     auto info = hooks::getScenarioInfo(objectMap);
     return info ? static_cast<int>(info->gameDifficulty.id) : game::emptyCategoryId;
+}
+
+int ScenarioView::getBuildingMaxLevel() const
+{
+    if (!objectMap) {
+        return 0;
+    }
+
+    auto info = hooks::getScenarioInfo(objectMap);
+    return info ? info->unitMaxTier : 0;
+}
+
+int ScenarioView::getLeaderMaxLevel() const
+{
+    if (!objectMap) {
+        return 0;
+    }
+
+    auto info = hooks::getScenarioInfo(objectMap);
+    return info ? info->leaderMaxLevel : 0;
+}
+
+int ScenarioView::getSpellMaxLevel() const
+{
+    if (!objectMap) {
+        return 0;
+    }
+
+    auto info = hooks::getScenarioInfo(objectMap);
+    return info ? info->spellMaxTier : 0;
+}
+
+int ScenarioView::getCityMaxLevel() const
+{
+    if (!objectMap) {
+        return 0;
+    }
+
+    auto info = hooks::getScenarioInfo(objectMap);
+    return info ? info->cityMaxTier : 0;
+}
+
+int ScenarioView::getSuggestedLevel() const
+{
+    if (!objectMap) {
+        return 0;
+    }
+
+    auto info = hooks::getScenarioInfo(objectMap);
+    return info ? info->suggestedLevel : 0;
 }
 
 std::optional<DiplomacyView> ScenarioView::getDiplomacy() const

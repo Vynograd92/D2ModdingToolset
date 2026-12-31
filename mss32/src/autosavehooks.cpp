@@ -18,6 +18,7 @@
  */
 
 #include "autosavehooks.h"
+#include "cheathooks.h"
 #include "campaigninfo.h"
 #include "cmdgamesavedmsg.h"
 #include "effectbattle.h"
@@ -588,6 +589,7 @@ bool __fastcall midServerLogicNextScenarioMsgHandlerHooked(game::CMidServerLogic
                                                            const void* nextScenarioMsg,
                                                            std::uint32_t playerNetId)
 {
+    resetCryogen();
     onSagaNextScenario(thisptr->coreData);
     rememberLeaderMaxLevel(thisptr->coreData->objectMap);
     const bool result = getOriginalFunctions()
