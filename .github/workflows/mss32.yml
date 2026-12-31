@@ -7,6 +7,8 @@ on:
   push:
     paths:
       - "mss32/**"
+      - "Scripts/settings.lua"
+      - "Scripts/userSettings.lua"
       - ".github/workflows/mss32.yml"
       - ".github/actions/build-deps/**"
   workflow_dispatch:
@@ -95,6 +97,20 @@ jobs:
             /p:EnforceProcessCountAcrossBuilds=true /p:MinimalRebuild=false `
             /m /nologo /clp:Summary /verbosity:minimal 2>&1 | Tee-Object build.log
           exit $LASTEXITCODE
+
+      # Same folders as in the game, so the archive can be unpacked there
+      - name: Prepare archive with settings
+        run: |
+          New-Item -ItemType Directory -Force -Path package\Scripts | Out-Null
+          Copy-Item out\mss32.dll package\ -ErrorAction Stop
+          Copy-Item Scripts\settings.lua, Scripts\userSettings.lua package\Scripts\ -ErrorAction Stop
+
+      - name: Upload mss32.dll with settings
+        uses: actions/upload-artifact@v7
+        with:
+          name: mss32-with-settings
+          path: package/
+          if-no-files-found: error
 
       # archive: false uploads the file as-is (no zip). It only supports a single
       # file, so the build outputs go up as separate artifacts.
