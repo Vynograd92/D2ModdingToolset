@@ -73,6 +73,7 @@ struct CCustomModifier
     const std::string scriptFileName;
     const game::CMidgardID descTxt;
     const bool display;
+    bool active = true;
     // Thread-sensitive data
     CustomModifierDataMap data;
     std::mutex dataMutex;
@@ -107,6 +108,8 @@ struct CCustomModifier
     game::CMidgardID getAttackBaseNameTxt(const game::IAttack* attack) const;
     game::CMidgardID getAttackDescTxt(bool primary, const game::CMidgardID& baseId) const;
     game::CMidgardID getAttackBaseDescTxt(const game::IAttack* attack) const;
+
+    int getAttackCount() const;
 
     /*template <typename F, typename T>
     T getValue(F function, const char* functionName, const T& prev) const

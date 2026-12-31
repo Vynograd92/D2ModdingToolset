@@ -497,6 +497,9 @@ const char* getUnitName(const game::CMidUnit* unit)
 {
     using namespace game;
 
+    if (!unit || unit->id == emptyId || unit->id == invalidId)
+        return "INVALID NAME";
+
     const auto& rtti = RttiApi::rtti();
 
     auto impl = unit->unitImpl;
@@ -576,7 +579,28 @@ void updateAttackCountAfterTransformation(game::BattleMsgData* battleMsgData,
 {
     using namespace game;
 
-    for (auto& turn : battleMsgData->turnsOrder) {
+    /*for (auto& turn : battleMsgData->turnsOrder) {
+        if (turn.unitId == unit->id) {
+            const auto soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
+            bool attackTwice = soldier && soldier->vftable->getAttackTwice(soldier);
+
+            if (!prevAttackTwice && attackTwice)
+                turn.attackCount++;
+            else if (prevAttackTwice && !attackTwice && turn.attackCount > 1)
+                turn.attackCount--;
+
+            break;
+        }
+    }*/
+    BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battleMsgData->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        BattleTurn& turn = turns[i];
         if (turn.unitId == unit->id) {
             const auto soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
             bool attackTwice = soldier && soldier->vftable->getAttackTwice(soldier);

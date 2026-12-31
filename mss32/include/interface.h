@@ -60,6 +60,10 @@ struct CInterfaceData
 assert_size(CInterfaceData, 64);
 assert_offset(CInterfaceData, childs, 28);
 
+struct CStratInterf : public CInterface
+{
+};
+
 struct CInterfaceVftable
 {
     using Destructor = void(__thiscall*)(CInterface* thisptr, char flags);

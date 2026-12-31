@@ -33,6 +33,7 @@
 #include "visitors.h"
 #include <attackparams.h>
 #include <hooks.h>
+#include <battleloginterf.h>
 
 namespace hooks { 
 
@@ -102,8 +103,7 @@ namespace hooks {
 
             const IAttack* reviveAttack = thisptr->attackImpl;
             if (!isItem && settings.reviveAttacksUsesQtyHeal == 0)
-                reviveAttack = (IAttack*)globalApi.findById(globalData->attacks,
-                                                            &thisptr->attackImpl->id);
+                reviveAttack = (IAttack*)globalApi.findById(globalData->attacks, &thisptr->attackImpl->id);
 
             const int reviveQtyHeal = reviveAttack->vftable->getQtyHeal(reviveAttack);
             const IUsSoldier* soldier = fn.castUnitImplToSoldier(targetUnit->unitImpl);
@@ -119,15 +119,14 @@ namespace hooks {
             qtyHealed = targetHp;
         }
 
-        CMidUnit* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
-
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = thisptr->attackImpl;
         params.attackClass = "Revive";
         params.heal = qtyHealed;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -146,6 +145,8 @@ namespace hooks {
         battleApi.setUnitHp(battleMsgData, targetUnitId, targetUnit->currentHp);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
 
 } // namespace hooks

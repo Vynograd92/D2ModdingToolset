@@ -85,10 +85,20 @@ struct CMidUnitVftable : IMidScenarioObjectVftable
 
 assert_vftable_size(CMidUnitVftable, 6);
 
+struct CMidUnitDataPatched : public game::CMidUnit
+{
+    int kills;
+    int killsTotal;
+    int deaths;
+};
+
 namespace CMidUnitApi {
 
 struct Api
 {
+    using Constructor = CMidUnit*(__thiscall*)(CMidUnit* thisptr, const CMidgardID* unitId);
+    Constructor constructor;
+
     using AddRemoveModifier = bool(__thiscall*)(CMidUnit* thisptr, const CMidgardID* modifierId);
     AddRemoveModifier addModifier;
     AddRemoveModifier removeModifier;

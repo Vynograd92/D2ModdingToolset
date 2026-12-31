@@ -21,6 +21,7 @@
 #define GAME_H
 
 #include "attacktypepairvector.h"
+#include "battlemsgdata.h"
 #include "d2set.h"
 #include "faceimg.h"
 #include "globaldata.h"
@@ -844,7 +845,61 @@ using GetAvailableBuildings = bool(__stdcall*)(IdList* buildings,
 using MidServerLogicDataBeginTurn = bool(__thiscall*)(CMidServerLogicData* thisptr,
                                                       CMidgardID* playerId);
 
+using ApplyPotionEffect = bool(__stdcall*)(game::IMidgardObjectMap* objectMap,
+                                           game::CMidgardID* ownerId,
+                                           game::CMidgardID* unitId,
+                                           game::CMidgardID* stackId,
+                                           game::CMidgardID* itemId,
+                                           bool destroyItem);
 
+// Returns true if bag can be picked up or dropped at specified map position.
+using CanPickupDropBagAtPosition = bool(__stdcall*)(game::CPhaseGame* phaseGame,
+                                                    const game::CMqPoint* mapPosition,
+                                                    bool dropBag,
+                                                    const game::CMidgardID* stackId);
+
+using GetPlayerTerrainSourcesCoeff = double(__stdcall*)(game::IMidgardObjectMap* objectMap,
+                                                        game::CMidgardID* playerId);
+
+using GetTileVariationQuantityByIndexAndIds = int(__stdcall*)(int index,
+                                                              char terrainId,
+                                                              char groundId);
+
+using GetRandomMountainTerrainByRace = int(__stdcall*)(int size, const LRaceCategory* raceCategory);
+
+using CreateBatAttackWrapper = IBatAttack*(__stdcall*)(game::IMidgardObjectMap* objectMap, int attackType, game::BattleMsgData* battleMsgData, game::CMidgardID* unitId, game::CMidgardID* itemId, int attackNumber, char a7);
+
+// For aiChooseBattleAction
+using ComputeBothGroupsBattleStrengths = void(__stdcall*)(game::IMidgardObjectMap* objectMap,
+                                                          const game::CMidgardID* allyGroupId,
+                                                          game::CMidUnitGroup* allyGroup,
+                                                          const game::CMidgardID* enemyGroupId,
+                                                          game::CMidUnitGroup* enemyGroup,
+                                                          game::BattleMsgData* battleMsgData,
+                                                          int* outId,
+                                                          char computeRuinBonus,
+                                                          char a9);
+
+using ComputeRuinAssaultCoefficient = double(__stdcall*)(game::IMidgardObjectMap* objectMap,
+                                                         game::CMidStack* stack,
+                                                         game::CFortification* fort,
+                                                         game::BattleMsgData* battleMsgData,
+                                                         char a5);
+
+using CanRetreat = char(__stdcall*)(
+    const IMidgardObjectMap* objectMap,
+    Set<BattleAction>* possibleActions,
+    const CMidgardID* unitId,
+    const CMidgardID* allyGroupId,
+    const BattleMsgData* battleMsgData,
+    int skipRaceCheck,
+    int allowHuman);
+
+using GroupHasVulnerableTarget =
+    char(__stdcall*)(const IMidgardObjectMap* objectMap,
+                     const BattleMsgData* battleMsgData,
+                     const CMidUnitGroup* sourceGroup,
+                     const CMidUnitGroup* targetGroup);
 
 /** Game and editor functions that can be hooked. */
 struct Functions
@@ -991,6 +1046,17 @@ struct Functions
     StratInterfSendSaveGameMsgToServer sendSaveGameMsgToServer;
     StratInterfOpenSelectedObject stratInterfOpenSelectedObject;
     MidServerLogicDataBeginTurn midServerLogicDataBeginTurn;
+    ApplyPotionEffect applyPotionEffect;
+    CanPickupDropBagAtPosition canPickupDropBagAtPosition;
+    GetPlayerTerrainSourcesCoeff getPlayerTerrainSourcesCoeff;
+    GetTileVariationQuantityByIndexAndIds getTileVariationQuantity;
+    GetRandomMountainTerrainByRace getRandomMountainTerrainByRace;
+    CreateBatAttackWrapper createBatAttackWrapper;
+
+    ComputeBothGroupsBattleStrengths computeBothGroupsBattleStrengths;
+    ComputeRuinAssaultCoefficient computeRuinAssaultCoefficient;
+    CanRetreat canRetreat;
+    GroupHasVulnerableTarget groupHasVulnerableTarget;
     /** Chooses building for the largest number of units that wait for upgrade. */
     AiChooseBuilding aiChooseUnitBuilding;
     /** Chooses temple, magic tower, guild or sideshow units building. */

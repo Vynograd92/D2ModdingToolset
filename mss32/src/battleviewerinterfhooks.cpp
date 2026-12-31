@@ -43,6 +43,20 @@
 #include "unitpositionlist.h"
 #include "unitslotview.h"
 #include "unitutils.h"
+#include <originalfunctions.h>
+#include <spdlog/spdlog.h>
+
+#include "midgardmsgbox.h"
+#include "interfmanager.h"
+//#include "utils.h"   // hooks::showMessageBox
+#include <midmsgboxbuttonhandler.h>
+#include <battleloginterf.h>
+//#include <dynamiccast.h>
+//#include <midclient.h>
+//#include <phase.h>
+
+//#include <windows.h>
+//#include <cstring>
 
 static std::vector<game::CMidgardID> g_unitsNeedsVisualUpdate;
 
@@ -576,7 +590,7 @@ void __fastcall battleViewerInterfUpdateHooked(game::IBatViewer* thisptr,
         return;
     }
 
-    if (viewer->data2->unknown10) {
+    if (viewer->data2->fastBattle) {
         setTimerEvent(viewer, viewerApi.disableAutoBattleAndResolveCallback);
         return;
     }
@@ -614,7 +628,7 @@ void __fastcall battleViewerInterfUpdateHooked(game::IBatViewer* thisptr,
         }
     }
 
-    viewer->data2->unknown3 = 0;
+    viewer->data2->fastBattleRelated = 0;
 
     auto bigFace2 = viewerApi.getBigFace2(viewer);
     bigFaceApi.setUnknown(bigFace2, false);
@@ -866,6 +880,78 @@ void __fastcall batBigFaceUpdateHooked(game::CBatBigFace* thisptr,
     unitInfoListApi.destructor(&unitInfos);
 }
 
+struct BattleInfoMsgBoxHandler : public game::CMidMsgBoxButtonHandler
+{
+    game::CInterfManagerImpl* mgr;
+};
+
+static void __fastcall infoMsgBoxDtor(BattleInfoMsgBoxHandler* thisptr, int, char flags)
+{
+    if (flags & 1)
+        game::Memory::get().freeNonZero(thisptr);
+}
+
+static void __fastcall infoMsgBoxHandler(BattleInfoMsgBoxHandler* thisptr,
+                                         int,
+                                         game::CMidgardMsgBox* msgBox,
+                                         bool)
+{
+    thisptr->mgr->game::CInterfManagerImpl::CInterfManager::vftable->hideInterface(thisptr->mgr,
+                                                                                   msgBox);
+    if (msgBox)
+        msgBox->vftable->destructor(msgBox, 1);
+}
+
+static game::CMidMsgBoxButtonHandlerVftable
+    infoMsgBoxVftable{(game::CMidMsgBoxButtonHandlerVftable::Destructor)infoMsgBoxDtor,
+                      (game::CMidMsgBoxButtonHandlerVftable::Handler)infoMsgBoxHandler};
+
+static void __fastcall battleLogButtonCallback(game::CBattleViewerInterf* thisptr, int /*%edx*/)
+{
+    auto mgr = thisptr->dragAndDropInterfData 
+                   ? thisptr->dragAndDropInterfData->interfManager.data 
+                   : nullptr;
+                   
+    if (mgr && thisptr->data) {
+        game::CMidgardID playerId = game::emptyId;
+        
+        if (thisptr->data->unknown8) {
+            playerId = thisptr->data->battleMsgData.attackerPlayerId;
+        } else {
+            playerId = thisptr->data->battleMsgData.defenderPlayerId;
+        }
+        hooks::showBattleLog(mgr, playerId);
+    }
+}
+
+void __fastcall assignButtonCallbacksHooked(game::CBattleViewerInterf* thisptr, int /*%edx*/)
+{
+    using namespace game;
+
+    getOriginalFunctions().assignButtonCallbacks(thisptr);
+
+    auto dialog = CDragAndDropInterfApi::get().getDialog(thisptr);
+    if (!dialog || !dialog->data || !dialog->data->dialogName)
+        return;
+
+    const char* dialogName = dialog->data->dialogName; // "DLG_BATTLE_A"
+
+    BattleViewerInterfApi::Api::ButtonCallback cb{};
+    cb.callback = (BattleViewerInterfApi::Api::Callback)battleLogButtonCallback;
+
+    SmartPointer functor;
+    BattleViewerInterfApi::get().createButtonFunctor(&functor, 0, thisptr, &cb);
+    auto* btn = CButtonInterfApi::get().assignFunctor(dialog, "BTN_BATTLELOG", dialogName, &functor,
+                                                      0);
+    SmartPointerApi::get().createOrFreeNoDtor(&functor, nullptr);
+
+    if (btn) {
+        btn->vftable->setEnabled(btn, true); // DisableBattleButtons мог выключить
+        CMqRect r = *btn->vftable->getArea(reinterpret_cast<const CInterface*>(btn));
+    }
+}
+
+//TODO Delete and find another way
 void hooks::requestUnitVisualUpdate(const game::CMidgardID& unitId)
 {
     g_unitsNeedsVisualUpdate.push_back(unitId);

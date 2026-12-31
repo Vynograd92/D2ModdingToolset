@@ -18,91 +18,34 @@
  */
 
 #include "battlemsgdatahooks.h"
-#include "attackview.h"
+
+#include "attackutils.h"
 #include "batattack.h"
+#include "batlogichooks.h"
+#include "battleaiextended.h"
+#include "battleloginterf.h"
 #include "bindings/battlemsgdataviewmutable.h"
 #include "bindings/groupview.h"
-#include "bindings/idview.h"
-#include "bindings/unitview.h"
 #include "customaibattle.h"
 #include "customattacks.h"
 #include "fortification.h"
 #include "gameutils.h"
-#include "intset.h"
 #include "midplayer.h"
+#include "midruin.h"
 #include "midstack.h"
 #include "modifierutils.h"
 #include "originalfunctions.h"
-#include "racetype.h"
+#include "resultsender.h"
+#include "scenarioinfo.h"
 #include "scripts.h"
 #include "settings.h"
 #include "unitimplview.h"
-#include "unitutils.h"
-#include "usunitimpl.h"
-#include "utils.h"
-#include "hooks.h"
-#include "midgardid.h"
-#include <atomic>
-#include <cstdint>
+
 #include <spdlog/spdlog.h>
-#include <unordered_set>
-#include <batattackutils.h>
 
-namespace {
-
-thread_local int g_PreTurnHookDepth{};
-std::unordered_set<std::uint64_t> g_FiredBattleKeys;
-
-static std::uint64_t makeBattlePairKey(const game::BattleMsgData* msg)
-{
-    const auto attacker = static_cast<std::uint32_t>(msg->attackerGroupId.value);
-    const auto defender = static_cast<std::uint32_t>(msg->defenderGroupId.value);
-    return (static_cast<std::uint64_t>(attacker) << 32) | defender;
-}
-
-
-} // namespace
+static std::atomic<game::BattleMsgData*> g_serverBattleMsgData{nullptr};
 
 namespace hooks {
-
-void tryFirePreTurnHookOnce(game::IMidgardObjectMap* objectMap,
-                            game::BattleMsgData* battleMsgData,
-                            const game::CMidgardID* unitId)
-{
-    using namespace game;
-
-    if (g_PreTurnHookDepth || !objectMap || !battleMsgData || !unitId)
-        return;
-    if (*unitId == emptyId || *unitId == invalidId)
-        return;
-
-    const CMidgardID* firstId = nullptr;
-    for (const auto& turn : battleMsgData->turnsOrder) {
-        if (turn.unitId != emptyId && turn.unitId != invalidId) {
-            firstId = &turn.unitId;
-            break;
-        }
-    }
-    if (!firstId || *firstId != *unitId)
-        return;
-    if (!g_FiredBattleKeys.insert(makeBattlePairKey(battleMsgData)).second)
-        return;
-
-    ++g_PreTurnHookDepth;
-    beforeBattleTurnHooked(battleMsgData, objectMap, unitId);
-    --g_PreTurnHookDepth;
-}
-
-void resetPreTurnHookState()
-{
-    g_FiredBattleKeys.clear();
-}
-
-bool getFiredBattleKeys()
-{
-    return g_FiredBattleKeys.empty() ? true : false;
-}
-
 
 class ModifiedUnitsPatchedFactory
 {
@@ -134,6 +77,39 @@ private:
     std::atomic<int> count;
 } modifiedUnitsPatchedFactory;
 
+class TurnsOrderPatchedFactory
+{
+public:
+    TurnsOrderPatchedFactory()
+        : count(0)
+    { }
+
+    ~TurnsOrderPatchedFactory()
+    {
+        if (count != 0) {
+            spdlog::error("{:d} instances of TurnsOrderPatched remained on finalization",
+                          count.load());
+        }
+    }
+
+    game::BattleTurn* create()
+    {
+        count++;
+        return new game::BattleTurn[game::TurnsOrderCountPatched];
+    }
+
+    void destroy(game::BattleTurn* value)
+    {
+        if (!value)
+            return;
+        count--;
+        delete[] value;
+    }
+
+private:
+    std::atomic<int> count;
+} turnsOrderPatchedFactory;
+
 void resetUnitInfo(game::UnitInfo* unitInfo)
 {
     using namespace game;
@@ -151,14 +127,122 @@ void resetUnitInfo(game::UnitInfo* unitInfo)
     }
 }
 
+//game::BattleMsgData* __fastcall battleMsgDataCtorHooked(game::BattleMsgData* thisptr, int /*%edx*/)
+//{
+//    using namespace game;
+//
+//    // 1. Реконструкция конструктора BattleMsgData
+//    thisptr->attackerGroupId = invalidId;
+//    thisptr->defenderGroupId = invalidId;
+//    thisptr->currentRound = 0;
+//    thisptr->attackerGroupCoefficient = 0.0;
+//    thisptr->defenderGroupCoefficient = 0.0;
+//
+//    thisptr->battleStateFlags.value = 0;
+//
+//    thisptr->battleStateFlags2.value = 0;
+//    thisptr->battleStateFlags2.parts.shouldUpdateUnitEffects = true;
+//
+//    std::memset(thisptr->unitsInfo, 0, sizeof(thisptr->unitsInfo));
+//    std::memset(thisptr->turnsOrder, 0, sizeof(thisptr->turnsOrder));
+//
+//    for (auto& turn : thisptr->turnsOrder)
+//        turn.unitId = invalidId;
+//
+//    for (auto& info : thisptr->unitsInfo)
+//        info.unitId1 = invalidId;
+//
+//    for (int k = 0; k < 6; ++k) {
+//        thisptr->attackerStackUnitIds[k] = invalidId;
+//        thisptr->defenderStackUnitIds[k] = invalidId;
+//    }
+//
+//    for (int l = 0; l < 2; ++l)
+//        thisptr->ids3[l] = invalidId;
+//
+//    for (int m = 0; m < 4; ++m)
+//        thisptr->usedItemIds[m] = invalidId;
+//
+//    // ВАЖНО: modifiedUnits уже расширена до 48 элементов — патчим её отдельно.
+//    // В цикле ниже заполняем original[8] и модификаторы.
+//
+//    for (auto& info : thisptr->unitsInfo) {
+//        // Сначала обнуляем расширенную структуру
+//        memset(&info.modifiedUnits, 0, sizeof(ModifiedUnitsPatched));
+//
+//        // Затем инициализируем оригинальные 8 записей invalidId
+//        for (int ii = 0; ii < 8; ++ii) {
+//            info.modifiedUnits.original[ii].unitId = invalidId;
+//            info.modifiedUnits.original[ii].modifierId = invalidId;
+//            info.modifierIds[ii] = invalidId;
+//        }
+//    }
+//
+//    thisptr->battleStateFlags2.value &= 0x03;
+//    thisptr->duel &= 0xFE;
+//
+//    // 2. Фикс: выделение расширенного буфера modifiedUnits
+//    for (auto& unitInfo : thisptr->unitsInfo) {
+//        unitInfo.modifiedUnits.patched = modifiedUnitsPatchedFactory.create();
+//        resetModifiedUnitsInfo(&unitInfo);
+//    }
+//
+//    return thisptr;
+//}
+
 game::BattleMsgData* __fastcall battleMsgDataCtorHooked(game::BattleMsgData* thisptr, int /*%edx*/)
 {
     using namespace game;
 
-    getOriginalFunctions().battleMsgDataCtor(thisptr);
+    thisptr->attackerGroupId = invalidId;
+    thisptr->defenderGroupId = invalidId;
+    thisptr->currentRound = 0;
+    thisptr->attackerGroupCoefficient = 0.0;
+    thisptr->defenderGroupCoefficient = 0.0;
+
+    thisptr->battleStateFlags.value = 0;
+
+    thisptr->battleStateFlags2.value = 0;
+    thisptr->battleStateFlags2.parts.shouldUpdateUnitEffects = true;
+
+    std::memset(thisptr->unitsInfo, 0, sizeof(thisptr->unitsInfo));
+    std::memset(&thisptr->turnsOrder, 0, sizeof(thisptr->turnsOrder));
+
+    thisptr->turnsOrder.patched = turnsOrderPatchedFactory.create();
+    for (size_t i = 0; i < TurnsOrderCountPatched; ++i) {
+        BattleTurn& turn = thisptr->turnsOrder.patched[i];
+        turn.unitId = invalidId;
+        turn.attackCount = 0;
+        turn.padding[0] = turn.padding[1] = turn.padding[2] = 0;
+    }
+
+    for (auto& info : thisptr->unitsInfo)
+        info.unitId1 = invalidId;
+
+    for (int k = 0; k < 6; ++k) {
+        thisptr->attackerStackUnitIds[k] = invalidId;
+        thisptr->defenderStackUnitIds[k] = invalidId;
+    }
+
+    for (int l = 0; l < 2; ++l)
+        thisptr->ids3[l] = invalidId;
+
+    for (int m = 0; m < 4; ++m)
+        thisptr->usedItemIds[m] = invalidId;
+
+    for (auto& info : thisptr->unitsInfo) {
+        memset(&info.modifiedUnits, 0, sizeof(ModifiedUnitsPatched));
+        for (int ii = 0; ii < 8; ++ii) {
+            info.modifiedUnits.original[ii].unitId = invalidId;
+            info.modifiedUnits.original[ii].modifierId = invalidId;
+            info.modifierIds[ii] = invalidId;
+        }
+    }
+
+    thisptr->battleStateFlags2.value &= 0x03;
+    thisptr->duel &= 0xFE;
 
     for (auto& unitInfo : thisptr->unitsInfo) {
-        memset(&unitInfo.modifiedUnits, 0, sizeof(ModifiedUnitsPatched));
         unitInfo.modifiedUnits.patched = modifiedUnitsPatchedFactory.create();
         resetModifiedUnitsInfo(&unitInfo);
     }
@@ -166,21 +250,61 @@ game::BattleMsgData* __fastcall battleMsgDataCtorHooked(game::BattleMsgData* thi
     return thisptr;
 }
 
+//game::BattleMsgData* __fastcall battleMsgDataCopyCtorHooked(game::BattleMsgData* thisptr,
+//                                                            int /*%edx*/,
+//                                                            const game::BattleMsgData* src)
+//{
+//    using namespace game;
+//
+//    getOriginalFunctions().battleMsgDataCtor(thisptr);
+//
+//    for (auto& unitInfo : thisptr->unitsInfo) {
+//        memset(&unitInfo.modifiedUnits, 0, sizeof(ModifiedUnitsPatched));
+//    }
+//
+//    return battleMsgDataCopyHooked(thisptr, 0, src);
+//}
 game::BattleMsgData* __fastcall battleMsgDataCopyCtorHooked(game::BattleMsgData* thisptr,
                                                             int /*%edx*/,
                                                             const game::BattleMsgData* src)
 {
     using namespace game;
 
-    getOriginalFunctions().battleMsgDataCtor(thisptr);
-
-    for (auto& unitInfo : thisptr->unitsInfo) {
-        memset(&unitInfo.modifiedUnits, 0, sizeof(ModifiedUnitsPatched));
+    if (thisptr == src) {
+        battleMsgDataCtorHooked(thisptr, 0);
+        return thisptr;
     }
+
+    battleMsgDataCtorHooked(thisptr, 0);
 
     return battleMsgDataCopyHooked(thisptr, 0, src);
 }
 
+//game::BattleMsgData* __fastcall battleMsgDataCopyAssignHooked(game::BattleMsgData* thisptr,
+//                                                              int /*%edx*/,
+//                                                              const game::BattleMsgData* src)
+//{
+//    using namespace game;
+//
+//    if (thisptr == src)
+//        return thisptr;
+//
+//    const size_t count = std::size(thisptr->unitsInfo);
+//    std::vector<ModifiedUnitInfo*> prev(count);
+//    for (size_t i = 0; i < count; i++) {
+//        prev[i] = thisptr->unitsInfo[i].modifiedUnits.patched;
+//    }
+//
+//    *thisptr = *src;
+//
+//    for (size_t i = 0; i < count; i++) {
+//        memcpy(prev[i], src->unitsInfo[i].modifiedUnits.patched,
+//               sizeof(ModifiedUnitInfo) * ModifiedUnitCountPatched);
+//        thisptr->unitsInfo[i].modifiedUnits.patched = prev[i];
+//    }
+//
+//    return thisptr;
+//}
 game::BattleMsgData* __fastcall battleMsgDataCopyAssignHooked(game::BattleMsgData* thisptr,
                                                               int /*%edx*/,
                                                               const game::BattleMsgData* src)
@@ -190,30 +314,70 @@ game::BattleMsgData* __fastcall battleMsgDataCopyAssignHooked(game::BattleMsgDat
     if (thisptr == src)
         return thisptr;
 
+    BattleTurn* const newTurns = turnsOrderPatchedFactory.create();
+    const BattleTurn* const srcTurns = src->turnsOrder.patched;
+
     const size_t count = std::size(thisptr->unitsInfo);
-    std::vector<ModifiedUnitInfo*> prev(count);
-    for (size_t i = 0; i < count; i++) {
-        prev[i] = thisptr->unitsInfo[i].modifiedUnits.patched;
-    }
 
     *thisptr = *src;
+    thisptr->turnsOrder.patched = newTurns;
+
+    if (srcTurns) {
+        memcpy(newTurns, srcTurns, sizeof(BattleTurn) * TurnsOrderCountPatched);
+    } else {
+        memcpy(newTurns, src->turnsOrder.original, sizeof(BattleTurn) * 13);
+        for (size_t i = 13; i < TurnsOrderCountPatched; ++i)
+            newTurns[i].unitId = invalidId;
+    }
 
     for (size_t i = 0; i < count; i++) {
-        memcpy(prev[i], src->unitsInfo[i].modifiedUnits.patched,
+        auto modifiedUnits = modifiedUnitsPatchedFactory.create();
+        memcpy(modifiedUnits, src->unitsInfo[i].modifiedUnits.patched,
                sizeof(ModifiedUnitInfo) * ModifiedUnitCountPatched);
-        thisptr->unitsInfo[i].modifiedUnits.patched = prev[i];
+        thisptr->unitsInfo[i].modifiedUnits.patched = modifiedUnits;
     }
 
     return thisptr;
 }
 
+//game::BattleMsgData* __fastcall battleMsgDataCopyHooked(game::BattleMsgData* thisptr,
+//                                                        int /*%edx*/,
+//                                                        const game::BattleMsgData* src)
+//{
+//    using namespace game;
+//
+//    *thisptr = *src;
+//
+//    const size_t count = std::size(thisptr->unitsInfo);
+//    for (size_t i = 0; i < count; i++) {
+//        auto modifiedUnits = modifiedUnitsPatchedFactory.create();
+//        memcpy(modifiedUnits, src->unitsInfo[i].modifiedUnits.patched,
+//               sizeof(ModifiedUnitInfo) * ModifiedUnitCountPatched);
+//        thisptr->unitsInfo[i].modifiedUnits.patched = modifiedUnits;
+//    }
+//
+//    return thisptr;
+//}
 game::BattleMsgData* __fastcall battleMsgDataCopyHooked(game::BattleMsgData* thisptr,
                                                         int /*%edx*/,
                                                         const game::BattleMsgData* src)
 {
     using namespace game;
 
+    BattleTurn* const newTurns = turnsOrderPatchedFactory.create();
+
+    const BattleTurn* const srcTurns = src->turnsOrder.patched;
+
     *thisptr = *src;
+    thisptr->turnsOrder.patched = newTurns;
+
+    if (srcTurns) {
+        memcpy(newTurns, srcTurns, sizeof(BattleTurn) * TurnsOrderCountPatched);
+    } else {
+        memcpy(newTurns, src->turnsOrder.original, sizeof(BattleTurn) * 13);
+        for (size_t i = 13; i < TurnsOrderCountPatched; ++i)
+            newTurns[i].unitId = invalidId;
+    }
 
     const size_t count = std::size(thisptr->unitsInfo);
     for (size_t i = 0; i < count; i++) {
@@ -225,10 +389,21 @@ game::BattleMsgData* __fastcall battleMsgDataCopyHooked(game::BattleMsgData* thi
 
     return thisptr;
 }
-
+//void __fastcall battleMsgDataDtorHooked(game::BattleMsgData* thisptr, int /*%edx*/)
+//{
+//    using namespace game;
+//
+//    for (auto& unitInfo : thisptr->unitsInfo) {
+//        modifiedUnitsPatchedFactory.destroy(unitInfo.modifiedUnits.patched);
+//        unitInfo.modifiedUnits.patched = nullptr;
+//    }
+//}
 void __fastcall battleMsgDataDtorHooked(game::BattleMsgData* thisptr, int /*%edx*/)
 {
     using namespace game;
+
+    turnsOrderPatchedFactory.destroy(thisptr->turnsOrder.patched);
+    thisptr->turnsOrder.patched = nullptr;
 
     for (auto& unitInfo : thisptr->unitsInfo) {
         modifiedUnitsPatchedFactory.destroy(unitInfo.modifiedUnits.patched);
@@ -448,6 +623,39 @@ void __stdcall updateBattleActionsHooked(const game::IMidgardObjectMap* objectMa
     updateDefendBattleAction(unitInfo, actions);
 }
 
+static const char* getAttackerDefenderName(game::IMidgardObjectMap* objectMap,
+                                           game::CMidgardID* groupId)
+{
+    using namespace game;
+
+    const auto& fn = gameFunctions();
+    const auto& rttiTypes = RttiApi::rtti();
+    const auto dynamicCast = RttiApi::get().dynamicCast;
+
+    auto obj = objectMap->vftable->findScenarioObjectById(objectMap, groupId);
+
+    switch (CMidgardIDApi::get().getType(groupId)) {
+    case IdType::Stack: {
+        auto stack = (CMidStack*)dynamicCast(obj, 0, rttiTypes.IMidScenarioObjectType,
+                                             rttiTypes.CMidStackType, 0);
+        if (!stack)
+            return "неизвестно";
+        CMidUnit* leaderUnit = fn.findUnitById(objectMap, &stack->leaderId);
+        return leaderUnit ? leaderUnit->name.string : "неизвестно";
+    }
+    case IdType::Fortification: {
+        auto fortification = static_cast<CFortification*>(obj);
+        return fortification ? fortification->name.string : "неизвестно";
+    }
+    case IdType::Ruin: {
+        auto ruin = static_cast<CMidRuin*>(obj);
+        return ruin ? ruin->title.string : "неизвестно";
+    }
+    default:
+        return "неизвестно";
+    }
+}
+
 void __fastcall beforeBattleRoundHooked(game::BattleMsgData* thisptr, int /*%edx*/)
 {
     using namespace game;
@@ -456,7 +664,29 @@ void __fastcall beforeBattleRoundHooked(game::BattleMsgData* thisptr, int /*%edx
     const auto& unitInfoApi = UnitInfoListApi::get();
     IMidgardObjectMap* objectMap = const_cast<IMidgardObjectMap*>(hooks::getObjectMap());
 
-    thisptr->currentRound++;
+    const CMidgardID* attackerPlayer = &thisptr->attackerPlayerId;
+    const CMidgardID* defenderPlayer = &thisptr->defenderPlayerId;
+
+    if (thisptr->battleStateFlags2.parts.doppelgangerRoundWasHandled){
+        clearBattleLog(*attackerPlayer);
+        clearBattleLog(*defenderPlayer);
+        const char* attackerName = getAttackerDefenderName(objectMap, &thisptr->attackerGroupId);
+        const char* defenderName = getAttackerDefenderName(objectMap, &thisptr->defenderGroupId);
+
+        hooks::addBattleLogLine(*attackerPlayer,
+                                fmt::format("\\c000;000;255;{}\\c000;000;000; нападает на \\c255;000;000;{}\\c000;000;000;", attackerName, defenderName));
+        hooks::addBattleLogLine(*defenderPlayer,
+                                fmt::format("\\c000;000;255;{}\\c000;000;000; нападает на \\c255;000;000;{}\\c000;000;000;", attackerName, defenderName));
+
+        hooks::addBattleLogLine(*attackerPlayer,fmt::format("\\c000;128;000;Раунд доппельгангеров\\c000;000;000;", thisptr->currentRound));
+        hooks::addBattleLogLine(*defenderPlayer, fmt::format("\\c000;128;000;Раунд доппельгангеров\\c000;000;000;", thisptr->currentRound));
+    }
+    else {
+        thisptr->currentRound++;
+        hooks::addBattleLogLine(*attackerPlayer, fmt::format("\\c000;128;000;Раунд {}\\c000;000;000;", thisptr->currentRound));
+        hooks::addBattleLogLine(*defenderPlayer, fmt::format("\\c000;128;000;Раунд {}\\c000;000;000;", thisptr->currentRound));
+    }
+        //thisptr->currentRound++;
 
     UnitInfoList unitList;
     unitInfoApi.constructor(&unitList);
@@ -465,7 +695,9 @@ void __fastcall beforeBattleRoundHooked(game::BattleMsgData* thisptr, int /*%edx
     for (const auto& unitInfo : unitList) {
         UnitInfo* info = battleApi.getUnitInfoById(thisptr, &unitInfo.unitId1);
         if (info) {
-            if (battleApi.getUnitStatus(thisptr, &info->unitId1, BattleStatus::Dead))
+            bool isDead = battleApi.getUnitStatus(thisptr, &info->unitId1, BattleStatus::Dead);
+            bool isRetreated = battleApi.getUnitStatus(thisptr, &info->unitId1, BattleStatus::Retreated);
+            if (isDead || isRetreated)
             {
                 auto modifiedIds = getModifiedUnitIds(info);
                 if (!modifiedIds.empty())
@@ -512,6 +744,13 @@ void __stdcall aiChooseBattleActionHooked(const game::IMidgardObjectMap* objectM
     using namespace game;
 
     const auto& chooseBattleAction{getOriginalFunctions().aiChooseBattleAction};
+    
+    // EXPERIMENTAL FUNCTION, USE IT ON OWN RISK!!!!
+    //const auto& chooseBattleAction{aiChooseBattleActionReversed};
+
+    chooseBattleAction(objectMap, battleMsgData, unitId, possibleActions, possibleTargets,
+                       battleAction, targetUnitId, attackerUnitId);
+    return;
 
     const auto& customBattleLogic{getCustomAiBattleLogic()};
     if (!customBattleLogic.customBattleLogicEnabled) {
@@ -673,21 +912,16 @@ void __fastcall setUnitFlag5Hooked(game::BattleMsgData* battleMsgData,
 {
     using namespace game;
 
-    static const auto& battleApi = BattleMsgDataApi::get();
+    UnitInfo* info = BattleMsgDataApi::get().getUnitInfoById(battleMsgData, unitId);
+    if (!info)
+        return;
 
-    if (!enabled) {
-        for (int i = 0; i < 13; i++) {
-            if (battleMsgData->turnsOrder[i].unitId == *unitId) {
-                if (battleMsgData->turnsOrder[i].attackCount > 1)
-                    return;
-                break;
-            }
-        }
+    if (gameSettings().allActionsAfterAttack) {
+        info->unitFlags.parts.attackedOnceOfTwice = false;
+        return;
     }
 
-    UnitInfo* info = battleApi.getUnitInfoById(battleMsgData, unitId);
-    if (info)
-        info->unitFlags.parts.attackedOnceOfTwice = enabled;
+    info->unitFlags.parts.attackedOnceOfTwice = enabled;
 }
 
 game::UpdateDisableResult* __stdcall updateParalyzePetrifyEffectsHooked(
@@ -881,6 +1115,664 @@ bool __stdcall shouldDisableTransformOtherHooked(game::BattleMsgData* battleMsgD
     }
 
     return isDisabled;
+}
+
+void computeUnitsInitiativeAndAttacksInBattle(game::IMidgardObjectMap* objectMap,
+                                              game::BattleMsgData* battleMsgData,
+                                              std::vector<game::TempBattleTurn>& entries)
+{
+    using namespace game;
+
+    const auto& msgDataApi = BattleMsgDataApi::get();
+    const auto& idListApi = IdListApi::get();
+
+    GlobalData** globalData = GlobalDataApi::get().getGlobalData();
+    if (!globalData || !*globalData || !(*globalData)->globalVariables)
+        return;
+
+    GlobalVariablesData* vars = (*globalData)->globalVariables->data;
+    if (!vars)
+        return;
+
+    const auto& difficulties = DifficultyLevelCategories::get();
+    const auto difficultyId = hooks::getScenarioInfo(objectMap)->gameDifficulty.id;
+
+    const auto& initiativeBonus = gameSettings().initiativeBonus;
+    unsigned int batInitValue = static_cast<unsigned int>(vars->additionalBattleIni);
+
+    if (difficultyId == difficulties.easy->id) {
+        batInitValue = initiativeBonus.easy;
+    } else if (difficultyId == difficulties.average->id) {
+        batInitValue = initiativeBonus.average;
+    } else if (difficultyId == difficulties.hard->id) {
+        batInitValue = initiativeBonus.hard;
+    } else if (difficultyId == difficulties.veryHard->id) {
+        batInitValue = initiativeBonus.veryHard;
+    }
+
+    int lowerIniValue = vars->battleLowerIni;
+
+    BattleMsgDataApi::get().beforeBattleRound(battleMsgData);
+    battleMsgData->battleStateFlags2.parts.shouldUpdateUnitEffects = true;
+
+    UnitInfoList list;
+    idListApi.constructor(reinterpret_cast<IdList*>(&list));
+    msgDataApi.getUnitInfos(battleMsgData, &list, true);
+
+    for (UnitInfoListIterator it = list.begin(); it != list.end(); ++it) {
+        const CMidgardID unitId = it->unitId1;
+
+        UnitInfo* original = msgDataApi.getUnitInfoById(battleMsgData, &unitId);
+        if (!original)
+            continue;
+
+        if (original->unitFlags.parts.retreatingAfterWait) {
+            original->unitFlags.parts.retreatingAfterWait = false;
+            continue;
+        }
+
+        if (msgDataApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Hidden))
+            continue;
+        if (msgDataApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Dead))
+            continue;
+        if (msgDataApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Retreated))
+            continue;
+        if (msgDataApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Unsummoned))
+            continue;
+
+        IAttack* attack = gameFunctions().getAttackById(objectMap, &unitId, 1, true);
+        if (!attack)
+            continue;
+
+        int attackIni = attack->vftable->getInitiative(attack);
+        int initiative = gameFunctions().generateRandomNumber(batInitValue) + attackIni;
+
+        if (msgDataApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::LowerInitiative)) {
+            initiative -= initiative * lowerIniValue / 100;
+
+            if (!msgDataApi.getUnitStatus(battleMsgData, &unitId,
+                                          BattleStatus::LowerInitiativeLong))
+                msgDataApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::LowerInitiative,
+                                         false);
+        }
+
+        // int attacksCount = (unitAttacksTwice(objectMap, &unitId) ? 1 : 0) + 1;
+        CMidUnit* unit = gameFunctions().findUnitById(objectMap, &unitId);
+        IUsSoldier* soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
+        int attacksCount = hooks::getAttackCount(soldier);
+
+        entries.push_back({unitId, initiative, attacksCount});
+    }
+
+    idListApi.destructor(reinterpret_cast<IdList*>(&list));
+}
+
+bool __stdcall addAdditionalTurnsToHealersHooked(game::IMidgardObjectMap* objectMap,
+                                                 game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+
+    const auto& msgDataApi = BattleMsgDataApi::get();
+    const auto& idListApi = IdListApi::get();
+    const auto& intSetApi = IntSetApi::get();
+
+    IdList unitIdList;
+    idListApi.constructor(&unitIdList);
+
+    /*for (int i = 0; i < 13; ++i) {
+        const CMidgardID* id = &battleMsgData->turnsOrder[i].unitId;
+        if (*id != invalidId)
+            idListApi.pushBack(&unitIdList, id);
+    }*/
+    BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battleMsgData->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        const CMidgardID* id = &turns[i].unitId;
+        if (*id != invalidId)
+            idListApi.pushBack(&unitIdList, id);
+    }
+
+    for (IdListIterator it = unitIdList.begin(); it != unitIdList.end(); ++it) {
+        const CMidgardID unitId = *it;
+        while (msgDataApi.decreaseUnitAttacks(battleMsgData, const_cast<CMidgardID*>(&unitId)))
+            ;
+    }
+
+    idListApi.destructor(&unitIdList);
+
+    battleMsgData->battleStateFlags2.parts.shouldUpdateUnitEffects = true;
+
+    std::vector<TempBattleTurn> entries;
+    computeUnitsInitiativeAndAttacksInBattle(objectMap, battleMsgData, entries);
+
+    std::stable_sort(entries.begin(), entries.end(),
+                     [](const TempBattleTurn& a, const TempBattleTurn& b) {
+                         return a.initiative > b.initiative;
+                     });
+
+    bool healingCanBeApplied = false;
+
+    for (const auto& entry : entries) {
+        int healAttackNumber = gameFunctions().getUnitHealAttackNumber(objectMap, &entry.unitId);
+        if (healAttackNumber <= 0)
+            continue;
+
+        (void)gameFunctions().getAttackById(objectMap, &entry.unitId, healAttackNumber, true);
+
+        IBatAttack* attack = gameFunctions().createBatAttackWrapper(
+            objectMap, 0, battleMsgData, const_cast<CMidgardID*>(&entry.unitId),
+            const_cast<CMidgardID*>(&entry.unitId), healAttackNumber, 0);
+        if (!attack)
+            continue;
+
+        TargetSet targetsList;
+        intSetApi.constructor(&targetsList);
+
+        attack->vftable->fillTargetsList(attack, objectMap, battleMsgData, &targetsList);
+
+        bool healHasTargets = (targetsList.length > 0);
+
+        intSetApi.destructor(&targetsList);
+        attack->vftable->destructor(attack, true);
+
+        if (healHasTargets) {
+            CMidUnit* unit = gameFunctions().findUnitById(objectMap, &entry.unitId);
+            IUsSoldier* soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
+            int attacks = hooks::getAttackCount(soldier);
+            msgDataApi.addBattleTurn(battleMsgData, const_cast<CMidgardID*>(&entry.unitId),
+                                     static_cast<char>(attacks));
+            healingCanBeApplied = true;
+        }
+    }
+
+    return healingCanBeApplied;
+}
+
+bool CheckAndProcessUnitDeath(game::IMidgardObjectMap* objectMap, game::BattleMsgData* battleMsgData, game::CMidgardID* unitId)
+{
+    using namespace game;
+
+    static const auto& battleApi = BattleMsgDataApi::get();
+
+    CMidUnit* unit;
+    bool result = false;
+
+    unit = gameFunctions().findUnitById(objectMap, unitId);
+
+    int hp = unit->currentHp;
+
+    if (hp <= 0)
+    {
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Dead, 1);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::XpCounted, 1);
+
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BoostDamageLvl1, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BoostDamageLvl2, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BoostDamageLvl3, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BoostDamageLvl4, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BoostDamageLong, 0);
+
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::LowerDamageLvl1, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::LowerDamageLvl2, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::LowerDamageLong, 0);
+
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::LowerInitiative, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::LowerInitiativeLong, 0);
+
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Poison, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::PoisonLong, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Frostbite, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::FrostbiteLong, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Blister, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::BlisterLong, 0);
+
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Retreat, 0);
+        battleApi.setUnitStatus(battleMsgData, unitId, BattleStatus::Defend, 0);
+
+        while (BattleMsgDataApi::get().decreaseUnitAttacks(battleMsgData, unitId));
+
+        result = true;
+    }
+
+    return result;
+}
+
+// Save battleMsgData for future
+int __fastcall startBattleHooked(game::IMidMsgSender* thisptr,
+                                 int /*%edx*/,
+                                 bool duelMode,
+                                 const game::CMidgardID* attackerGroupId,
+                                 const game::CMidgardID* defenderGroupId)
+{
+    using namespace game;
+
+    int result = getOriginalFunctions().startBattle(thisptr, duelMode, attackerGroupId,
+                                                    defenderGroupId);
+
+    clearServerBattleMsgData();
+
+    return result;
+}
+
+game::BattleMsgData* __fastcall initWithDataHooked(game::BattleMsgData* battleMsgData,
+                                                   int /*%edx*/,
+                                                   const game::IMidgardObjectMap* objectMap,
+                                                   const game::CMidgardID* stackAttackerId,
+                                                   const game::CMidgardID* stackDefenderId)
+{
+    using namespace game;
+
+    BattleMsgData* result = getOriginalFunctions().initWithData(battleMsgData, objectMap, stackAttackerId, stackDefenderId);
+
+    setServerBattleMsgData(result);
+
+    return result;
+}
+
+//void __fastcall battleMsgDataCopyTurnsOrderIdsToListHooked(game::BattleMsgData* thisptr,
+//                                                     game::IdList* unitIdList)
+//{
+//    using namespace game;
+//
+//    IdListApi::get().clear(unitIdList);
+//
+//    const BattleTurn* turns = thisptr->turnsOrder;
+//    int count = static_cast<int>(TurnsOrderCountPatched);
+//    if (!turns) {
+//        turns = thisptr->turnsOrder;
+//        count = 13;
+//    }
+//
+//    for (int i = 0; i < count; ++i) {
+//        if (turns[i].unitId.value != invalidId.value) {
+//            IdListApi::get().pushBack(unitIdList, &turns[i].unitId);
+//        }
+//    }
+//}
+
+void __fastcall copyTurnsOrderIdsToListHooked(game::BattleMsgData* thisptr,
+                                              int /*%edx*/,
+                                                        game::IdList* unitIdList)
+{
+    using namespace game;
+
+    const auto& listApi = IdListApi::get();
+    const auto& idApi = CMidgardIDApi::get();
+
+    listApi.clear(unitIdList);
+
+    const BattleTurn* turns = thisptr->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = thisptr->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        if (turns[i].unitId.value != invalidId.value) {
+            CMidgardID id;
+            CMidgardID* unitId = idApi.validateId(&id, turns[i].unitId);
+            listApi.pushBack(unitIdList, unitId);
+        }
+    }
+}
+
+signed int __fastcall giveAttackHooked(game::BattleMsgData* thisptr,
+                                       int /*%edx*/,
+                                    game::CMidgardID* unitId,
+                                    char attacksCount,
+                                    int lastIndex)
+{
+    using namespace game;
+
+    BattleTurn* turns = thisptr->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = thisptr->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = count - 1; i > lastIndex; --i)
+        turns[i] = turns[i - 1];
+
+    turns[lastIndex].unitId = *unitId;
+    turns[lastIndex].attackCount = attacksCount;
+
+    return lastIndex;
+}
+
+void __fastcall clearTurnsOrderHooked(game::BattleMsgData* thisptr, int /*%edx*/)
+{
+    using namespace game;
+
+    BattleTurn* turns = thisptr->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = thisptr->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        turns[i].unitId = invalidId;
+        turns[i].attackCount = 0;
+    }
+}
+
+void removeDeadUnitsAttacks(game::IMidgardObjectMap* objectMap,
+                            game::IdList* unitIdList,
+                            game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+    const auto& listApi = IdListApi::get();
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& fn = gameFunctions();
+
+    for (IdListIterator it = unitIdList->begin(); it != unitIdList->end();) {
+        const CMidgardID unitId = *it;
+        CMidUnit* unit = fn.findUnitById(objectMap, &unitId);
+
+        if (!unit || unit->currentHp <= 0) {
+            while (battleApi.decreaseUnitAttacks(battleMsgData, &unitId))
+                ;
+            IdListIterator next = it;
+            ++next;
+            listApi.erase(unitIdList, it);
+            it = next;
+        } else {
+            ++it;
+        }
+    }
+}
+
+bool unitsHaveBattleTurns(game::IMidgardObjectMap* objectMap, game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+    const auto& listApi = IdListApi::get();
+    const auto& battleApi = BattleMsgDataApi::get();
+
+    IdList unitIdList;
+    listApi.constructor(&unitIdList);
+    battleApi.copyTurnsOrderIdsToList(battleMsgData, &unitIdList);
+    removeDeadUnitsAttacks(objectMap, &unitIdList, battleMsgData);
+
+    const bool notEmpty = unitIdList.length != 0;
+    listApi.destructor(&unitIdList);
+    return notEmpty;
+}
+
+void clearDotStatuses(game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& listApi = UnitInfoListApi::get();
+
+    UnitInfoList list;
+    listApi.constructor(&list);
+    battleApi.getUnitInfos(battleMsgData, &list, /*filterHidden*/ false);
+
+    for (auto& info : list) {
+        const CMidgardID unitId = info.unitId1;
+
+        if (battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Poison)) {
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Poison, false);
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::PoisonLong, false);
+        }
+        if (battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Frostbite)) {
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Frostbite, false);
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::FrostbiteLong, false);
+        }
+        if (battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Blister)) {
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Blister, false);
+            battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::BlisterLong, false);
+        }
+
+        UnitInfo* ui = battleApi.getUnitInfoById(battleMsgData, &unitId);
+        if (ui) {
+            ui->poisonAppliedRound = 0;
+            ui->frostbiteAppliedRound = 0;
+            ui->blisterAppliedRound = 0;
+        }
+    }
+
+    listApi.destructor(&list);
+}
+
+bool isBattleRoundEqualToBatRound(game::IMidgardObjectMap* objectMap,
+                                  game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+    const auto& listApi = IdListApi::get();
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& fn = gameFunctions();
+
+    IdList unitIdList;
+    listApi.constructor(&unitIdList);
+    battleApi.copyTurnsOrderIdsToList(battleMsgData, &unitIdList);
+
+    bool result = false;
+
+    if (unitIdList.length == 0) {
+        const bool fastBattle = battleMsgData->battleStateFlags.parts.fastBattle;
+
+        const bool anyHuman = fn.isGroupOwnerPlayerHuman(objectMap, &battleMsgData->attackerGroupId)
+                              || fn.isGroupOwnerPlayerHuman(objectMap,
+                                                            &battleMsgData->defenderGroupId);
+
+        if (fastBattle || !anyHuman) {
+            GlobalData** globalData = GlobalDataApi::get().getGlobalData();
+            if (globalData && *globalData && (*globalData)->globalVariables) {
+                GlobalVariablesData* vars = (*globalData)->globalVariables->data;
+                if (vars)
+                    result = battleMsgData->currentRound == vars->batRound;
+            }
+        }
+    }
+
+    listApi.destructor(&unitIdList);
+    return result;
+}
+
+int __stdcall postProcessBattleAfterTurnHooked(game::IMidgardObjectMap* objectMap,
+                                               game::BattleMsgData* battleMsgData)
+{
+    using namespace game;
+
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& batApi = CBatLogicApi::get();
+    const auto& listApi = UnitInfoListApi::get();
+
+    int continueBattle = 0;
+
+    if (unitsHaveBattleTurns(objectMap, battleMsgData)) {
+        if (!countUnitsThatCanFight(battleMsgData, true)
+            || (continueBattle = countUnitsThatCanFight(battleMsgData, false)) == 0) {
+            if (battleMsgData->battleStateFlags.parts.afterBattle) {
+                continueBattle = unitsHaveBattleTurns(objectMap, battleMsgData);
+                if (continueBattle)
+                    return continueBattle;
+                battleMsgData->battleStateFlags.parts.afterBattle = false;
+            } else if (battleApi.addAdditionalTurnsToHealers(objectMap, battleMsgData)) {
+                clearDotStatuses(battleMsgData);
+                battleMsgData->battleStateFlags.parts.afterBattle = true;
+                return unitsHaveBattleTurns(objectMap, battleMsgData);
+            }
+            batApi.updateUnitsBattleXp(objectMap, battleMsgData);
+        }
+    } else {
+        battleMsgData->battleStateFlags.parts.afterBattle = false;
+        batApi.updateUnitsBattleXp(objectMap, battleMsgData);
+
+        const bool equalToBatRound = isBattleRoundEqualToBatRound(objectMap, battleMsgData);
+        battleApi.randomizeUnitTurnSequence(objectMap, battleMsgData);
+
+        continueBattle = unitsHaveBattleTurns(objectMap, battleMsgData);
+
+        if (continueBattle && equalToBatRound) {
+            UnitInfoList list;
+            listApi.constructor(&list);
+            battleApi.getUnitInfos(battleMsgData, &list, true);
+
+            for (auto& unitInfo : list) {
+                if (!unitInfo.unitFlags.parts.attacker)
+                    continue;
+
+                const CMidgardID unitId = unitInfo.unitId1;
+
+                if (!battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Dead)
+                    && !battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Retreated)
+                    && !battleApi.getUnitStatus(battleMsgData, &unitId, BattleStatus::Hidden)) {
+                    battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Retreat, true);
+                    battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Paralyze, false);
+                    battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::Petrify, false);
+                    battleApi.setUnitStatus(battleMsgData, &unitId, BattleStatus::DisableLong,
+                                            false);
+                }
+            }
+
+            listApi.destructor(&list);
+        }
+    }
+
+    return continueBattle;
+}
+
+// ??? ApplyCBatAttackPoisonEffect ????????????????????????????????????????
+void applyCBatAttackPoisonEffect(game::IMidgardObjectMap* objectMap,
+                                                 game::CMidgardID* unitId,
+                                                 game::BattleMsgData* battleMsgData,
+                                                 game::CResultSender* resultSender)
+{
+    using namespace game;
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& idListApi = IdListApi::get();
+    const auto& fn = gameFunctions();
+
+    const bool isAttacker = battleApi.isUnitAttacker(battleMsgData, unitId);
+
+    BattleAttackInfo* innerInfo = new BattleAttackInfo{};
+    allocAndInitBattleAttackInfo(*innerInfo, unitId, isAttacker,
+                                 /*effect*/ 6, /*attackNumber*/ 1, &emptyId);
+    idListApi.constructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+
+    BattleAttackInfo* batAttackStatePtr = innerInfo;
+
+    LAttackClass* attackClass = nullptr;
+    if (IAttack* attack = fn.getAttackById(objectMap, unitId, 1, true))
+        attackClass = attack->vftable->getAttackClass(attack);
+
+    // CreateBattleAttackEffect(0, unitId) ? CBatAttackPoisonEffect
+    IBatAttack* poisonAttack = createBattleAttackEffect(0, unitId);
+    poisonAttack->vftable->onHit(poisonAttack, objectMap, battleMsgData, unitId,
+                                 &batAttackStatePtr);
+
+    resultSender->vftable->sendBattleResultMsg(resultSender, objectMap, battleMsgData,
+                                               reinterpret_cast<const BattleAttackInfo*>(
+                                                   &batAttackStatePtr),
+                                               attackClass);
+
+    poisonAttack->vftable->destructor(poisonAttack, true);
+
+    idListApi.destructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+    delete innerInfo;
+}
+
+// ??? ApplyCBatAttackFrostbiteEffect ?????????????????????????????????????
+void applyCBatAttackFrostbiteEffect(game::IMidgardObjectMap* objectMap,
+                                                    game::CMidgardID* unitId,
+                                                    game::BattleMsgData* battleMsgData,
+                                                    game::CResultSender* resultSender)
+{
+    using namespace game;
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& idListApi = IdListApi::get();
+    const auto& fn = gameFunctions();
+
+    const bool isAttacker = battleApi.isUnitAttacker(battleMsgData, unitId);
+
+    BattleAttackInfo* innerInfo = new BattleAttackInfo{};
+    allocAndInitBattleAttackInfo(*innerInfo, unitId, isAttacker,
+                                 /*effect*/ 7, /*attackNumber*/ 1, &emptyId);
+    idListApi.constructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+
+    BattleAttackInfo* batAttackStatePtr = innerInfo;
+
+    LAttackClass* attackClass = nullptr;
+    if (IAttack* attack = fn.getAttackById(objectMap, unitId, 1, true))
+        attackClass = attack->vftable->getAttackClass(attack);
+
+    // CreateBattleAttackEffect(1, unitId) ? CBatAttackFrostbiteEffect
+    IBatAttack* frostbiteAttack = createBattleAttackEffect(1, unitId);
+    frostbiteAttack->vftable->onHit(frostbiteAttack, objectMap, battleMsgData, unitId,
+                                    &batAttackStatePtr);
+
+    resultSender->vftable->sendBattleResultMsg(resultSender, objectMap, battleMsgData,
+                                               reinterpret_cast<const BattleAttackInfo*>(
+                                                   &batAttackStatePtr),
+                                               attackClass);
+
+    frostbiteAttack->vftable->destructor(frostbiteAttack, true);
+
+    idListApi.destructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+    delete innerInfo;
+}
+
+// ??? ApplyCBatAttackBlisterEffect ???????????????????????????????????????
+void applyCBatAttackBlisterEffect(game::IMidgardObjectMap* objectMap,
+                                  game::CMidgardID* unitId,
+                                  game::BattleMsgData* battleMsgData,
+                                  game::CResultSender* resultSender)
+{
+    using namespace game;
+    const auto& battleApi = BattleMsgDataApi::get();
+    const auto& idListApi = IdListApi::get();
+    const auto& fn = gameFunctions();
+
+    const bool isAttacker = battleApi.isUnitAttacker(battleMsgData, unitId);
+
+    BattleAttackInfo* innerInfo = new BattleAttackInfo{};
+    allocAndInitBattleAttackInfo(*innerInfo, unitId, isAttacker,
+                                 /*effect*/ 8, /*attackNumber*/ 1, &emptyId);
+    idListApi.constructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+
+    BattleAttackInfo* batAttackStatePtr = innerInfo;
+
+    LAttackClass* attackClass = nullptr;
+    if (IAttack* attack = fn.getAttackById(objectMap, unitId, 1, true))
+        attackClass = attack->vftable->getAttackClass(attack);
+
+    // CreateBattleAttackEffect(2, unitId) ? CBatAttackBlisterEffect
+    IBatAttack* blisterAttack = createBattleAttackEffect(2, unitId);
+    blisterAttack->vftable->onHit(blisterAttack, objectMap, battleMsgData, unitId,
+                                  &batAttackStatePtr);
+
+    resultSender->vftable->sendBattleResultMsg(resultSender, objectMap, battleMsgData,
+                                               reinterpret_cast<const BattleAttackInfo*>(
+                                                   &batAttackStatePtr),
+                                               attackClass);
+
+    blisterAttack->vftable->destructor(blisterAttack, true);
+
+    idListApi.destructor(reinterpret_cast<IdList*>(&innerInfo->unitsInfo));
+    delete innerInfo;
+}
+
+////////////////////////
+game::BattleMsgData* getServerBattleMsgData()
+{
+    return g_serverBattleMsgData.load(std::memory_order_acquire);
+}
+void setServerBattleMsgData(game::BattleMsgData* m)
+{
+    g_serverBattleMsgData.store(m, std::memory_order_release);
+}
+void clearServerBattleMsgData()
+{
+    g_serverBattleMsgData.store(nullptr, std::memory_order_release);
 }
 
 } // namespace hooks

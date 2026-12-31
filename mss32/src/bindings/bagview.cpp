@@ -43,7 +43,7 @@ void BagView::bind(sol::state& lua)
     bagView["position"] = sol::property(&BagView::getPosition);
     bagView["image"] = sol::property(&BagView::getImage);
     bagView["inventory"] = sol::property(&BagView::getInventoryItems);
-    bagView["AddItem"] = sol::overload<>(&BagView::addItem, &BagView::addItemByString);
+    bagView["AddItem"] = sol::overload(&BagView::addItem, &BagView::addItemByString);
 }
 
 IdView BagView::getId() const

@@ -27,6 +27,8 @@ namespace game::CBatLogicApi {
 static std::array<Api, 3> functions = {{
     // Akella
     Api{
+        (Api::Constructor)0x625200,
+        (Api::Destructor)0x62522B,
         (Api::BattleTurn)0x625cda,
         (Api::UpdateGroupsIfBattleIsOver)0x62a9fc,
         (Api::IsBattleOver)0x62b3de,
@@ -38,9 +40,16 @@ static std::array<Api, 3> functions = {{
         (Api::ApplyCBatAttackGroupBattleCount)0x62b13e,
         (Api::RestoreLeaderPositionsAfterDuel)0x62b1d1,
         (Api::UpdateUnitsBattleXp)0x626dab,
+        (Api::PostProcessBattleAfterTurn)0x627D5C,
+        (Api::ClearUnitStateParalyzePetrifyRandom)0x627396,
+        (Api::UpdateUnitsBattleEffects)0x6294BA,
+        (Api::HandleDoppelgangerRound)0x62A57C,
+        (Api::GetFirstValidTurnUnitId)0x625868,
     },
     // Russobit
     Api{
+        (Api::Constructor)0x625200,
+        (Api::Destructor)0x62522B,
         (Api::BattleTurn)0x625cda,
         (Api::UpdateGroupsIfBattleIsOver)0x62a9fc,
         (Api::IsBattleOver)0x62b3de,
@@ -52,9 +61,16 @@ static std::array<Api, 3> functions = {{
         (Api::ApplyCBatAttackGroupBattleCount)0x62b13e,
         (Api::RestoreLeaderPositionsAfterDuel)0x62b1d1,
         (Api::UpdateUnitsBattleXp)0x626dab,
+        (Api::PostProcessBattleAfterTurn)0x627D5C,
+        (Api::ClearUnitStateParalyzePetrifyRandom)0x627396,
+        (Api::UpdateUnitsBattleEffects)0x6294BA,
+        (Api::HandleDoppelgangerRound)0x62A57C,
+        (Api::GetFirstValidTurnUnitId)0x625868,
     },
     // Gog
     Api{
+        (Api::Constructor)0x623D40,
+        (Api::Destructor)0x623D6B,
         (Api::BattleTurn)0x62481a,
         (Api::UpdateGroupsIfBattleIsOver)0x62953c,
         (Api::IsBattleOver)0x629f1e,
@@ -66,6 +82,11 @@ static std::array<Api, 3> functions = {{
         (Api::ApplyCBatAttackGroupBattleCount)0x629c7e,
         (Api::RestoreLeaderPositionsAfterDuel)0x629d11,
         (Api::UpdateUnitsBattleXp)0x6258eb,
+        (Api::PostProcessBattleAfterTurn)0x62689C,
+        (Api::ClearUnitStateParalyzePetrifyRandom)0x625ED6,
+        (Api::UpdateUnitsBattleEffects)0x627FFA,
+        (Api::HandleDoppelgangerRound)0x6290BC,
+        (Api::GetFirstValidTurnUnitId)0x6243A8,
     }
 }};
 

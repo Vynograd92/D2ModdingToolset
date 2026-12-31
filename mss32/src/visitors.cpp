@@ -63,6 +63,10 @@ std::array<Api, 4> functions = {{
         (Api::ChangeSiteAiPriority)nullptr,
         (Api::EraseStack)0x5e8e11,
         (Api::ChangeStackLeader)0x5E8AC0,
+        (Api::ChangeVillageSize)0x5E859C,
+        (Api::ChangeStackOrder)0x5E941B,
+        (Api::CreateBag)0x5e834e,
+        (Api::CreateMountain)0x5E9F99,
     },
     // Russobit
     Api{
@@ -102,6 +106,10 @@ std::array<Api, 4> functions = {{
         (Api::ChangeSiteAiPriority)nullptr,
         (Api::EraseStack)0x5e8e11,
         (Api::ChangeStackLeader)0x5E8AC0,
+        (Api::ChangeVillageSize)0x5E859C,
+        (Api::ChangeStackOrder)0x5E941B,
+        (Api::CreateBag)0x5e834e,
+        (Api::CreateMountain)0x5E9F99,
     },
     // Gog
     Api{
@@ -141,6 +149,11 @@ std::array<Api, 4> functions = {{
         (Api::ChangeSiteAiPriority)nullptr,
         (Api::EraseStack)0x5e7b10,
         (Api::ChangeStackLeader)0x5e77bf,
+        (Api::ChangeVillageSize)0x5E729B,
+        (Api::ChangeStackOrder)0x5E811A,
+        (Api::CreateBag)0x5e704d,
+        (Api::CreateMountain)0x5E8C98, //TODO
+
     },
     // Scenario Editor
     Api{
@@ -178,8 +191,14 @@ std::array<Api, 4> functions = {{
         (Api::ChangeSiteInfo)0x4eadb9,
         (Api::ChangeSiteImage)0x4eae6a,
         (Api::ChangeSiteAiPriority)0x4eaeb8,
-        (Api::EraseStack)0x4e9987,
+        //(Api::EraseStack)0x4e9987,
+        (Api::EraseStack)0x4eac24,
         (Api::ChangeStackLeader)0x4eaa5c,
+        (Api::ChangeVillageSize)0x4EA709,
+        (Api::ChangeStackOrder)0x4EB598,
+        (Api::CreateBag)0x4e9f8b,
+        (Api::CreateMountain)0, //TODO
+
     },
 }};
 // clang-format on

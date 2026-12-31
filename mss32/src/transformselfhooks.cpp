@@ -49,6 +49,7 @@
 #include <batattackutils.h>
 #include <hooks.h>
 #include <attackparams.h>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -218,7 +219,25 @@ void giveFreeTransformSelfAttack(game::IMidgardObjectMap* objectMap,
     }
     freeTransformSelf.used = true;
 
-    for (auto& turn : battleMsgData->turnsOrder) {
+    /*for (auto& turn : battleMsgData->turnsOrder) {
+        if (turn.unitId == unit->id) {
+            const auto soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
+            bool attackTwice = soldier && soldier->vftable->getAttackTwice(soldier);
+            turn.attackCount += getTransformSelfFreeAttackNumber(freeTransformSelf.turnCount,
+                                                                 turn.attackCount - 1,
+                                                                 prevAttackTwice, attackTwice);
+            break;
+        }
+    }*/
+    BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battleMsgData->turnsOrder.original;
+        count = 13;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        BattleTurn& turn = turns[i];
         if (turn.unitId == unit->id) {
             const auto soldier = gameFunctions().castUnitImplToSoldier(unit->unitImpl);
             bool attackTwice = soldier && soldier->vftable->getAttackTwice(soldier);
@@ -271,11 +290,12 @@ void __fastcall transformSelfAttackOnHitHooked(game::CBatAttackTransformSelf* th
 
     CMidUnit* attackerUnit = fn.findUnitById(objectMap, &thisptr->unitId);
     bindings::AttackHitParamsView params;
-    params.attacker = attackerUnit;
-    params.target = const_cast<CMidUnit*>(targetUnit);
+    params.attacker = &thisptr->unitId;
+    params.target = targetUnitId;
     params.attack = thisptr->attack;
     params.attackClass = "TransformSelf";
     params.miss = false;
+    params.attackNumber = thisptr->attackNumber;
 
     callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -396,6 +416,9 @@ void __fastcall transformSelfAttackOnHitHooked(game::CBatAttackTransformSelf* th
     info.unitId = *targetUnitId;
     info.unitImplId = targetUnitImplId;
     BattleAttackInfoApi::get().addUnitInfo(&(*attackInfo)->unitsInfo, &info);
+
+    params.transformTo = fn.castUnitImplToSoldier(getUnitImpl(&transformImplId));
+    logHitAttack(&params, battleMsgData);
 
     const auto& battle = BattleMsgDataApi::get();
     battle.removeTransformStatuses(targetUnitId, battleMsgData);

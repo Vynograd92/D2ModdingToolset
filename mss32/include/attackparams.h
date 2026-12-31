@@ -3,6 +3,7 @@
 
 #include "attackview.h"
 #include "unitview.h"
+#include "itemview.h"
 #include <sol/sol.hpp>
 #include <map>
 #include <battlemsgdata.h>
@@ -13,10 +14,11 @@ namespace sol {
 
 namespace game {
     struct CMidUnit;
+    struct IUsSoldier;
     struct IMidgardObjectMap;
     struct BattleMsgData;
     struct IAttack;
-} // namespace game
+    } // namespace game
 
 namespace bindings {
 
@@ -35,6 +37,7 @@ namespace bindings {
             void setDrain(sol::object dmg);
             void setDrainHealPercent(sol::object dmg);
             void setHeal(sol::object dmg);
+            void setXp(sol::object value);
             void setAttackLevel(sol::object dmg);
             void setAttackCount(sol::object value);
             void setFastRetreat(sol::object value);
@@ -43,14 +46,14 @@ namespace bindings {
             void setMiss(sol::object value);
             void setIsLong(sol::object value);
 
-            sol::table getModifiers(sol::this_state L);
             void addModifier(const std::string& modifierId);
             void removeModifier(const std::string& modifierId);
 
-            game::CMidUnit* attacker = nullptr;
-            game::CMidUnit* target = nullptr;
+            game::CMidgardID* attacker = nullptr;
+            game::CMidgardID* target = nullptr;
             game::IAttack* attack = nullptr;
             std::string attackClass = "none";
+            int attackNumber = 1;
 
             // Damage
             int damage = 0;
@@ -68,14 +71,19 @@ namespace bindings {
             int attackCount = 0;
 
             // BestowWard
-            std::vector<const game::CMidgardID*> modifierIds;
-
+            //std::vector<const game::CMidgardID*> modifierIds;
+            std::vector<game::CMidgardID> modifierIds;
+            
             // Retreat
             bool fastRetreat = false;
+
+            //Transform (impl)
+            game::IUsSoldier* transformTo = nullptr;
 
             // Potion
             bool isRevive = false;
             bool isTemp = false;
+            int xp = 0;
             game::CMidgardID* itemId = nullptr;
 
             // Other
@@ -84,12 +92,15 @@ namespace bindings {
             bool miss = false;
             bool blockAttack = false;
 
-            UnitView getAttacker() const;
-            UnitView getTarget() const;
-            AttackView getAttack() const;
-            IdView getItemId() const;
+            std::optional<UnitView> getAttacker() const;
+            std::optional<UnitView> getTarget() const;
+            std::optional<AttackView> getAttack() const;
+            std::optional<IdView> getItemId() const;
             std::string getAttackClass() const;
+            std::optional<ItemView> getItem() const;
             void setTarget(sol::object value);
+
+            std::vector<ModifierView> getModifiers() const;
     };
 
 } // namespace bindings

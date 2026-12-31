@@ -136,6 +136,15 @@ struct BattleTurn
 
 assert_size(BattleTurn, 8);
 
+static const size_t TurnsOrderCountPatched = 26;
+
+union TurnsOrderPatched
+{
+    BattleTurn original[13];
+    BattleTurn* patched;
+    char padding[104];
+};
+
 /** Additional unit statuses and information packed in single byte. */
 union UnitFlags
 {
@@ -185,16 +194,18 @@ struct UnitInfo
     //DotInfo dotInfo;
 
     //Extra params
-    int16_t poisonDamage = 0;
-    int16_t frostbiteDamage = 0;
-    int16_t blisterDamage = 0;
-    int16_t extraAttackCount = 0;
+    uint16_t poisonAppliedDamage = 0;
+    uint16_t frostbiteAppliedDamage = 0;
+    uint16_t blisterAppliedDamage = 0;
+    //uint16_t extraAttackCount = 0;
+    char padding[2];
 
-    int poisonAppliedDamage = 0;
+    CMidgardID poisonAppliedUnit = game::emptyId;
     /** Id of attack that applied frostbite effect. */
-    int frostbiteAppliedDamage = 0;
+    CMidgardID frostbiteAppliedUnit = game::emptyId;
     /** Id of attack that applied blister effect. */
-    int blisterAppliedDamage = 0;
+    CMidgardID blisterAppliedUnit = game::emptyId;
+
     /** Bitmask with values for each of LAttackSource. */
     AttackSourceImmunityStatusesPatched attackSourceImmunityStatuses;
     /** Bitmask with values for each of LAttackClass. */
@@ -292,7 +303,8 @@ struct BattleMsgData
      */
     UnitInfo unitsInfo[22];
     /** Order of turns in a single battle round. 12 for units and 1 reserved? */
-    BattleTurn turnsOrder[13];
+    //BattleTurn turnsOrder[13];
+    TurnsOrderPatched turnsOrder;
     CMidgardID attackerGroupId;
     /** Can be id of a stack, fortification or ruin. */
     CMidgardID defenderGroupId;
@@ -347,6 +359,14 @@ struct UpdateDisableResult
     bool isLong;
 };
 
+struct TempBattleTurn
+{
+    game::CMidgardID unitId;
+    int initiative;
+    int attacksCount;
+};
+assert_size(TempBattleTurn, 12);
+
 namespace BattleMsgDataApi {
 
 struct Api
@@ -378,7 +398,7 @@ struct Api
                                                 std::int16_t value);
     SetUnitInt16Value setUnitHp;
 
-    /** Checks if unit is dead, updates UnitInfo::unitStatuses accordingly. */
+    /** Checks if unit is dead, updates UnitInfo::unitStatuses accordingly. CheckAndProcessUnitDeath.*/
     using CheckUnitDeath = void(__stdcall*)(const IMidgardObjectMap* objectMap,
                                             BattleMsgData* battleMsgData,
                                             const CMidgardID* unitId);
@@ -631,7 +651,7 @@ struct Api
 
     using GetUnitInfos = void(__thiscall*)(const BattleMsgData* thisptr,
                                            UnitInfoList* value,
-                                           bool a3);
+                                           bool filterHidden);
     GetUnitInfos getUnitInfos;
 
     /**
@@ -703,7 +723,7 @@ struct Api
                                                                bool targetsAreAllies);
     AlliesNotPreventingAdjacentAttack alliesNotPreventingAdjacentAttack;
 
-    using GiveAttack = void(__thiscall*)(BattleMsgData* thistr,
+    using GiveAttack = signed int(__thiscall*)(BattleMsgData* thistr,
                                          const CMidgardID* unitId,
                                          char attackCount,
                                          int lastIndex);
@@ -797,6 +817,29 @@ struct Api
     using CheckLongEffectDuration = bool(__stdcall*)(int roundsPassed);
     CheckLongEffectDuration checkLongEffectDuration;
 
+    using AddBattleTurn = void(__thiscall*)(BattleMsgData* thisptr,
+                                            const CMidgardID* unitId,
+                                            char attacksCount);
+    AddBattleTurn addBattleTurn;
+
+    using RandomizeUnitTurnSequence = void(__stdcall*)(IMidgardObjectMap* objectMap, BattleMsgData* battleMsgData);
+    RandomizeUnitTurnSequence randomizeUnitTurnSequence;
+
+    using AddAdditionalTurnsToHealers = bool(__stdcall*)(IMidgardObjectMap* objectMap,
+                                                         BattleMsgData* battleMsgData);
+    AddAdditionalTurnsToHealers addAdditionalTurnsToHealers;
+    
+    using InitWithData = BattleMsgData*(__thiscall*)(BattleMsgData* battleMsgData,
+                                                     const IMidgardObjectMap* objectMap,
+                                                     const CMidgardID* stackAttackerId,
+                                                     const CMidgardID* stackDefenderId);
+    InitWithData initWithData;
+
+    using CopyTurnsOrderIdsToList = void(__thiscall*)(game::BattleMsgData* thisptr, game::IdList* unitIdList);
+    CopyTurnsOrderIdsToList copyTurnsOrderIdsToList;
+
+    using ClearTurnsOrder = void(__thiscall*)(game::BattleMsgData* thisptr);
+    ClearTurnsOrder clearTurnsOrder;
 };
 
 Api& get();

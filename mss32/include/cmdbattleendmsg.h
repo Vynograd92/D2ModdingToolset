@@ -39,6 +39,11 @@ namespace CCmdBattleEndMsgApi {
 
 struct Api
 {
+    using Constructor = CCmdBattleEndMsg*(__thiscall*)(CCmdBattleEndMsg* thisptr,
+                                                       const BattleMsgData* battleMsgData,
+                                                       const CMidgardID* winnerGroupId);
+    Constructor constructor;
+
     using Destructor = void(__thiscall*)(CCmdBattleEndMsg* thisptr);
     Destructor destructor;
 };

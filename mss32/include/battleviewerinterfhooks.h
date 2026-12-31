@@ -58,6 +58,8 @@ void __fastcall batBigFaceUpdateHooked(game::CBatBigFace* thisptr,
                                        const game::BattleMsgData* battleMsgData);
 
 void requestUnitVisualUpdate(const game::CMidgardID& unitId);
+
+void __fastcall assignButtonCallbacksHooked(game::CBattleViewerInterf* thisptr, int /*edx*/);
 } // namespace hooks
 
 #endif // BATTLEVIEWERINTERFHOOKS_H

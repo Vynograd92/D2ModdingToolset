@@ -28,7 +28,10 @@
 #include "ussoldier.h"
 #include "usunit.h"
 #include "visitors.h"
-#include <vector>
+#include "battleloginterf.h"
+#include "gameutils.h"
+#include "midplayer.h"
+#include "fmt/format.h"
 
 namespace hooks {
 
@@ -61,6 +64,21 @@ void __fastcall untransformEffectAttackOnHitHooked(game::CBatAttackUntransformEf
     }
 
     const auto& fn = gameFunctions();
+    const auto& battle = BattleMsgDataApi::get();
+
+    const char* BLUE = "\\c000;000;255;";
+    const char* RED = "\\c255;000;000;";
+    const char* BLACK = "\\c000;000;000;";
+
+    auto colorUnit = [&](const CMidgardID* id, const CMidUnit* unit,
+                         const char* fallback) -> std::string {
+        const char* name = unit ? getUnitName(unit) : nullptr;
+        if (!name)
+            return fmt::format("{}{}{}", BLACK, fallback, BLACK);
+
+        const char* color = battle.isUnitAttacker(battleMsgData, id) ? BLUE : RED;
+        return fmt::format("{}{}{}", color, name, BLACK);
+    };
 
     const CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
     const CMidgardID targetUnitImplId{targetUnit->unitImpl->id};
@@ -80,15 +98,18 @@ void __fastcall untransformEffectAttackOnHitHooked(game::CBatAttackUntransformEf
     info.unitImplId = targetUnitImplId;
     BattleAttackInfoApi::get().addUnitInfo(&(*attackInfo)->unitsInfo, &info);
 
-    const auto& battle = BattleMsgDataApi::get();
     battle.removeTransformStatuses(targetUnitId, battleMsgData);
 
-    if (targetUnit->keepHp)
-    {
+    if (targetUnit->keepHp) {
         visitors.changeUnitHp(targetUnitId, (currHp - targetUnit->currentHp), objectMap, true);
         battle.setUnitHp(battleMsgData, targetUnitId, currHp);
     } else
         battle.setUnitHp(battleMsgData, targetUnitId, targetUnit->currentHp);
+
+    const CMidPlayer* player = getPlayerByUnitId(objectMap, targetUnitId);
+    std::string msg = fmt::format("\"{}\" ���������������� �������",
+                                  colorUnit(targetUnitId, targetUnit, "(����������� ����)"));
+    addBattleLogLine(player->id, msg);
 }
 
 void requestUntransformEffect(const game::CMidgardID& unitId, const game::CMidgardID& unitImplId)

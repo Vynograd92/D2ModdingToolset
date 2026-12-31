@@ -43,6 +43,7 @@
 #include "attackparams.h"
 #include "hooks.h"
 #include <batattackutils.h>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -235,11 +236,12 @@ void __fastcall doppelgangerAttackOnHitHooked(game::CBatAttackDoppelganger* this
     const CMidUnit* unit = fn.findUnitById(objectMap, &thisptr->unitId);
 
     bindings::AttackHitParamsView params;
-    params.attacker = const_cast<CMidUnit*>(unit);
-    params.target = const_cast<CMidUnit*>(targetUnit);
+    params.attacker = &thisptr->unitId;
+    params.target = targetUnitId;
     params.attack = thisptr->altAttackImpl;
     params.attackClass = "Doppelganger";
     params.miss = false;
+    params.attackNumber = thisptr->attackNumber;
 
     callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -268,6 +270,8 @@ void __fastcall doppelgangerAttackOnHitHooked(game::CBatAttackDoppelganger* this
     info.unitId = thisptr->unitId;
     info.unitImplId = unit->unitImpl->id;
     BattleAttackInfoApi::get().addUnitInfo(&(*attackInfo)->unitsInfo, &info);
+
+    logHitAttack(&params, battleMsgData);
 
     battle.removeTransformStatuses(&thisptr->unitId, battleMsgData);
 

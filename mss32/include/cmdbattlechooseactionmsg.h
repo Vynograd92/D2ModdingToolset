@@ -47,6 +47,19 @@ namespace CCmdBattleChooseActionMsgApi {
 
 struct Api
 {
+    using Constructor2 =
+        CCmdBattleChooseActionMsg*(__thiscall*)(CCmdBattleChooseActionMsg* thisptr,
+                                                const BattleMsgData* battleMsgData,
+                                                const CMidgardID* unitId,
+                                                const Set<BattleAction>* actions,
+                                                const CMidgardID* attackTargetGroupId,
+                                                const TargetSet* attackTargets,
+                                                const CMidgardID* item1TargetGroupId,
+                                                const TargetSet* item1Targets,
+                                                const CMidgardID* item2TargetGroupId,
+                                                const TargetSet* item2Targets);
+    Constructor2 constructor2;
+
     using Destructor = void(__thiscall*)(CCmdBattleChooseActionMsg* thisptr);
     Destructor destructor;
 };

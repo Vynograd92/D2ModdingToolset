@@ -8,6 +8,11 @@
 #include <gameutils.h>
 #include <unordered_set>
 #include <battlemsgdata.h>
+#include <midgardobjectmap.h>
+#include <itemview.h>
+#include <modifierutils.h>
+#include <unitmodifier.h>
+#include <modifierview.h>
 
 namespace bindings {
 
@@ -21,6 +26,7 @@ void AttackHitParamsView::bind(sol::state& lua)
     attackHitParams["SetDrain"] = &AttackHitParamsView::setDrain;
     attackHitParams["SetDrainHealPercent"] = &AttackHitParamsView::setDrainHealPercent;
     attackHitParams["SetHeal"] = &AttackHitParamsView::setHeal;
+    attackHitParams["SetXp"] = &AttackHitParamsView::setXp;
     attackHitParams["SetAttackLevel"] = &AttackHitParamsView::setAttackLevel;
     attackHitParams["SetAttackCount"] = &AttackHitParamsView::setAttackCount;
     attackHitParams["SetFastRetreat"] = &AttackHitParamsView::setFastRetreat;
@@ -31,49 +37,79 @@ void AttackHitParamsView::bind(sol::state& lua)
     attackHitParams["attacker"] = sol::property(&AttackHitParamsView::getAttacker);
     attackHitParams["target"] = sol::property(&AttackHitParamsView::getTarget);
     attackHitParams["attack"] = sol::property(&AttackHitParamsView::getAttack);
-    attackHitParams["attackType"] = sol::readonly_property(&AttackHitParamsView::attackClass);
+    attackHitParams["attackType"] = sol::property(&AttackHitParamsView::getAttackClass);
     attackHitParams["damage"] = sol::readonly_property(&AttackHitParamsView::damage);
     attackHitParams["critDamage"] = sol::readonly_property(&AttackHitParamsView::critDamage);
     attackHitParams["drain"] = sol::readonly_property(&AttackHitParamsView::drain);
     attackHitParams["drainHealPercent"] = sol::readonly_property(&AttackHitParamsView::drainHealPercent);
     attackHitParams["heal"] = sol::readonly_property(&AttackHitParamsView::heal);
+    attackHitParams["xp"] = sol::readonly_property(&AttackHitParamsView::xp);
     attackHitParams["attackLevel"] = sol::readonly_property(&AttackHitParamsView::attackLevel);
     attackHitParams["attackCount"] = sol::readonly_property(&AttackHitParamsView::attackCount);
     attackHitParams["fastRetreat"] = sol::readonly_property(&AttackHitParamsView::fastRetreat);
     attackHitParams["isRevive"] = sol::readonly_property(&AttackHitParamsView::isRevive);
     attackHitParams["isTemp"] = sol::readonly_property(&AttackHitParamsView::isTemp);
-    attackHitParams["itemId"] = sol::readonly_property(&AttackHitParamsView::itemId);
+    attackHitParams["itemId"] = sol::readonly_property(&AttackHitParamsView::getItem);
     attackHitParams["miss"] = sol::readonly_property(&AttackHitParamsView::miss);
     attackHitParams["isLong"] = sol::readonly_property(&AttackHitParamsView::isLong);
 
-    attackHitParams["modifiers"] = &AttackHitParamsView::getModifiers;
+    attackHitParams["modifiers"] = sol::property(&AttackHitParamsView::getModifiers);
     attackHitParams["AddModifier"] = &AttackHitParamsView::addModifier;
     attackHitParams["RemoveModifier"] = &AttackHitParamsView::removeModifier;
 }
 
 
-UnitView AttackHitParamsView::getAttacker() const
+std::optional<UnitView> AttackHitParamsView::getAttacker() const
 {
-    return UnitView{attacker};
+    const game::IMidgardObjectMap* objectMap = hooks::getObjectMap();
+    const game::CMidUnit* midUnit = game::gameFunctions().findUnitById(objectMap, attacker);
+
+    if (midUnit)
+        return UnitView{midUnit};
+    else
+        return std::nullopt;
 }
 
-IdView AttackHitParamsView::getItemId() const
+std::optional<IdView> AttackHitParamsView::getItemId() const
 {
-    return IdView{itemId};
+    if (itemId)
+        return IdView{itemId};
+    else
+        return std::nullopt;
 }
 
-UnitView AttackHitParamsView::getTarget() const
+std::optional<UnitView> AttackHitParamsView::getTarget() const
 {
-    return UnitView{target};
+    const game::IMidgardObjectMap* objectMap = hooks::getObjectMap();
+    const game::CMidUnit* midUnit = game::gameFunctions().findUnitById(objectMap, target);
+
+    if (midUnit)
+        return UnitView{midUnit};
+    else
+        return std::nullopt;
 }
-AttackView AttackHitParamsView::getAttack() const
+
+std::optional<AttackView> AttackHitParamsView::getAttack() const
 {
-    return AttackView{attack};
+    if (attack)
+        return AttackView{attack};
+    else
+        return std::nullopt;
 }
 
 std::string AttackHitParamsView::getAttackClass() const
 {
     return attackClass;
+}
+
+std::optional<ItemView> AttackHitParamsView::getItem() const
+{
+    const game::IMidgardObjectMap* objectMap = hooks::getObjectMap();
+
+    if (itemId)
+        return ItemView{itemId, objectMap};
+    else
+        return std::nullopt;
 }
 
 void AttackHitParamsView::setTarget(sol::object value)
@@ -83,8 +119,7 @@ void AttackHitParamsView::setTarget(sol::object value)
     if (value.is<IdView>())
     {
         auto& unit = value.as<IdView>();
-        CMidUnit* cUnit = gameFunctions().findUnitById(hooks::getObjectMap(), &unit.id);
-        target = cUnit;
+        target = &unit.id;
         return;
     }
     int luaType = static_cast<int>(value.get_type());
@@ -151,6 +186,18 @@ void AttackHitParamsView::setHeal(sol::object value)
     const char* typeName = lua_typename(value.lua_state(), luaType);
     spdlog::debug("attempt to call SetHeal (expected int, got {})", typeName);
     luaL_error(value.lua_state(), "attempt to call SetHeal (expected int, got %s)", typeName);
+}
+
+void AttackHitParamsView::setXp(sol::object value)
+{
+    if (value.is<int>()) {
+        xp = value.as<int>();
+        return;
+    }
+    int luaType = static_cast<int>(value.get_type());
+    const char* typeName = lua_typename(value.lua_state(), luaType);
+    spdlog::debug("attempt to call SetXp (expected int, got {})", typeName);
+    luaL_error(value.lua_state(), "attempt to call SetXp (expected int, got %s)", typeName);
 }
 
 void AttackHitParamsView::setAttackLevel(sol::object value)
@@ -238,33 +285,44 @@ void AttackHitParamsView::setIsLong(sol::object value)
     luaL_error(value.lua_state(), "attempt to call SetIsLong (expected bool, got %s)", typeName);
 }
 
-sol::table AttackHitParamsView::getModifiers(sol::this_state L)
+std::vector<ModifierView> AttackHitParamsView::getModifiers() const
 {
-    sol::state_view lua(L);
-    sol::table result = lua.create_table();
+    std::vector<ModifierView> result;
+
     for (const auto& id : modifierIds) {
-        result.add(IdView(id));
+        auto modifier = hooks::getUnitModifier(&id);
+
+        if (!modifier || !modifier->data || !modifier->data->modifier) {
+            continue;
+        }
+
+        result.push_back(ModifierView(modifier->data->modifier));
     }
+
     return result;
 }
 
 void AttackHitParamsView::addModifier(const std::string& modifierId)
 {
     IdView idView{modifierId};
-    for (const auto& id : modifierIds) {
-        if (*id == idView.id) {
-            return;
-        }
+
+    auto it = std::find_if(modifierIds.begin(), modifierIds.end(),
+                           [&idView](const game::CMidgardID& id) { return id == idView.id; });
+
+    if (it != modifierIds.end()) {
+        return;
     }
-    modifierIds.push_back(&idView.id);
+
+    modifierIds.push_back(idView.id);
 }
 
 void AttackHitParamsView::removeModifier(const std::string& modifierId)
 {
     IdView idView{modifierId};
+
     modifierIds.erase(std::remove_if(modifierIds.begin(), modifierIds.end(),
-                                     [&idView](const game::CMidgardID* id) {
-                                         return *id == idView.id;
+                                     [&idView](const game::CMidgardID& id) {
+                                         return id == idView.id;
                                      }),
                       modifierIds.end());
 }

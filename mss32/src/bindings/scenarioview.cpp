@@ -71,7 +71,6 @@
 #include <interfmanager.h>
 #include <dialoginterf.h>
 #include <battleviewerinterf.h>
-#include <batlogichooks.h>
 #include <battleviewerinterfhooks.h>
 #include <batattackutils.h>
 #include <bagview.h>
@@ -92,6 +91,11 @@
 #include <midserver.h>
 #include <midclient.h>
 #include <midgardscenariomap.h>
+
+// For new terrain changer
+#include <midgardmap.h>
+#include <groundcat.h>
+#include <battlemsgdatahooks.h>
 
 namespace bindings {
 
@@ -187,7 +191,8 @@ void ScenarioView::bind(sol::state& lua)
     scenario["GiveSkillPoint"] = &ScenarioView::giveSkillPoint;
     scenario["CreateRod"] = &ScenarioView::createRod;
     scenario["MoveStack"] = &ScenarioView::moveStack;
-    scenario["ChangeTerrain"] = &ScenarioView::mapChangeTerrain;
+    //scenario["ChangeTerrain"] = &ScenarioView::mapChangeTerrain;
+    scenario["ChangeTerrain"] = &ScenarioView::SetTerrainAtPosition;
 
     scenario["getBag"] = sol::overload<>(&ScenarioView::getBag, &ScenarioView::getBagById,
                                            &ScenarioView::getBagByCoordinates,
@@ -1481,15 +1486,15 @@ bool ScenarioView::addUnitXpWithUpgrade(const IdView& unitId, int exp)
 
     attackUnit->currentXp = exp;
     
-    auto battleLogic = hooks::getBatLogic();
+    auto battleMsgData = hooks::getServerBattleMsgData();
 
-    if (battleLogic && battleLogic->battleMsgData) {
+    if (battleMsgData) {
         attackUnit->currentHp = currHp;
 
         hooks::requestUnitVisualUpdate(attackUnit->id);
 
         //Update unit info
-        hooks::heal(battleLogic->objectMap, battleLogic->battleMsgData, attackUnit, 0);
+        hooks::heal(const_cast<IMidgardObjectMap*>(objectMap), battleMsgData, attackUnit, 0);
     }
     return true;
 }
@@ -1720,19 +1725,7 @@ bool ScenarioView::createRod(IdView& ownerId, int x, int y)
         }
 
 
-        CMqPointList positions{};
-        posApi.ctor(&positions);
-        posApi.add(&positions, &pos);
-
-        PlanDataBuffer planData{};
-        int zero{};
-        char zeroChar{};
-        planApi.ctor(&planData, &zeroChar, &zero, 0);
-
-        visitor.changeMapTerrain(terrainCategory, &positions, planData.data, obj, 1);
-
-        planApi.dtor(&planData);
-        posApi.dtor(&positions);
+        hooks::setTerrainAtPos(const_cast<IMidgardObjectMap*>(objectMap), *terrainCategory, x, y, false);
 
         return true;
     }
@@ -1740,63 +1733,13 @@ bool ScenarioView::createRod(IdView& ownerId, int x, int y)
     return false;
 }
 
-/*
-const game::LTerrainCategory* getTerrainCategory(const game::LRaceCategory* raceCategory)
+bool ScenarioView::SetTerrainAtPosition(int terrain, int x, int y, bool changeWater)
 {
     using namespace game;
-
-    const auto& terrains = TerrainCategories::get();
-    switch (raceCategory->id) {
-    case RaceId::Human:
-        return terrains.human;
-    case RaceId::Heretic:
-        return terrains.heretic;
-    case RaceId::Undead:
-        return terrains.undead;
-    case RaceId::Dwarf:
-        return terrains.dwarf;
-    case RaceId::Elf:
-        return terrains.elf;
-    default:
-        return terrains.neutral;
-    }
-}
-*/
-
-bool ScenarioView::mapChangeTerrain(const int terrain, int x, int y)
-{
-    using namespace game;
-
     const auto& visitor = VisitorApi::get();
-    const auto& posApi = CMqPointListApi::get();
-    const auto& planApi = PlanDataApi::get();
-    const auto& fn = gameFunctions();
-
-    const auto obj = const_cast<IMidgardObjectMap*>(objectMap);
-    const auto pos = CMqPoint{x, y};
-
-    const CMidgardID* stackID = getObjectId(x, y, game::IdType::Stack);
-    CMidStack* midStack = nullptr;
-    if (stackID) {
-        midStack = static_cast<CMidStack*>(objectMap->vftable->findScenarioObjectByIdForChange(obj, stackID));
-        CMidUnit* leaderUnit = fn.findUnitById(objectMap, &midStack->leaderId);
-        IUsSoldier* leaderSoldier = fn.castUnitImplToSoldier(leaderUnit->unitImpl);
-        if (leaderSoldier->vftable->getWaterOnly(leaderSoldier))
-            return false;
-    }
-
-    CMqPointList positions{};
-    posApi.ctor(&positions);
-    posApi.add(&positions, &pos);
-
-    PlanDataBuffer planData{};
-    int zero{};
-    char zeroChar{};
-    planApi.ctor(&planData, &zeroChar, &zero, 0);
-
     auto& categories = TerrainCategories::get();
 
-    auto terrainId = static_cast<TerrainId>(terrain);
+    TerrainId terrainId = static_cast<TerrainId>(terrain);
     game::LTerrainCategory* terrainCategory = nullptr;
 
     switch (terrainId) {
@@ -1819,21 +1762,16 @@ bool ScenarioView::mapChangeTerrain(const int terrain, int x, int y)
         terrainCategory = categories.elf;
         break;
     default:
-        planApi.dtor(&planData);
-        posApi.dtor(&positions);
         return false;
     }
 
-    visitor.changeMapTerrain(terrainCategory, &positions, planData.data, obj, 1);
+    const auto& groundTypes = GroundCategories::get();
 
-    if (midStack) {
-        midStack->facing = (midStack->facing + 1) % 8;
-    }
+    CMqPoint pos1{x, y};
+    CMqPoint pos2{x+1, y+1};
+    const auto& races = RaceCategories::get();
 
-    planApi.dtor(&planData);
-    posApi.dtor(&positions);
-
-    return true;
+    return hooks::setTerrainAtPos(const_cast<IMidgardObjectMap*>(objectMap), *terrainCategory, x, y, changeWater);
 }
 
 bool ScenarioView::moveStack(IdView& stackId, int x, int y)
@@ -1848,31 +1786,7 @@ bool ScenarioView::moveStack(IdView& stackId, int x, int y)
     auto stack = (CMidStack*)obj->vftable->findScenarioObjectByIdForChange(obj, &stackId.id);
 
     visitor.moveStack(&stackId.id, &pos, obj, 1);
-    CMidStackApi::get().setPosition(stack, obj, &pos, false);
-
-
-
-
-    //visitor.changeStackMoveAllowance(&stack->id, stack->movement, obj, 1);
-    /*auto stack = hooks::getStack(objectMap, &stackId.id);
-    
-    visitor.moveStack(&stackId.id, &pos, obj, 1);
-
-    auto stack = hooks::getStack(objectMap, &stackId.id);
-
-    const auto& idSetApi = IdSetApi::get();
-
-    auto midgard = CMidgardApi::get().instance();
-    auto server = midgard->data->server;
-    auto serverLogic = server->data->serverLogic;
-
-    auto client = midgard->data->client;
-    auto clientLogic = client->data->phase;*/
-
-    //auto scenarioMap = CMidServerLogicApi::get().getObjectMap(serverLogic);
-
-    //Pair<IdSetIterator, bool> tmp;
-    //idSetApi.insert(&scenarioMap->changedObjects, &tmp, &stackId.id);
+    CMidStackApi::get().setPosition(stack, obj, &pos, true);
 
     return true;
 }

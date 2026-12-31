@@ -40,6 +40,7 @@ struct CMidRuin;
 struct CFortification;
 struct LRaceCategory;
 struct LTerrainCategory;
+struct LGroundCategory;
 struct CMidRod;
 struct CMidInventory;
 struct CMidDiplomacy;
@@ -253,6 +254,21 @@ bool isInventoryContainsItem(const game::IMidgardObjectMap* objectMap,
                              const game::CMidgardID& globalItemId);
 
 const game::CMqPoint getObjectEntrance(const game::CMqPoint& position, int sizeX, int sizeY);
+
+// Change terrain
+bool setTerrainAtPos(game::IMidgardObjectMap* objectMap,
+                     const game::LTerrainCategory& terrain,
+                     int x,
+                     int y,
+                     bool changeWater);
+
+// Change ground
+bool setGroundAtPos(game::IMidgardObjectMap* objectMap,
+                    const game::LGroundCategory& ground,
+                    int x,
+                    int y);
+
+bool IsMageUnitId(game::IMidgardObjectMap* objectMap, const game::CMidgardID* unitId);
 
 } // namespace hooks
 

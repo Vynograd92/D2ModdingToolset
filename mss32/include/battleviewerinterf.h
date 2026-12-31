@@ -238,8 +238,8 @@ struct CBattleViewerInterfData2
     IBatNotify* battleNotify;
     CMidgardID selectedUnitId;
     List<void*> list4; /**< Each node contains 16 bytes of data. */
-    char unknown3;
-    bool unknown10;
+    bool fastBattleRelated;
+    bool fastBattle;
     char unknown11;
     char unknown12;
 };
@@ -405,6 +405,9 @@ struct Api
 
     using UnknownMethod12 = void(__thiscall*)(CBattleViewerInterf* thisptr);
     UnknownMethod12 unknownMethod12;
+
+    using AssignButtonCallbacks = void(__thiscall*)(CBattleViewerInterf* thisptr);
+    AssignButtonCallbacks assignButtonCallbacks;
 };
 
 Api& get();

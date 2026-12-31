@@ -63,6 +63,7 @@ public:
     bool isMale() const;
     bool isWaterOnly() const;
     bool attacksTwice() const;
+    int getAttackCount() const;
     int getUnitCategory() const;
     int getDamageMax() const;
     /** Returns BASE_UNIT specified in Gunits.dbf. */

@@ -22,6 +22,8 @@
 
 #include "d2pair.h"
 #include "d2set.h"
+#include "idlist.h"
+#include <vector>
 
 namespace game {
 struct CMidgardID;
@@ -30,6 +32,9 @@ struct IMidgardObjectMap;
 struct PossibleTargets;
 struct UpdateDisableResult;
 struct UnitInfo;
+struct TempBattleTurn;
+struct IMidMsgSender;
+struct CResultSender;
 
 using TargetSet = Set<int>;
 using GroupIdTargetsPair = Pair<CMidgardID, TargetSet>;
@@ -78,19 +83,6 @@ void __stdcall aiChooseBattleActionHooked(const game::IMidgardObjectMap* objectM
                                           game::CMidgardID* targetUnitId,
                                           game::CMidgardID* attackerUnitId);
 
-/**
- * If unitId is the first unit in turnsOrder, invokes beforeBattleTurnHooked once per battle
- * (deduped by attacker/defender group ids). Covers AI opening turn when the battle viewer path
- * does not run first.
- */
-void tryFirePreTurnHookOnce(game::IMidgardObjectMap* objectMap,
-                            game::BattleMsgData* battleMsgData,
-                            const game::CMidgardID* unitId);
-
-void resetPreTurnHookState();
-
-bool getFiredBattleKeys();
-
 void __fastcall setUnitFlag5Hooked(game::BattleMsgData* battleMsgData,
                                    int /*%edx*/,
                                    game::CMidgardID* unitId,
@@ -114,7 +106,59 @@ bool __stdcall shouldDisableBlisterHooked(game::BattleMsgData* battleMsgData,
 bool __stdcall shouldDisableTransformOtherHooked(game::BattleMsgData* battleMsgData,
                                                  game::CMidgardID* unitId);
 
+void computeUnitsInitiativeAndAttacksInBattle(game::IMidgardObjectMap* objectMap,
+                                              game::BattleMsgData* battleMsgData,
+                                              std::vector<game::TempBattleTurn>& entries);
 
+bool __stdcall addAdditionalTurnsToHealersHooked(game::IMidgardObjectMap* objectMap,
+                                                 game::BattleMsgData* battleMsgData);
+
+bool CheckAndProcessUnitDeath(game::IMidgardObjectMap* objectMap,
+                              game::BattleMsgData* battleMsgData,
+                              game::CMidgardID* unitId);
+
+void __fastcall copyTurnsOrderIdsToListHooked(game::BattleMsgData* thisptr,
+                                              int /*%edx*/,
+                                              game::IdList* unitIdList);
+
+void __fastcall clearTurnsOrderHooked(game::BattleMsgData* thisptr, int /*%edx*/);
+
+signed int __fastcall giveAttackHooked(game::BattleMsgData* thisptr,
+                                       int /*%edx*/,
+                                       game::CMidgardID* unitId,
+                                       char attacksCount,
+                                       int lastIndex);
+
+// Save BattleMsgData
+int __fastcall startBattleHooked(game::IMidMsgSender* thisptr,
+                                 int /*%edx*/,
+                                 bool duelMode,
+                                 const game::CMidgardID* attackerGroupId,
+                                 const game::CMidgardID* defenderGroupId);
+game::BattleMsgData* __fastcall initWithDataHooked(game::BattleMsgData* battleMsgData,
+                                                   int /*%edx*/,
+                                                   const game::IMidgardObjectMap* objectMap,
+                                                   const game::CMidgardID* stackAttackerId,
+                                                   const game::CMidgardID* stackDefenderId);
+
+void applyCBatAttackPoisonEffect(game::IMidgardObjectMap* objectMap,
+                                game::CMidgardID* unitId,
+                                game::BattleMsgData* battleMsgData,
+                                game::CResultSender* resultSender);
+
+void applyCBatAttackFrostbiteEffect(game::IMidgardObjectMap* objectMap,
+                                    game::CMidgardID* unitId,
+                                    game::BattleMsgData* battleMsgData,
+                                    game::CResultSender* resultSender);
+
+void applyCBatAttackBlisterEffect(game::IMidgardObjectMap* objectMap,
+                                  game::CMidgardID* unitId,
+                                  game::BattleMsgData* battleMsgData,
+                                  game::CResultSender* resultSender);
+
+game::BattleMsgData* getServerBattleMsgData();
+void setServerBattleMsgData(game::BattleMsgData* msgData);
+void clearServerBattleMsgData();
 
 } // namespace hooks
 

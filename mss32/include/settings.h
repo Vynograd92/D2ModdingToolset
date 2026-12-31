@@ -29,6 +29,14 @@ namespace game {
 enum class BattleAction : int;
 }
 
+enum class SpreadMode : int
+{
+    NoSpread = 0,
+    Smooth,
+    MinMax,
+    MinMidMax
+};
+
 namespace hooks {
 
 struct Settings
@@ -55,6 +63,14 @@ struct Settings
         std::int8_t veryHard;
         bool absolute;
     } aiAttackPowerBonus;
+
+    struct InitiativeBonus
+    {
+        int easy;
+        int average;
+        int hard;
+        int veryHard;
+    } initiativeBonus;
 
     bool preserveCapitalBuildings;
     bool buildTempleForWarriorLord;
@@ -187,9 +203,6 @@ struct Settings
     struct ExtendedBattle
     {
         bool dotDamageCanStack;
-        std::string blisterDamageID;
-        std::string frostbiteDamageID;
-        std::string poisonDamageID;
         int maxDotDamage;
 
         bool lowerdamageCanAffectHealer;
@@ -197,6 +210,7 @@ struct Settings
 
         bool boostCanAffectDot;
         bool lowerCanAffectDot;
+        bool lowerBoostCanAffectDot;
 
         bool longEffectsUsesPower;
 
@@ -204,6 +218,7 @@ struct Settings
 
     } extendedBattle;
 
+    bool allActionsAfterAttack;
     std::vector<int> longEffectRemoveChances;
 
     bool cacheLeaderDataOnTransform{false};

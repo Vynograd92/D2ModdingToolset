@@ -66,7 +66,7 @@ public:
     bool isInvisible() const;
     int getBattlesWon() const;
     int getSkillPoint() const;
-    std::string StackView::gåtName() const;
+    std::string StackView::getName() const;
 
     std::vector<ItemView> getInventoryItems() const;
     std::optional<ItemView> getLeaderEquippedItem(const game::EquippedItemIdx& idx) const;

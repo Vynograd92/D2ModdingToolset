@@ -24,10 +24,26 @@ namespace game {
 
 struct IMidMsgSender;
 struct CBatLogic;
+struct IMidgardObjectMap;
+struct BattleMsgData;
+struct BattleAttackInfo;
+struct LAttackClass;
+struct CResultSender;
+
+struct CResultSenderVftable
+{
+    using SendBattleResultMsg = void(__thiscall*)(const CResultSender* thisptr,
+                                                  const IMidgardObjectMap* objectMap,
+                                                  BattleMsgData* battleMsgData,
+                                                  const BattleAttackInfo* attackInfo,
+                                                  const LAttackClass* attackClass);
+
+    SendBattleResultMsg sendBattleResultMsg;
+};
 
 struct CResultSender
 {
-    const void* vftable;
+    const CResultSenderVftable* vftable;
     CBatLogic* batLogic;
     IMidMsgSender* msgSender;
     int unknown;
@@ -36,6 +52,17 @@ struct CResultSender
 namespace CResultSenderApi {
 
 const void* vftable();
+
+using CreateCResultSender = char(__stdcall*)(IMidMsgSender* midMsgSender,
+                                             IMidgardObjectMap* objectMap,
+                                             BattleMsgData* battleMsgData);
+
+struct Api
+{
+    CreateCResultSender createCResultSender;
+};
+
+Api& get();
 
 } // namespace CResultSenderApi
 

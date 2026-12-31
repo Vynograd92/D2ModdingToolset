@@ -201,7 +201,12 @@ void addToBattleAttackInfo(game::BattleAttackInfo* attackInfo,
 
     BattleAttackUnitInfo info{};
     info.unitId = unit->id;
-    info.unitImplId = unit->unitImpl->id;
+    //info.unitImplId = unit->unitImpl->id;
+    if (unit->unitImpl != nullptr) {
+        info.unitImplId = unit->unitImpl->id;
+    } else {
+        info.unitImplId = game::emptyId;
+    }
     info.damage = damage;
     info.criticalDamage = criticalHitDamage;
     info.attackMissed = attackMissed;

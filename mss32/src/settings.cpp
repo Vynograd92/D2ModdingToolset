@@ -63,6 +63,23 @@ static void readAiAttackPowerSettings(const sol::table& table, Settings::AiAttac
     value.veryHard = readSetting(bonuses.value(), "veryHard", def.veryHard);
 }
 
+static void readInitiativeBonusSettings(const sol::table& table,
+                                        Settings::InitiativeBonus& value)
+{
+    const auto& def = defaultGameSettings().initiativeBonus;
+
+    auto bonuses = table.get<sol::optional<sol::table>>("initiativeBonus");
+    if (!bonuses.has_value()) {
+        value = def;
+        return;
+    }
+
+    value.easy = readSetting(bonuses.value(), "easy", def.easy);
+    value.average = readSetting(bonuses.value(), "average", def.average);
+    value.hard = readSetting(bonuses.value(), "hard", def.hard);
+    value.veryHard = readSetting(bonuses.value(), "veryHard", def.veryHard);
+}
+
 static void readAllowBattleItemsSettings(const sol::table& table, Settings::AllowBattleItems& value)
 {
     const auto& def = defaultGameSettings().allowBattleItems;
@@ -290,11 +307,7 @@ static void readExtandedBattleSettings(const sol::table& table, Settings::Extend
 
     value.dotDamageCanStack = readSetting(category.value(), "dotDamageCanStack",
                                           def.dotDamageCanStack);
-    value.blisterDamageID = readSetting(category.value(), "blisterDamageID", def.blisterDamageID);
-    value.frostbiteDamageID = readSetting(category.value(), "frostbiteDamageID",
-                                          def.frostbiteDamageID);
-    value.poisonDamageID = readSetting(category.value(), "poisonDamageID", def.poisonDamageID);
-    value.maxDotDamage = readSetting(category.value(), "maxDotDamage", def.maxDotDamage, 0, 32767);
+    value.maxDotDamage = readSetting(category.value(), "maxDotDamage", def.maxDotDamage, 0, 65535);
 
     value.lowerdamageCanAffectHealer = readSetting(category.value(), "lowerdamageCanAffectHealer",
                                                    def.lowerdamageCanAffectHealer);
@@ -304,6 +317,10 @@ static void readExtandedBattleSettings(const sol::table& table, Settings::Extend
                                           def.boostCanAffectDot);
     value.lowerCanAffectDot = readSetting(category.value(), "lowerCanAffectDot",
                                           def.lowerCanAffectDot);
+
+    value.lowerBoostCanAffectDot = readSetting(category.value(), "lowerBoostCanAffectDot",
+                                               def.lowerBoostCanAffectDot);
+
     value.longEffectsUsesPower = readSetting(category.value(), "longEffectsUsesPower", def.longEffectsUsesPower);
 
     value.itemExtraTurn = readSetting(category.value(), "itemExtraTurn", def.itemExtraTurn);
@@ -346,6 +363,7 @@ static void readSettings(const sol::table& table, Settings& settings)
     settings.advancedCure = readSetting(table, "advancedCure", defaultGameSettings().advancedCure);
     settings.cacheLeaderDataOnTransform = readSetting(table, "cacheLeaderDataOnTransform", defaultGameSettings().cacheLeaderDataOnTransform);
     settings.fogSpellHideEnemyVision = readSetting(table, "fogSpellHideEnemyVision", defaultGameSettings().fogSpellHideEnemyVision);
+    settings.allActionsAfterAttack = readSetting(table, "allActionsAfterAttack", defaultGameSettings().allActionsAfterAttack);
 
     auto chances = table.get<sol::optional<sol::table>>("longEffectRemoveChances");
     if (chances.has_value())
@@ -361,6 +379,7 @@ static void readSettings(const sol::table& table, Settings& settings)
     // clang-format on
 
     readAiAttackPowerSettings(table, settings.aiAttackPowerBonus);
+    readInitiativeBonusSettings(table, settings.initiativeBonus);
     readAllowBattleItemsSettings(table, settings.allowBattleItems);
     readModifierSettings(table, settings.modifiers);
     readMovementCostSettings(table, settings.movementCost);
@@ -411,6 +430,12 @@ const Settings& baseGameSettings()
         settings.aiAttackPowerBonus.average = 0;
         settings.aiAttackPowerBonus.hard = 5;
         settings.aiAttackPowerBonus.veryHard = 10;
+
+        settings.initiativeBonus.easy = 10;
+        settings.initiativeBonus.average = 10;
+        settings.initiativeBonus.hard = 10;
+        settings.initiativeBonus.veryHard = 10;
+
         settings.disableAllowedRoundMax = 40;
         settings.shatterDamageUpgradeRatio = 100;
         settings.splitDamageMultiplier = 1;
@@ -455,18 +480,17 @@ const Settings& baseGameSettings()
         settings.advancedCure = false;
 
         settings.extendedBattle.dotDamageCanStack = false;
-        // Not used, but can be useful
-        settings.extendedBattle.blisterDamageID = "g202aa";
-        settings.extendedBattle.frostbiteDamageID = "g201aa";
-        settings.extendedBattle.poisonDamageID = "g200aa";
-        //
+
         settings.extendedBattle.maxDotDamage = 300;
         settings.extendedBattle.lowerdamageCanAffectHealer = false;
         settings.extendedBattle.boostdamageCanAffectHealer = false;
         settings.extendedBattle.boostCanAffectDot = false;
         settings.extendedBattle.lowerCanAffectDot = false;
+        settings.extendedBattle.lowerBoostCanAffectDot = false;
         settings.extendedBattle.longEffectsUsesPower = false;
         settings.extendedBattle.itemExtraTurn = false;
+
+        settings.allActionsAfterAttack = false;
 
         settings.longEffectRemoveChances = {0, 50, 75, 100};
 

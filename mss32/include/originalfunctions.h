@@ -89,6 +89,9 @@
 #include "itempotionboostperm.h"
 #include "itembase.h"
 
+#include "ussoldierimpl.h"
+#include "battleviewerinterf.h"
+
 namespace hooks {
 
 struct OriginalFunctions
@@ -292,6 +295,24 @@ struct OriginalFunctions
     game::CItemPotionBoostTempApi::Api::Constructor itemPotionBoostTempCtor;
     game::CItemPotionReviveApi::Api::Constructor itemPotionReviveCtor;
 
+    game::CMidUnitApi::Api::Constructor midUnitCtor;
+
+    game::TUsSoldierImplApi::Api::Constructor soldierImplCtor;
+    game::TUsSoldierImplApi::Api::Constructor2 soldierImplCtor2;
+    game::TUsSoldierImplApi::Api::ConstructorData soldierImplDataCtor;
+
+    game::BattleMsgDataApi::Api::RandomizeUnitTurnSequence randomizeUnitTurnSequence;
+
+    game::CBatLogicApi::Api::UpdateUnitsBattleEffects updateUnitsBattleEffects;
+    game::CBatLogicApi::Api::IsBattleOver isBattleOver;
+
+    game::BattleMsgDataApi::Api::InitWithData initWithData;
+    game::IMidMsgSenderVftable::StartBattle startBattle;
+
+    game::BattleViewerInterfApi::Api::AssignButtonCallbacks assignButtonCallbacks;
+    game::CDragAndDropInterfApi::Api::Constructor dadCtor;
+
+    game::CMidgardApi::Api::MidgardOnKeyPressed midgardOnKeyPressed;
     //game::CItemBaseApi::Api::Constructor itemBaseCtor;
 
     game::AiChooseBuilding aiChooseUnitBuilding;

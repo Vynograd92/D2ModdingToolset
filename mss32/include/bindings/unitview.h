@@ -21,6 +21,7 @@
 #define UNITVIEW_H
 
 #include "unitviewbase.h"
+#include <sol/sol.hpp>
 
 namespace sol {
 class state;
@@ -44,6 +45,13 @@ public:
 
     std::optional<UnitViewDummy> getOriginal() const;
     std::vector<ModifierView> getOriginalModifiers() const;
+
+    int getKills() const;
+    int getKillsTotal() const;
+    int getDeaths() const;
+
+    bool UnitView::setKills(sol::object value);
+    bool UnitView::setDeaths(sol::object value);
 
 protected:
     game::CMidgardID getIdInternal() const;

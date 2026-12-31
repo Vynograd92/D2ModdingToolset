@@ -109,6 +109,12 @@ static std::array<Api, 3> functions = {{
         (Api::UpdateBlisterLongEffect)0x629B4F,
         (Api::UpdateTransformLongEffect)0x629CE1,
         (Api::CheckLongEffectDuration)0x6278d3,
+        (Api::AddBattleTurn)0x62394D,
+        (Api::RandomizeUnitTurnSequence)0x625934,
+        (Api::AddAdditionalTurnsToHealers)0x628209,
+        (Api::InitWithData)0x62267F,
+        (Api::CopyTurnsOrderIdsToList)0x6237a0,
+        (Api::ClearTurnsOrder)0x623a92,
     },
     // Russobit
     Api{
@@ -194,6 +200,12 @@ static std::array<Api, 3> functions = {{
         (Api::UpdateBlisterLongEffect)0x629B4F,
         (Api::UpdateTransformLongEffect)0x629CE1,
         (Api::CheckLongEffectDuration)0x6278d3,
+        (Api::AddBattleTurn)0x62394D,
+        (Api::RandomizeUnitTurnSequence)0x625934,
+        (Api::AddAdditionalTurnsToHealers)0x628209,
+        (Api::InitWithData)0x62267F,
+        (Api::CopyTurnsOrderIdsToList)0x6237a0,
+        (Api::ClearTurnsOrder)0x623a92,
     },
     // Gog
     Api{
@@ -279,6 +291,12 @@ static std::array<Api, 3> functions = {{
         (Api::UpdateBlisterLongEffect)0x62868F,
         (Api::UpdateTransformLongEffect)0x626413,
         (Api::CheckLongEffectDuration)0x626413,
+        (Api::AddBattleTurn)0x6224DD,
+        (Api::RandomizeUnitTurnSequence)0x624474,
+        (Api::AddAdditionalTurnsToHealers)0x626D49,
+        (Api::InitWithData)0x62120F,
+        (Api::CopyTurnsOrderIdsToList)nullptr, //TODO
+        (Api::ClearTurnsOrder)nullptr, //TODO
     },
 }};
 // clang-format on

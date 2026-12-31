@@ -61,6 +61,7 @@ static std::array<Api, 3> functions = {{
         (Api::UnknownMethod10)0x639be9,
         (Api::UnknownMethod11)0x639e1e,
         (Api::UnknownMethod12)0x63a6df,
+        (Api::AssignButtonCallbacks)0x630543,
     },
     // Russobit
     Api{
@@ -98,6 +99,7 @@ static std::array<Api, 3> functions = {{
         (Api::UnknownMethod10)0x639be9,
         (Api::UnknownMethod11)0x639e1e,
         (Api::UnknownMethod12)0x63a6df,
+        (Api::AssignButtonCallbacks)0x630543,
     },
     // Gog
     Api{
@@ -135,6 +137,7 @@ static std::array<Api, 3> functions = {{
         (Api::UnknownMethod10)0x638629,
         (Api::UnknownMethod11)0x63885e,
         (Api::UnknownMethod12)0x63911f,
+        (Api::AssignButtonCallbacks)0, //TODO
     },
 }};
 

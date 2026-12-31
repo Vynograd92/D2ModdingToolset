@@ -39,6 +39,7 @@ struct CScenarioInfo : public IMidScenarioObject
     char* debunkW;
     char* debunkL;
     int currentTurn;
+    //Calamity mode
     char official;
     char sourceM;
     char padding[2];

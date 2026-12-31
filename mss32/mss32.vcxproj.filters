@@ -1692,6 +1692,23 @@
     <ClCompile Include="src\bindings\usersettingsview.cpp">
       <Filter>bindings</Filter>
     </ClCompile>
+    <ClCompile Include="src\attackparams.cpp" />
+    <ClCompile Include="src\batattackbase.cpp" />
+    <ClCompile Include="src\batattackfear.cpp" />
+    <ClCompile Include="src\batattacklowerinitiative.cpp" />
+    <ClCompile Include="src\batattackwait.cpp" />
+    <ClCompile Include="src\batattackretreat.cpp" />
+    <ClCompile Include="src\reviveattackhooks.cpp" />
+    <ClCompile Include="src\batattackusepotion.cpp" />
+    <ClCompile Include="src\batattackusetalisman.cpp" />
+    <ClCompile Include="src\batattackuseorb.cpp" />
+    <ClCompile Include="src\itempotionapi.cpp" />
+    <ClCompile Include="src\itempotionhooks.cpp" />
+    <ClCompile Include="src\visitorcreatebag.cpp" />
+    <ClCompile Include="src\visitorcreatebaghooks.cpp" />
+    <ClCompile Include="src\batattackunsummeffect.cpp" />
+    <ClCompile Include="src\battleloginterf.cpp" />
+    <ClCompile Include="src\battleaiextended.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\aipriority.h">
@@ -4165,6 +4182,19 @@
     <ClInclude Include="include\bindings\usersettingsview.h">
       <Filter>bindings</Filter>
     </ClInclude>
+    <ClInclude Include="include\attackparams.h" />
+    <ClInclude Include="include\batattackbase.h" />
+    <ClInclude Include="include\batattackfear.h" />
+    <ClInclude Include="include\batattacklowerinitiative.h" />
+    <ClInclude Include="include\batattackwait.h" />
+    <ClInclude Include="include\batattackretreat.h" />
+    <ClInclude Include="include\reviveattackhooks.h" />
+    <ClInclude Include="include\itempotionhooks.h" />
+    <ClInclude Include="include\visitorcreatebag.h" />
+    <ClInclude Include="include\visitorcreatebaghooks.h" />
+    <ClInclude Include="include\batattackunsummeffect.h" />
+    <ClInclude Include="include\battleloginterf.h" />
+    <ClInclude Include="include\battleaiextended.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="mss32.rc">

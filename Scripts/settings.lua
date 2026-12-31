@@ -204,19 +204,37 @@ settings = {
 		-- Fallback action for AI controlled units in case of script errors
 		fallbackAction = BattleAction.Defend,
 	},
-
-	alchemistKeepsAttackCount = false,
+	
+	-- Instantly removes buffs when the buffer dies
 	instantBuffRemoval = false,
-	reviveUsesQtyHeal = false,
+	
+	-- Affects how the attack's resurrection works:
+	-- 0 (default) — works normally, uses QTY_HEAL% of max HP. Nothing affects the amount of HP restored upon resurrection
+	-- 1 — resurrects with QTY_HEAL HP based on the attacker's base attack. If the attacker has no healing, the target is resurrected with 1 HP
+	-- 2 — resurrects with QTY_HEAL HP based on the attack itself
+	reviveAttacksUsesQtyHeal = 0,
+	reviveItemsUsesQtyHeal = false;
+	
+	-- Allows cure attacks to also remove LowerDamage and LowerInitiative
 	advancedCure = false,
 
 	extendedBattle = {
+		-- Allows DoT effects to stack
 		dotDamageCanStack = false,
-		blisterDamageID = "g202aa0001",
-		frostbiteDamageID = "g201aa0001",
-		poisonDamageID = "g200aa0001",
+		-- Maximum DoT damage
 		maxDotDamage = 300,
+		-- Allows LowerDamage to affect healing done
 		lowerdamageCanAffectHealer = false,
+		-- Allows BoostDamage to increase healing
 		boostdamageCanAffectHealer = false,
+		-- Allows LowerDamage and BoostDamage to affect DOT damage
+		lowerBoostCanAffectDot = false;
+		-- Experimental feature
+		-- Allows negative effects to use the Power parameter to determine duration
+		longEffectsUsesPower = false;
+		-- Using the item grants one extra turn
+		itemExtraTurn = false;
 	},
+	-- Determines the chance to remove a long effect when triggered
+	longEffectRemoveChances = {0, 40, 80, 100},
 }

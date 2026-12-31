@@ -55,6 +55,7 @@ CustomModifierFunctions::CustomModifierFunctions(const std::string& scriptFileNa
     FUNCTION(getImmuneToAttack)
     FUNCTION(getImmuneToSource)
     FUNCTION(getAtckTwice)
+    FUNCTION(getAtckCount)
     FUNCTION(getEnrollCost)
     FUNCTION(getReviveCost)
     FUNCTION(getHealCost)

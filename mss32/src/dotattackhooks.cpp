@@ -47,6 +47,7 @@
 #include <fstream>
 #include "scripts.h"
 #include <sol/sol.hpp>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -245,10 +246,16 @@ namespace hooks {
         static const auto& fn = gameFunctions();
         static const auto& idApi = CMidgardIDApi::get();
         static const auto& settings = gameSettings();
+        static const auto& baseSettings = baseGameSettings();
 
-        static const bool canStack = gameSettings().extendedBattle.dotDamageCanStack != baseGameSettings().extendedBattle.dotDamageCanStack;
-        static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
-        static const bool usePower = gameSettings().extendedBattle.longEffectsUsesPower != baseGameSettings().extendedBattle.longEffectsUsesPower;
+        static const bool canStack = settings.extendedBattle.dotDamageCanStack
+                                     != baseSettings.extendedBattle.dotDamageCanStack;
+        static const int maxDotDamage = settings.extendedBattle.maxDotDamage;
+        static const bool usePower = settings.extendedBattle.longEffectsUsesPower
+                                     != baseSettings.extendedBattle.longEffectsUsesPower;
+        static const bool lowerBoostCanAffectDot = settings.extendedBattle.lowerBoostCanAffectDot
+                                                   != baseSettings.extendedBattle
+                                                          .lowerBoostCanAffectDot;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
@@ -256,25 +263,33 @@ namespace hooks {
         if (!targetUnit)
             return;
 
-        const auto attack = thisptr->attack;
+        IAttack* attack;
+        int damage;
 
-        int damage = attack->vftable->getQtyDamage(attack);
-        if (idApi.getType(&thisptr->id2) != IdType::Item) {
-            damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+        if (lowerBoostCanAffectDot) {
+            attack = thisptr->attack;
+            damage = attack->vftable->getQtyDamage(attack);
+            if (idApi.getType(&thisptr->id2) != IdType::Item) {
+                damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+            }
+        } else {
+            const auto& global = GlobalDataApi::get();
+            const auto attacks = (*global.getGlobalData())->attacks;
+            attack = (IAttack*)global.findById(attacks, &thisptr->attack->id);
+            damage = attack->vftable->getQtyDamage(attack);
         }
 
         bool isLong = attack->vftable->getInfinite(attack);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
-
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "Blister";
         params.damage = damage;
         params.isLong = isLong;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -290,14 +305,18 @@ namespace hooks {
 
         if (canStack) {
             targetInfo->blisterAppliedDamage = std::clamp(curDamage + params.damage, 0,
-                                                          maxDotDamage);
+                                                          maxDotDamage > 65535 ? 65535
+                                                                               : maxDotDamage);
         }
         else
         {
-            targetInfo->blisterAppliedDamage = std::clamp(params.damage, 0, maxDotDamage);
+            targetInfo->blisterAppliedDamage = std::clamp(params.damage, 0,
+                                                          maxDotDamage > 65535 ? 65535
+                                                                               : maxDotDamage);
         }
 
         battleApi.setUnitStatus(battleMsgData, targetUnitId, BattleStatus::Blister, true);
+        targetInfo->blisterAppliedUnit = thisptr->unitId;
 
         if (usePower)
         {
@@ -315,6 +334,8 @@ namespace hooks {
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
     
     void __fastcall frostbiteAttackOnHitHooked(game::CBatAttackFrostbite* thisptr,
@@ -330,12 +351,16 @@ namespace hooks {
         static const auto& fn = gameFunctions();
         static const auto& idApi = CMidgardIDApi::get();
         static const auto& settings = gameSettings();
+        static const auto& baseSettings = baseGameSettings();
 
-        static const bool canStack = gameSettings().extendedBattle.dotDamageCanStack
-                                     != baseGameSettings().extendedBattle.dotDamageCanStack;
-        static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
-        static const bool usePower = gameSettings().extendedBattle.longEffectsUsesPower
-                                     != baseGameSettings().extendedBattle.longEffectsUsesPower;
+        static const bool canStack = settings.extendedBattle.dotDamageCanStack
+                                     != baseSettings.extendedBattle.dotDamageCanStack;
+        static const int maxDotDamage = settings.extendedBattle.maxDotDamage;
+        static const bool usePower = settings.extendedBattle.longEffectsUsesPower
+                                     != baseSettings.extendedBattle.longEffectsUsesPower;
+        static const bool lowerBoostCanAffectDot = settings.extendedBattle.lowerBoostCanAffectDot
+                                                   != baseSettings.extendedBattle
+                                                          .lowerBoostCanAffectDot;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
@@ -343,25 +368,33 @@ namespace hooks {
         if (!targetUnit)
             return;
 
-        const auto attack = thisptr->attack;
+        IAttack* attack;
+        int damage;
 
-        int damage = attack->vftable->getQtyDamage(attack);
-        if (idApi.getType(&thisptr->id2) != IdType::Item) {
-            damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+        if (settings.extendedBattle.lowerBoostCanAffectDot) {
+            attack = thisptr->attack;
+            damage = attack->vftable->getQtyDamage(attack);
+            if (idApi.getType(&thisptr->id2) != IdType::Item) {
+                damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+            }
+        } else {
+            const auto& global = GlobalDataApi::get();
+            const auto attacks = (*global.getGlobalData())->attacks;
+            attack = (IAttack*)global.findById(attacks, &thisptr->attack->id);
+            damage = attack->vftable->getQtyDamage(attack);
         }
 
         bool isLong = attack->vftable->getInfinite(attack);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
-
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "Frostbite";
         params.damage = damage;
         params.isLong = isLong;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -377,12 +410,16 @@ namespace hooks {
 
         if (canStack) {
             targetInfo->frostbiteAppliedDamage = std::clamp(curDamage + params.damage, 0,
-                                                            maxDotDamage);
+                                                            maxDotDamage > 65535 ? 65535
+                                                                                 : maxDotDamage);
         } else {
-            targetInfo->frostbiteAppliedDamage = std::clamp(params.damage, 0, maxDotDamage);
+            targetInfo->frostbiteAppliedDamage = std::clamp(params.damage, 0,
+                                                            maxDotDamage > 65535 ? 65535
+                                                                                 : maxDotDamage);
         }
 
         battleApi.setUnitStatus(battleMsgData, targetUnitId, BattleStatus::Frostbite, true);
+        targetInfo->frostbiteAppliedUnit = thisptr->unitId;
 
         if (usePower) {
             int level = thisptr->attack->vftable->getLevel(thisptr->attack);
@@ -397,6 +434,8 @@ namespace hooks {
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     void __fastcall poisonAttackOnHitHooked(game::CBatAttackPoison* thisptr,
@@ -412,12 +451,15 @@ namespace hooks {
         static const auto& fn = gameFunctions();
         static const auto& idApi = CMidgardIDApi::get();
         static const auto& settings = gameSettings();
+        static const auto& baseSettings = baseGameSettings();
 
-        static const bool canStack = gameSettings().extendedBattle.dotDamageCanStack
-                                     != baseGameSettings().extendedBattle.dotDamageCanStack;
-        static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
-        static const bool usePower = gameSettings().extendedBattle.longEffectsUsesPower
-                                     != baseGameSettings().extendedBattle.longEffectsUsesPower;
+        static const bool canStack = settings.extendedBattle.dotDamageCanStack
+                                     != baseSettings.extendedBattle.dotDamageCanStack;
+        static const int maxDotDamage = settings.extendedBattle.maxDotDamage;
+        static const bool usePower = settings.extendedBattle.longEffectsUsesPower
+                                     != baseSettings.extendedBattle.longEffectsUsesPower;
+        static const bool lowerBoostCanAffectDot = settings.extendedBattle.lowerBoostCanAffectDot
+                                     != baseSettings.extendedBattle.lowerBoostCanAffectDot;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
@@ -425,25 +467,33 @@ namespace hooks {
         if (!targetUnit)
             return;
 
-        const auto attack = thisptr->attack;
+        IAttack* attack;
+        int damage;
 
-        int damage = attack->vftable->getQtyDamage(attack);
-        if (idApi.getType(&thisptr->id2) != IdType::Item) {
-            damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+        if (lowerBoostCanAffectDot) {
+            attack = thisptr->attack;
+            damage = attack->vftable->getQtyDamage(attack);
+            if (idApi.getType(&thisptr->id2) != IdType::Item) {
+                damage = computeDotDamage(&thisptr->unitId, battleMsgData, damage);
+            }
+        } else {
+            const auto& global = GlobalDataApi::get();
+            const auto attacks = (*global.getGlobalData())->attacks;
+            attack = (IAttack*)global.findById(attacks, &thisptr->attack->id);
+            damage = attack->vftable->getQtyDamage(attack);
         }
 
         bool isLong = attack->vftable->getInfinite(attack);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
-
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "Poison";
         params.damage = damage;
         params.isLong = isLong;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -459,12 +509,16 @@ namespace hooks {
 
         if (canStack) {
             targetInfo->poisonAppliedDamage = std::clamp(curDamage + params.damage, 0,
-                                                         maxDotDamage);
+                                                         maxDotDamage > 65535 ? 65535
+                                                                              : maxDotDamage);
         } else {
-            targetInfo->poisonAppliedDamage = std::clamp(params.damage, 0, maxDotDamage);
+            targetInfo->poisonAppliedDamage = std::clamp(params.damage, 0,
+                                                         maxDotDamage > 65535 ? 65535
+                                                                              : maxDotDamage);
         }
 
         battleApi.setUnitStatus(battleMsgData, targetUnitId, BattleStatus::Poison, true);
+        targetInfo->poisonAppliedUnit = thisptr->unitId;
 
         if (usePower) {
             int level = thisptr->attack->vftable->getLevel(thisptr->attack);
@@ -479,6 +533,8 @@ namespace hooks {
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     //EFFECT
@@ -502,13 +558,15 @@ namespace hooks {
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
-        int damage = std::clamp(targetInfo->blisterAppliedDamage, 0, maxDotDamage);
+        int blisterAppliedDamage = targetInfo->blisterAppliedDamage;
+        int damage = std::clamp(blisterAppliedDamage, 0,
+                                maxDotDamage > 65535 ? 65535 : maxDotDamage);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
+        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &targetInfo->blisterAppliedUnit);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &targetInfo->blisterAppliedUnit;
+        params.target = targetUnitId;
         params.attack = nullptr;
         params.attackClass = "BlisterEffect";
         params.damage = damage;
@@ -519,6 +577,10 @@ namespace hooks {
 
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
+        if (battleApi.getUnitStatus(battleMsgData, targetUnitId, BattleStatus::Dead)) {
+            onUnitDeathByAttack(unitAttacker, targetUnit, battleMsgData);
+        }
+
         battleApi.setUnitHp(battleMsgData, targetUnitId, targetUnit->currentHp);
 
         if (canStack)
@@ -527,6 +589,8 @@ namespace hooks {
         }
 
         addToBattleAttackInfo(*attackInfo, targetUnit, params.damage);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     void __fastcall frostbiteEffectOnHitHooked(game::CBatAttackFrostbiteEffect* thisptr,
@@ -549,13 +613,14 @@ namespace hooks {
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
-        int damage = std::clamp(targetInfo->frostbiteAppliedDamage, 0, maxDotDamage);
+        int frostbiteAppliedDamage = targetInfo->frostbiteAppliedDamage;
+        int damage = std::clamp(frostbiteAppliedDamage, 0, maxDotDamage > 65535 ? 65535 : maxDotDamage);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
+        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &targetInfo->frostbiteAppliedUnit);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &targetInfo->frostbiteAppliedUnit;
+        params.target = targetUnitId;
         params.attack = nullptr;
         params.attackClass = "FrostbiteEffect";
         params.damage = damage;
@@ -566,6 +631,10 @@ namespace hooks {
 
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
+        if (battleApi.getUnitStatus(battleMsgData, targetUnitId, BattleStatus::Dead)) {
+            onUnitDeathByAttack(unitAttacker, targetUnit, battleMsgData);
+        }
+
         battleApi.setUnitHp(battleMsgData, targetUnitId, targetUnit->currentHp);
 
         if (canStack) {
@@ -573,6 +642,8 @@ namespace hooks {
         }
 
         addToBattleAttackInfo(*attackInfo, targetUnit, params.damage);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     void __fastcall poisonEffectOnHitHooked(game::CBatAttackPoisonEffect* thisptr,
@@ -595,13 +666,14 @@ namespace hooks {
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
-        int damage = std::clamp(targetInfo->poisonAppliedDamage, 0, maxDotDamage);
+        int poisonAppliedDamage = targetInfo->poisonAppliedDamage;
+        int damage = std::clamp(poisonAppliedDamage, 0, maxDotDamage > 65535 ? 65535 : maxDotDamage);
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
+        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &targetInfo->poisonAppliedUnit);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &targetInfo->poisonAppliedUnit;
+        params.target = targetUnitId;
         params.attack = nullptr;
         params.attackClass = "PoisonEffect";
         params.damage = damage;
@@ -612,6 +684,10 @@ namespace hooks {
 
         battleApi.checkUnitDeath(objectMap, battleMsgData, targetUnitId);
 
+        if (battleApi.getUnitStatus(battleMsgData, targetUnitId, BattleStatus::Dead)) {
+            onUnitDeathByAttack(unitAttacker, targetUnit, battleMsgData);
+        }
+
         battleApi.setUnitHp(battleMsgData, targetUnitId, targetUnit->currentHp);
 
         if (canStack) {
@@ -619,6 +695,8 @@ namespace hooks {
         }
 
         addToBattleAttackInfo(*attackInfo, targetUnit, params.damage);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     } // namespace hooks

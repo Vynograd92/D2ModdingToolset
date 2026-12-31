@@ -101,6 +101,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x7afb80, // CItemEquipmentType
         (TypeDescriptor*)0x7b0108, // CUmStackType
         (TypeDescriptor*)0x78ee68, // CFortificationType
+        (TypeDescriptor*)0x793AF0, // CMidVillageType
         (TypeDescriptor*)0x799ec0, // IMidObjectType
         (TypeDescriptor*)0x793d90, // IUsNobleType
         (TypeDescriptor*)0x7974b8, // IUsSummonType
@@ -170,6 +171,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x7afb80, // CItemEquipmentType
         (TypeDescriptor*)0x7b0108, // CUmStackType
         (TypeDescriptor*)0x78ee68, // CFortificationType
+        (TypeDescriptor*)0x793AF0, // CMidVillageType
         (TypeDescriptor*)0x799ec0, // IMidObjectType
         (TypeDescriptor*)0x793d90, // IUsNobleType
         (TypeDescriptor*)0x7974b8, // IUsSummonType
@@ -239,6 +241,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x7adb38, // CItemEquipmentType
         (TypeDescriptor*)0x7ae0c0, // CUmStackType
         (TypeDescriptor*)0x78ce10, // CFortificationType
+        (TypeDescriptor*)0x791A98, // CMidVillageType
         (TypeDescriptor*)0x797e68, // IMidObjectType
         (TypeDescriptor*)0x791d38, // IUsNobleType
         (TypeDescriptor*)0x795460, // IUsSummonType
@@ -308,6 +311,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x65b820, // CItemEquipmentType
         (TypeDescriptor*)0x65bd08, // CUmStackType
         (TypeDescriptor*)0x648e20, // CFortificationType
+        (TypeDescriptor*)0x649358, // CMidVillageType
         (TypeDescriptor*)0x649438, // IMidObjectType
         (TypeDescriptor*)0x64c3d0, // IUsNobleType
         (TypeDescriptor*)0x64f068, // IUsSummonType

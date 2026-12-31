@@ -35,6 +35,7 @@ static std::array<Api, 3> functions = {{
         (Api::ClearNetworkState)0x402fc2,
         (Api::ClearNetworkStateAndService)0x402f24,
         (Api::StartMenuMessageCallback)0x402abf,
+        (Api::MidgardOnKeyPressed)0x40341d,
         (Api::GetScenarioFilePath)0x403954,
         (Api::GetCampaignData)0x403962,
         (Api::LoadSaveFile)0x4029a7,
@@ -49,6 +50,7 @@ static std::array<Api, 3> functions = {{
         (Api::ClearNetworkState)0x402fc2,
         (Api::ClearNetworkStateAndService)0x402f24,
         (Api::StartMenuMessageCallback)0x402abf,
+        (Api::MidgardOnKeyPressed)0x40341d,
         (Api::GetScenarioFilePath)0x403954,
         (Api::GetCampaignData)0x403962,
         (Api::LoadSaveFile)0x4029a7,
@@ -63,6 +65,7 @@ static std::array<Api, 3> functions = {{
         (Api::ClearNetworkState)0x402d08,
         (Api::ClearNetworkStateAndService)0x402c6a,
         (Api::StartMenuMessageCallback)0x402805,
+        (Api::MidgardOnKeyPressed)0, //TODO
         (Api::GetScenarioFilePath)0x40369a,
         (Api::GetCampaignData)0x4036a8,
         (Api::LoadSaveFile)0x4026ed,

@@ -18,6 +18,7 @@
  */
 
 #include "gameutils.h"
+#include "groundcat.h"
 #include "battlemsgdata.h"
 #include "buildingtype.h"
 #include "dynamiccast.h"
@@ -53,8 +54,10 @@
 #include "racetype.h"
 #include "scenarioinfo.h"
 #include "scenedit.h"
+#include "unitgenerator.h"
 #include "unitutils.h"
 #include "ussoldier.h"
+#include "usunit.h"
 #include "utils.h"
 #include "version.h"
 #include <fmt/format.h>
@@ -949,6 +952,159 @@ const game::CMqPoint getObjectEntrance(const game::CMqPoint& position, int sizeX
     entrance.y = position.y + sizeY - 1;
 
     return entrance;
+}
+
+bool setTerrainAtPos(game::IMidgardObjectMap* objectMap,
+                     const game::LTerrainCategory& terrain,
+                     int x,
+                     int y,
+                     bool changeWater)
+{
+    using namespace game;
+
+    const auto& idApi = CMidgardIDApi::get();
+    const auto& terrainCategories = TerrainCategories::get();
+    const auto& blockApi = CMidgardMapBlockApi::get();
+    const auto& groundTypes = GroundCategories::get();
+
+    auto* map = hooks::getMidgardMap(objectMap);
+    if (!map)
+        return false;
+
+    if (x < 0 || x >= map->mapSize || y < 0 || y >= map->mapSize)
+        return false;
+
+    int blockX = x & ~7;
+    int blockY = y & ~3;
+
+    int categoryIndex = idApi.getCategoryIndex(&map->id);
+    int typeIndex = blockX | (blockY << 8);
+
+    CMidgardID blockId;
+    idApi.fromParts(&blockId, IdCategory::Scenario, categoryIndex, IdType::MapBlock, typeIndex);
+
+    auto* blockObj{objectMap->vftable->findScenarioObjectByIdForChange(objectMap, &blockId)};
+    auto* block = reinterpret_cast<CMidgardMapBlock*>(blockObj);
+    if (!block)
+        return false;
+
+    CMqPoint position{x, y};
+
+    LGroundCategory blockGround{};
+    if (!CMidgardMapBlockApi::get().getGround(block, &blockGround, &position)) {
+        return false;
+    }
+
+    if (!changeWater && blockGround.id == groundTypes.water->id)
+    {
+        return false;
+    }
+
+    return blockApi.setTerrain(block, &terrain, &position);
+}
+
+bool setGroundAtPos(game::IMidgardObjectMap* objectMap,
+                    const game::LGroundCategory& ground,
+                    int x,
+                    int y)
+{
+    using namespace game;
+
+    const auto& idApi = CMidgardIDApi::get();
+    const auto& blockApi = CMidgardMapBlockApi::get();
+    const auto& groundTypes = GroundCategories::get();
+    const auto& fn = gameFunctions();
+
+    auto* map = hooks::getMidgardMap(objectMap);
+    if (!map)
+        return false;
+
+    if (x < 0 || x >= map->mapSize || y < 0 || y >= map->mapSize)
+        return false;
+
+    int blockX = x & ~7;
+    int blockY = y & ~3;
+
+    int categoryIndex = idApi.getCategoryIndex(&map->id);
+    int typeIndex = blockX | (blockY << 8);
+
+    CMidgardID blockId;
+    idApi.fromParts(&blockId, IdCategory::Scenario, categoryIndex, IdType::MapBlock, typeIndex);
+
+    auto* blockObj{objectMap->vftable->findScenarioObjectByIdForChange(objectMap, &blockId)};
+    auto* block = reinterpret_cast<CMidgardMapBlock*>(blockObj);
+    if (!block)
+        return false;
+
+    CMqPoint position{x, y};
+    if (!blockApi.setGround(block, &ground, &position))
+        return false;
+
+    if (ground.id == groundTypes.forest->id) {
+        int localX = x - block->position.x;
+        int localY = y - block->position.y;
+        uint32_t* tile = &block->tiles[localX + 8 * localY];
+
+        *tile &= 0xFFF8003F;
+
+        int variation = fn.getTileVariationQuantity(0, // index (sub_60C3B9 always 0)
+                                                    *tile & 7,         // terrain
+                                                    (*tile >> 3) & 7); // ground
+
+        *tile = (variation << 26) | (*tile & 0x3FFFFFF);
+    }
+
+    /*if (ground.id == groundTypes.mountain->id) {
+        int localX = x - block->position.x;
+        int localY = y - block->position.y;
+        uint32_t* tile = &block->tiles[localX + 8 * localY];
+        *tile &= 0xFFF8003F;
+
+        int variation = fn.getTileVariationQuantity(0, *tile & 7, (*tile >> 3) & 7);
+
+        *tile = (variation << 26) | (*tile & 0x3FFFFFF);
+    }*/
+
+    return true;
+}
+
+// 0x629271 - xref: BattleTurn;
+bool IsMageUnitId(game::IMidgardObjectMap* objectMap, const game::CMidgardID* unitId)
+{
+    using namespace game;
+
+    CMidUnit* unit = gameFunctions().findUnitById(objectMap, unitId);
+    if (!unit || !unit->unitImpl)
+        return false;
+
+    const CMidgardID unitImplId = unit->unitImpl->id;
+
+    GlobalData** globalData = GlobalDataApi::get().getGlobalData();
+    if (!globalData || !*globalData || !(*globalData)->unitGenerator)
+        return false;
+
+    CUnitGenerator* unitGenerator = (*globalData)->unitGenerator;
+
+    CMidgardID globalImplId;
+    unitGenerator->vftable->getGlobalUnitImplId(unitGenerator, &globalImplId, &unitImplId);
+
+    static const char* mageIds[] = {
+        "G000UU8010", // Dryad
+        "G000UU0021", // Archmage
+        "G000UU0046", // Knowledge Keeper
+        "G000UU0098", // Lich Queen
+        "G000UU0097", // Nosferatu
+        "G000UU0072", // Devil
+    };
+
+    for (const char* idStr : mageIds) {
+        CMidgardID mageId;
+        CMidgardIDApi::get().fromString(&mageId, idStr);
+        if (mageId == globalImplId)
+            return true;
+    }
+
+    return false;
 }
 
 } // namespace hooks

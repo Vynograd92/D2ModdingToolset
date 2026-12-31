@@ -22,6 +22,7 @@
 
 #include "currency.h"
 #include "d2pair.h"
+#include "dbtable.h"
 #include "deathanimcat.h"
 #include "midgardid.h"
 #include "mq_c_s.h"
@@ -68,7 +69,10 @@ struct TUsSoldierImplData
     int dynUpgLvl;
     int dynUpg2;
     bool waterOnly;
-    char padding2[3];
+    std::int8_t attCount;
+    std::int8_t pad2_1; // +203
+    std::int8_t pad2_2; 
+    //char padding2[0];
 };
 
 assert_size(TUsSoldierImplData, 204);
@@ -81,6 +85,29 @@ struct TUsSoldierImpl : public IUsSoldier
 };
 
 namespace TUsSoldierImplApi {
+
+struct Api
+{
+    using Constructor = TUsSoldierImpl*(__thiscall*)(TUsSoldierImpl* thisptr,
+                                                     CDBTable* dbTable,
+                                                     int a3,
+                                                     int a4,
+                                                     void* attackSourceMap,
+                                                     void* attackClassMap,
+                                                     GlobalData** globalData);
+    Constructor constructor;
+
+    /*using Constructor2 = void*(__thiscall*)(void* thisptr, void* src);
+    Constructor2 constructor2;*/
+    using Constructor2 = TUsSoldierImpl*(__thiscall*)(TUsSoldierImpl* thisptr,
+                                                      const TUsSoldierImpl* src);
+    Constructor2 constructor2;
+
+    using ConstructorData = TUsSoldierImplData*(__thiscall*)(TUsSoldierImplData* thisptr);
+    ConstructorData constructorData;
+};
+
+Api& get();
 
 const IUsSoldierVftable* vftable();
 

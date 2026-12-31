@@ -191,6 +191,8 @@ struct Api
                                                        long lParam);
     StartMenuMessageCallback startMenuMessageCallback;
 
+    using MidgardOnKeyPressed = char(__thiscall*)(game::CMidgard* thisptr, __int16 key, int a3);
+    MidgardOnKeyPressed midgardOnKeyPressed;
     /** Returns path to the current saga file (.csg), empty string if saga is not played. */
     using GetScenarioFilePath = const char*(__thiscall*)(const CMidgard* thisptr);
     GetScenarioFilePath getScenarioFilePath;

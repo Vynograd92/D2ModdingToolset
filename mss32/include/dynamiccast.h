@@ -171,6 +171,7 @@ struct Rtti
     TypeDescriptor* CItemEquipmentType;
     TypeDescriptor* CUmStackType;
     TypeDescriptor* CFortificationType;
+    TypeDescriptor* CMidVillageType;
     TypeDescriptor* IMidObjectType;
     TypeDescriptor* IUsNobleType;
     TypeDescriptor* IUsSummonType;

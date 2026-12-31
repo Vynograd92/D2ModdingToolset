@@ -28,7 +28,6 @@
 #include "button.h"
 #include "dialoginterf.h"
 
-#include "midpopupinterf.h"
 #include "draganddropinterf.h"
 #include "game.h"
 #include "gameutils.h"
@@ -38,6 +37,7 @@
 #include "itembaseview.h"
 #include "midgardobjectmap.h"
 #include "midplayer.h"
+#include "midpopupinterf.h"
 #include "midsite.h"
 #include "midsitemerchant.h"
 #include "phasegame.h"

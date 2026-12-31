@@ -39,7 +39,15 @@ struct CBatLogic
 namespace CBatLogicApi {
 
 struct Api
-{
+{   
+    using Constructor = CBatLogic*(__thiscall*)(CBatLogic* thisptr,
+                                                IMidgardObjectMap* objectMap,
+                                                BattleMsgData* battleMsgData);
+    Constructor constructor;
+
+    using Destructor = CBatLogic*(__thiscall*)(CBatLogic* thisptr);
+    Destructor destructor;
+
     using BattleTurn = void*(__thiscall*)(CBatLogic* thisptr,
                                           CResultSender* resultSender,
                                           int groupBattleCondition,
@@ -95,6 +103,27 @@ struct Api
     using UpdateUnitsBattleXp = int(__stdcall*)(IMidgardObjectMap* objectMap,
                                                 BattleMsgData* battleMsgData);
     UpdateUnitsBattleXp updateUnitsBattleXp;
+
+    using PostProcessBattleAfterTurn = void(__stdcall*)(IMidgardObjectMap* objectMap,
+                                                        BattleMsgData* battleMsgData);
+    PostProcessBattleAfterTurn postProcessBattleAfterTurn;
+
+    using ClearUnitStateParalyzePetrifyRandom = bool(__stdcall*)(IMidgardObjectMap* objectMap,
+                                                                 BattleMsgData* battleMsgData,
+                                                                 CResultSender* resultSender,
+                                                                 const CMidgardID* unitId);
+    ClearUnitStateParalyzePetrifyRandom clearUnitStateParalyzePetrifyRandom;
+
+    using UpdateUnitsBattleEffects = void(__thiscall*)(CBatLogic* thisptr,
+                                                       CResultSender* resultSender);
+    UpdateUnitsBattleEffects updateUnitsBattleEffects;
+
+    using HandleDoppelgangerRound = bool(__thiscall*)(CBatLogic* thisptr);
+    HandleDoppelgangerRound handleDoppelgangerRound;
+
+    using GetFirstValidTurnUnitId = CMidgardID*(__thiscall*)(CBatLogic* thisptr,
+                                                             CMidgardID* unitId);
+    GetFirstValidTurnUnitId getFirstValidTurnUnitId;
 };
 
 Api& get();

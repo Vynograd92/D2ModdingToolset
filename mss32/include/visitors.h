@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <ordercat.h>
 #ifndef VISITORS_H
 #define VISITORS_H
 
@@ -29,6 +30,7 @@ struct LAttitudesCategory;
 struct LItemCategory;
 struct LSiteCategory;
 struct LTerrainCategory;
+struct LRaceCategory;
 struct CMqPoint;
 struct CMidStack;
 struct CMidUnit;
@@ -586,6 +588,69 @@ struct Api
                                                int apply);
     ChangeStackLeader changeStackLeader;
 
+    /**
+     * Changes the size (tier level) of a village.
+     * Uses CVisitorChangeVillageSize.
+     * @param[in] villageId id of the village to change.
+     * @param tierLevel new tier level (size) of the village.
+     * @param[in] turn pointer to the new growth turn value.
+     * @param[in] objectMap interface used for objects search.
+     * @param apply specifies whether change should be applied.
+     * @returns true if village size was changed when apply set to 1. If apply set to 0, returns
+     * whether visitor can be applied.
+     */
+    using ChangeVillageSize = bool(__stdcall*)(const CMidgardID* villageId,
+                                               int tierLevel,
+                                               const int* turn,
+                                               IMidgardObjectMap* objectMap,
+                                               int apply);
+    ChangeVillageSize changeVillageSize;
+
+    /**
+     * Changes the order of a stack.
+     * Uses CVisitorChangeStackOrder.
+     * @param[in] stackId id of the stack to change.
+     * @param[in] order new order category.
+     * @param[in] orderTarget id of the order target. Can be emptyId.
+     * @param aiOrder if true, sets AI order instead of normal order.
+     * @param[in] objectMap interface used for objects search.
+     * @param apply specifies whether change should be applied.
+     * @returns true if order was changed when apply set to 1. If apply set to 0, returns whether
+     * visitor can be applied.
+     */
+    using ChangeStackOrder = bool(__stdcall*)(const CMidgardID* stackId,
+                                              const LOrderCategory* order,
+                                              const CMidgardID* orderTarget,
+                                              int aiOrder,
+                                              IMidgardObjectMap* objectMap,
+                                              int apply);
+    ChangeStackOrder changeStackOrder;
+
+    /**
+     * Creates a bag on the map at the specified position.
+     * Uses CVisitorCreateBag.
+     * Bags are created when a stack dies to hold its items, or dropped by player.
+     * @param[in] position position on the map where to create the bag.
+     * @param flags placement flags. Pass 0 for default behavior.
+     * @param[in] objectMap interface used for objects search.
+     * @param apply specifies whether creation should be applied.
+     * @returns true if bag was created when apply set to 1. If apply set to 0, returns whether
+     * visitor can be applied.
+     */
+    using CreateBag = bool(__stdcall*)(const CMqPoint* position,
+                                       int flags,
+                                       IMidgardObjectMap* objectMap,
+                                       int apply);
+    CreateBag createBag;
+
+    using CreateMountain = bool(__stdcall*)(const CMqPoint* position1,
+                                            const CMqPoint* position2,
+                                            int variation,
+                                            const LRaceCategory* raceCategory,
+                                            CMidgardID* resultId,
+                                            IMidgardObjectMap* objectMap,
+                                            int apply);
+    CreateMountain createMountain;
 };
 
 Api& get();

@@ -23,6 +23,38 @@
 
 namespace game::TUsSoldierImplApi {
 
+static Api functions[4] = {
+    // Akella
+    {
+        (Api::Constructor)0x5A7B9F,
+        (Api::Constructor2)0x5A815C,
+        (Api::ConstructorData)0x5A8023,
+    },
+    // Russobit
+    {
+        (Api::Constructor)0x5A7B9F,
+        (Api::Constructor2)0x5A815C,
+        (Api::ConstructorData)0x5A8023,
+    },
+    // Gog
+    {
+        (Api::Constructor)0x5A6DDE,
+        (Api::Constructor2)0x5A739B,
+        (Api::ConstructorData)0x5A7262,
+    },
+    // Scenario Editor
+    {
+        (Api::Constructor)0x54EF54,
+        (Api::Constructor2)0x54F511,
+        (Api::ConstructorData)0x54F3D8,
+    },
+};
+
+Api& get()
+{
+    return functions[static_cast<int>(hooks::gameVersion())];
+}
+
 // clang-format off
 static std::array<IUsSoldierVftable*, 4> vftables = {{
     // Akella

@@ -164,7 +164,14 @@ public:
     
     bool isItemUsed(const IdView& itemId);
 
-    bool positiveTransform(const IdView& unitId, const IdView& transformId);
+    bool positiveTransform(const IdView& unitId,
+                           const IdView& transformId,
+                           bool negative = false,
+                           bool isLong = false);
+
+    bool addUnitToBattleTurn(const IdView& unit1, int attackCount, int order = 0);
+
+    bool setUnitFlag5(IdView& unitId, bool value);
 
 protected:
     template <typename T>
@@ -245,6 +252,8 @@ protected:
         view["ResetUnitAttackClassWard"] = &BattleMsgDataView::resetUnitAttackClassWard;
         view["IsItemUsed"] = &BattleMsgDataView::isItemUsed;
         view["PositiveTransform"] = &BattleMsgDataView::positiveTransform;
+        view["AddUnitToBattleTurn"] = &BattleMsgDataView::addUnitToBattleTurn;
+        view["SetAttackedOnceOfTwice"] = &BattleMsgDataView::setUnitFlag5;
     }
 
 private:

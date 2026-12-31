@@ -268,6 +268,8 @@ public:
     bool createRod(IdView& ownerId, int x, int y);
     bool mapChangeTerrain(const int terrain, int x, int y);
 
+    bool SetTerrainAtPosition(int terrain, int x, int y, bool changeWater = false);
+
     bool moveStack(IdView& stackId, int x, int y);
 
  private:

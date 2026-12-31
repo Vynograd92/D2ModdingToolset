@@ -18,6 +18,9 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
@@ -102,6 +105,7 @@ call ..\buildDetours.bat ..\Detours
       <EnableUAC>false</EnableUAC>
       <ModuleDefinitionFile>module.def</ModuleDefinitionFile>
       <AdditionalDependencies>$(SolutionDir)Lib\SLikeNet_LibStatic_$(Configuration)_$(Platform).lib;$(SolutionDir)Lib\ScenarioGenerator_$(Configuration)_$(Platform).lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <StackReserveSize>8388608</StackReserveSize>
     </Link>
     <PreBuildEvent>
       <Command>if not exist Lib\detours.lib (
@@ -156,6 +160,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="..\SLikeNet\DependentExtensions\Lobby2\Rooms\RoomsErrorCodes.cpp" />
     <ClCompile Include="..\SLikeNet\DependentExtensions\Lobby2\Rooms\RoomsPlugin.cpp" />
     <ClCompile Include="..\SLikeNet\DependentExtensions\Lobby2\Rooms\RoomTypes.cpp" />
+    <ClCompile Include="src\battleaiextended.cpp" />
     <ClCompile Include="src\bindings\globalitemsview.cpp" />
     <ClCompile Include="src\bindings\globalspellsview.cpp" />
     <ClCompile Include="src\bindings\spellview.cpp" />
@@ -201,6 +206,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\autoptr.cpp" />
     <ClCompile Include="src\bindings\bagview.cpp" />
     <ClCompile Include="src\magetowerview.cpp" />
+    <ClCompile Include="src\batattackbase.cpp" />
     <ClCompile Include="src\batattackbestowwards.cpp" />
     <ClCompile Include="src\batattackblister.cpp" />
     <ClCompile Include="src\batattackblistereffect.cpp" />
@@ -212,6 +218,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\batattackpetrify.cpp" />
     <ClCompile Include="src\batattackfear.cpp" />
     <ClCompile Include="src\batattackdamage.cpp" />
+    <ClCompile Include="src\batattackunsummeffect.cpp" />
     <ClCompile Include="src\bindings\globalunitsview.cpp" />
     <ClCompile Include="src\dotattackhooks.cpp" />
     <ClCompile Include="src\batattacklowerdamage.cpp" />
@@ -244,6 +251,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\batbigface.cpp" />
     <ClCompile Include="src\batimagesloader.cpp" />
     <ClCompile Include="src\batlogic.cpp" />
+    <ClCompile Include="src\battleloginterf.cpp" />
     <ClCompile Include="src\batlogichooks.cpp" />
     <ClCompile Include="src\battleattackinfo.cpp" />
     <ClCompile Include="src\battlemsgdata.cpp" />
@@ -686,6 +694,8 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\usstackleader.cpp" />
     <ClCompile Include="src\utils.cpp" />
     <ClCompile Include="src\version.cpp" />
+    <ClCompile Include="src\visitorcreatebag.cpp" />
+    <ClCompile Include="src\visitorcreatebaghooks.cpp" />
     <ClCompile Include="src\visitorcreatesite.cpp" />
     <ClCompile Include="src\visitorcreatesitehooks.cpp" />
     <ClCompile Include="src\visitors.cpp" />
@@ -742,6 +752,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\2dengine.h" />
     <ClInclude Include="include\2denginemap.h" />
     <ClInclude Include="include\2denginemapimpl.h" />
+    <ClInclude Include="include\battleaiextended.h" />
     <ClInclude Include="include\bindings\globalitemsview.h" />
     <ClInclude Include="include\bindings\globalspellsview.h" />
     <ClInclude Include="include\bindings\spellview.h" />
@@ -809,6 +820,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\bindings\bagview.h" />
     <ClInclude Include="include\magetowerview.h" />
     <ClInclude Include="include\batattack.h" />
+    <ClInclude Include="include\batattackbase.h" />
     <ClInclude Include="include\batattackbestowwards.h" />
     <ClInclude Include="include\batattackblister.h" />
     <ClInclude Include="include\batattackblistereffect.h" />
@@ -820,6 +832,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\batattackpetrify.h" />
     <ClInclude Include="include\batattackfear.h" />
     <ClInclude Include="include\batattackdamage.h" />
+    <ClInclude Include="include\batattackunsummeffect.h" />
     <ClInclude Include="include\bindings\globalunitsview.h" />
     <ClInclude Include="include\dotattackhooks.h" />
     <ClInclude Include="include\batattacklowerdamage.h" />
@@ -853,6 +866,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\batbigface.h" />
     <ClInclude Include="include\batimagesloader.h" />
     <ClInclude Include="include\batlogic.h" />
+    <ClInclude Include="include\battleloginterf.h" />
     <ClInclude Include="include\batlogichooks.h" />
     <ClInclude Include="include\batnotify.h" />
     <ClInclude Include="include\battleattackinfo.h" />
@@ -1459,6 +1473,8 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\turnhooks.h" />
     <ClInclude Include="include\unitsforhirehooks.h" />
     <ClInclude Include="include\usersettings.h" />
+    <ClInclude Include="include\visitorcreatebag.h" />
+    <ClInclude Include="include\visitorcreatebaghooks.h" />
     <ClInclude Include="include\visitorcreatesite.h" />
     <ClInclude Include="include\visitorcreatesitehooks.h" />
     <ClInclude Include="include\wavstore.h" />

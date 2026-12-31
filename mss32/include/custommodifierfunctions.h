@@ -51,6 +51,7 @@ struct CustomModifierFunctions
     std::optional<sol::function> getImmuneToAttack;
     std::optional<sol::function> getImmuneToSource;
     std::optional<sol::function> getAtckTwice;
+    std::optional<sol::function> getAtckCount;
     std::optional<sol::function> getEnrollCost;
     std::optional<sol::function> getReviveCost;
     std::optional<sol::function> getHealCost;

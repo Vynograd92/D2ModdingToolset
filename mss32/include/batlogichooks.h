@@ -24,9 +24,25 @@ namespace game {
 struct CBatLogic;
 struct CResultSender;
 struct CMidgardID;
+struct IMidgardObjectMap;
+struct BattleMsgData;
+struct BattleAttackInfo;
 } // namespace game
 
 namespace hooks {
+
+game::CBatLogic* __fastcall batLogicCtorHooked(game::CBatLogic* thisptr,
+                                               int /*%edx*/,
+                                               game::IMidgardObjectMap* objectMap,
+                                               game::BattleMsgData* battleMsgData);
+
+game::CBatLogic* __fastcall batLogicDtorHooked(game::CBatLogic* thisptr);
+
+int countUnitsThatCanFight(game::BattleMsgData* battleMsgData, bool isAttacker);
+
+void postProcessUnitAfterTurn(game::IMidgardObjectMap* objectMap,
+                              game::BattleMsgData* battleMsgData,
+                              const game::CMidgardID* unitId);
 
 void __fastcall battleTurnHooked(game::CBatLogic* thisptr,
                                  int /*%edx*/,
@@ -39,7 +55,25 @@ void __fastcall updateGroupsIfBattleIsOverHooked(game::CBatLogic* thisptr,
                                                  int /*%edx*/,
                                                  game::CResultSender* resultSender);
 
-game::CBatLogic* getBatLogic();
+void allocAndInitBattleAttackInfo(game::BattleAttackInfo& info,
+                                  const game::CMidgardID* unitId,
+                                  bool attacker,
+                                  int attackEffect,
+                                  int attackNumber,
+                                  const game::CMidgardID* itemId);
+
+void __fastcall updateUnitsBattleEffectsHooked(game::CBatLogic* thisptr,
+                                               int /*%edx*/,
+                                               game::CResultSender* resultSender);
+
+bool __fastcall isBattleOverHooked(game::CBatLogic* thisptr, int /*%edx*/);
+
+bool handleDoppelgangerRound(game::CBatLogic* thisptr);
+
+game::CMidgardID* __fastcall getFirstValidTurnUnitIdHooked(game::CBatLogic* thisptr,
+                                                           int /*%edx*/,
+                                                           game::CMidgardID* value);
+
 } // namespace hooks
 
 #endif // CBATLOGICHOOKS_H

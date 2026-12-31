@@ -19,10 +19,11 @@
 
 #include "scripts.h"
 #include "attackview.h"
-#include "batlogic.h"
-#include "batlogichooks.h"
-#include "battlemsgdataview.h"
+#include "bagview.h"
+//#include "batlogic.h"
+//#include "batlogichooks.h"
 #include "battlemsgdata.h"
+#include "battlemsgdataview.h"
 #include "battlemsgdataviewmutable.h"
 #include "buildingview.h"
 #include "categoryids.h"
@@ -35,10 +36,10 @@
 #include "game.h"
 #include "gameutils.h"
 #include "gameview.h"
-#include "globalvariablesview.h"
-#include "globalview.h"
 #include "globalitemsview.h"
 #include "globalspellsview.h"
+#include "globalvariablesview.h"
+#include "globalview.h"
 #include "groupview.h"
 #include "idview.h"
 #include "itembaseview.h"
@@ -60,8 +61,8 @@
 #include "scenvariablesview.h"
 #include "settings.h"
 #include "siteview.h"
-#include "stackview.h"
 #include "spellview.h"
+#include "stackview.h"
 #include "tileview.h"
 #include "trainerview.h"
 #include "unitimplview.h"
@@ -74,6 +75,9 @@
 #include <spdlog/spdlog.h>
 #include <thread>
 #include <usersettingsview.h>
+#include <attackparams.h>
+
+#include <battlemsgdatahooks.h>
 
 extern std::thread::id mainThreadId;
 
@@ -491,14 +495,14 @@ static void bindApi(sol::state& lua)
     bindings::StackView::bind(lua);
     bindings::FortView::bind(lua);
     bindings::RuinView::bind(lua);
-    //bindings::GroupView::bind(lua);
+    // bindings::GroupView::bind(lua);
     bindings::LandmarkView::bind(lua);
-    //bindings::AttackView::bind(lua);
+    // bindings::AttackView::bind(lua);
     bindings::CurrencyView::bind(lua);
     bindings::ItemBaseView::bind(lua);
     bindings::ItemView::bind(lua);
     bindings::PlayerView::bind(lua);
-    //bindings::ModifierView::bind(lua);
+    // bindings::ModifierView::bind(lua);
     bindings::BattleTurnView::bind(lua);
     bindings::BattleMsgDataView::bind(lua);
     bindings::UserSettingsView::bind(lua);
@@ -524,6 +528,8 @@ static void bindApi(sol::state& lua)
     bindings::GameView::bind(lua);
     bindings::BuildingView::bind(lua);
     bindings::AttackView::bind(lua);
+    bindings::BagView::bind(lua);
+    bindings::AttackHitParamsView::bind(lua);
 
     if (std::this_thread::get_id() == mainThreadId) {
         createLogger(true);
@@ -577,10 +583,12 @@ bindings::ScenarioView getScenario()
 
 std::optional<bindings::BattleMsgDataView> getBattleMsgData()
 {
-    auto battleLogic = getBatLogic();
-    if (battleLogic && battleLogic->battleMsgData) {
-        return bindings::BattleMsgDataView{battleLogic->battleMsgData, getObjectMap()};
+    game::BattleMsgData* battleMsgData = hooks::getServerBattleMsgData();
+    if (battleMsgData)
+    {
+        return bindings::BattleMsgDataView{battleMsgData, getObjectMap()};
     }
+
     return std::nullopt;
 }
 
@@ -593,7 +601,6 @@ bindings::GameView getGame()
 {
     return bindings::GameView();
 }
-
 
 sol::environment executeUserSettingsScript(const std::string& source,
                                            sol::protected_function_result& result)
@@ -622,7 +629,7 @@ sol::environment executeUserSettingsScript(const std::string& source,
     env["string"] = lua["string"];
     env["table"] = lua["table"];
 
-    env["utf8"] = lua["utf8"]; // если Lua 5.3+
+    env["utf8"] = lua["utf8"];
     env["log"] = lua["log"];
 
     result = lua.safe_script(source, env,

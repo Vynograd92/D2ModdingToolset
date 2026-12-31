@@ -37,6 +37,7 @@
 #include "scripts.h"
 #include <sol/sol.hpp>
 #include <hooks.h>
+#include <battleloginterf.h>
 
 
 namespace hooks {
@@ -126,16 +127,16 @@ namespace hooks {
 
         int level = attack->vftable->getLevel(attack);
         bool isLong = attack->vftable->getInfinite(attack);
-        CMidUnit* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "BoostDamage";
         params.attackLevel = level;
         params.isLong = isLong;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -163,6 +164,8 @@ namespace hooks {
             battle.setUnitStatus(battleMsgData, targetUnitId, BattleStatus::BoostDamageLong, isLong);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     bool __fastcall boostDamageIsImmuneHooked(game::CBatAttackBoostDamage* thisptr,

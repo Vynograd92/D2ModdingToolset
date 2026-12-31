@@ -46,6 +46,7 @@
 #include "attackparams.h"
 #include "hooks.h"
 #include <batattackutils.h>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -170,14 +171,13 @@ void __fastcall transformOtherAttackOnHitHooked(game::CBatAttackTransformOther* 
     const CMidgardID targetUnitImplId{targetUnit->unitImpl->id};
     bool targetIsSmall = isUnitSmall(targetUnit);
 
-    CMidUnit* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
-
     bindings::AttackHitParamsView params;
-    params.attacker = unitAttacker;
-    params.target = const_cast<CMidUnit*>(targetUnit);
+    params.attacker = &thisptr->unitId;
+    params.target = targetUnitId;
     params.attack = thisptr->attack;
     params.attackClass = "TransformOther";
     params.miss = false;
+    params.attackNumber = thisptr->attackNumber;
 
     callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -293,6 +293,9 @@ void __fastcall transformOtherAttackOnHitHooked(game::CBatAttackTransformOther* 
     info.unitId = *targetUnitId;
     info.unitImplId = targetUnitImplId;
     BattleAttackInfoApi::get().addUnitInfo(&(*attackInfo)->unitsInfo, &info);
+
+    params.transformTo = fn.castUnitImplToSoldier(getUnitImpl(&transformImplId));
+    logHitAttack(&params, battleMsgData);
 
     const auto& battle = BattleMsgDataApi::get();
     battle.removeTransformStatuses(targetUnitId, battleMsgData);

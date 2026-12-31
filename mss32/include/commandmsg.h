@@ -154,6 +154,9 @@ struct Api
     using Create = CCommandMsg*(__stdcall*)(CommandMsgId id);
     Create create;
 
+    using AddIdToList = void(__thiscall*)(CCommandMsg* thisptr, const CMidgardID* id);
+    AddIdToList addIdToList;
+
     /**
      * Static counter, initialized to 1 and never ever being reset, that is a reason of some game
      * desync issues like leader "teleportation" (lack of movement animation).

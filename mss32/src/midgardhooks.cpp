@@ -18,8 +18,10 @@
  */
 
 #include "midgardhooks.h"
+#include "battleloginterf.h"
 #include "interface.h"
 #include "interfmanager.h"
+#include "gameutils.h"
 #include "mempool.h"
 #include "menucustomlobby.h"
 #include "menuphase.h"
@@ -28,6 +30,9 @@
 #include "midstart.h"
 #include "netcustomservice.h"
 #include "originalfunctions.h"
+#include "phase.h"
+#include "phasegame.h"
+#include "scenarioinfo.h"
 #include "phasegame.h"
 #include "playerincomehooks.h"
 #include <cstddef>
@@ -161,6 +166,45 @@ void __fastcall midgardClearNetworkStateAndServiceHooked(game::CMidgard* thisptr
     resetNetworkIncome();
 
     resetCommandSequenceGlobalCounters();
+}
+
+// Hotkeys
+char __fastcall midgardOnKeyPressedHooked(game::CMidgard* thisptr,
+                                          int /*%edx*/,
+                                          __int16 key,
+                                          int a3)
+{
+    using namespace game;
+
+    bool isBKey = (key == 'B');
+    bool isCtrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+
+    if (isBKey && isCtrl) {
+        game::InterfManagerImplPtr mgrPtr;
+        game::CInterfManagerImplApi::get().get(&mgrPtr);
+
+        if (mgrPtr.data) {
+            game::CMidgardID playerId = game::emptyId;
+
+            if (thisptr->data && thisptr->data->client) {
+                auto client = thisptr->data->client;
+                if (client->data && client->data->phase) {
+                    auto pid = CPhaseApi::get().getCurrentPlayerId(client->data->phase);
+                    if (pid) {
+                        playerId = *pid;
+                    }
+                }
+            }
+
+            if (playerId == emptyId || playerId == invalidId)
+                return 1;
+
+            hooks::showBattleLog(mgrPtr.data, playerId);
+            return 1;
+        }
+    }
+
+    return getOriginalFunctions().midgardOnKeyPressed(thisptr, key, a3);
 }
 
 } // namespace hooks

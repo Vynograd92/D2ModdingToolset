@@ -27,6 +27,7 @@ namespace game::CMidUnitApi {
 static std::array<Api, 4> functions = {{
     // Akella
     Api{
+        (Api::Constructor)0x5EA8C4,
         (Api::AddRemoveModifier)0x5eabff,
         (Api::AddRemoveModifier)0x5eac81,
         (Api::GetHpMax)0x5eab79,
@@ -43,6 +44,7 @@ static std::array<Api, 4> functions = {{
     },
     // Russobit
     Api{
+        (Api::Constructor)0x5EA8C4,
         (Api::AddRemoveModifier)0x5eabff,
         (Api::AddRemoveModifier)0x5eac81,
         (Api::GetHpMax)0x5eab79,
@@ -59,6 +61,7 @@ static std::array<Api, 4> functions = {{
     },
     // Gog
     Api{
+        (Api::Constructor)0x5E95C3,
         (Api::AddRemoveModifier)0x5e9902,
         (Api::AddRemoveModifier)0x5e9984,
         (Api::GetHpMax)0x5e987c,
@@ -75,6 +78,7 @@ static std::array<Api, 4> functions = {{
     },
     // Scenario Editor
     Api{
+        (Api::Constructor)0x4ED655,
         (Api::AddRemoveModifier)0x4ed994,
         (Api::AddRemoveModifier)0x4eda16,
         (Api::GetHpMax)0x4ed90e,

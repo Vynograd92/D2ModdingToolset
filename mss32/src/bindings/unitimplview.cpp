@@ -64,6 +64,7 @@ void UnitImplView::bind(sol::state& lua)
     impl["male"] = sol::property(&UnitImplView::isMale);
     impl["waterOnly"] = sol::property(&UnitImplView::isWaterOnly);
     impl["attacksTwice"] = sol::property(&UnitImplView::attacksTwice);
+    impl["attackCount"] = sol::property(&UnitImplView::getAttackCount);
     impl["type"] = sol::property(&UnitImplView::getUnitCategory);
     impl["damageMax"] = sol::property(&UnitImplView::getDamageMax);
     impl["dynUpgLvl"] = sol::property(&UnitImplView::getDynUpgLevel);
@@ -190,6 +191,12 @@ bool UnitImplView::attacksTwice() const
 {
     auto soldier = hooks::castUnitImplToSoldierWithLogging(impl);
     return soldier ? soldier->vftable->getAttackTwice(soldier) : false;
+}
+
+int UnitImplView::getAttackCount() const
+{
+    auto soldier = hooks::castUnitImplToSoldierWithLogging(impl);
+    return soldier ? hooks::getAttackCount(soldier) : 0;
 }
 
 int UnitImplView::getUnitCategory() const

@@ -26,6 +26,7 @@ struct IAttack;
 struct CAttackImpl;
 struct LAttackSource;
 struct LAttackClass;
+struct IBatAttack;
 
 enum class AttackClassId : int;
 enum class AttackReachId : int;
@@ -70,6 +71,8 @@ bool isModifiableDamageAttack(game::AttackClassId id);
 
 const game::LAttackSource* getAttackSourceById(game::AttackSourceId id);
 const game::LAttackClass* getAttackClassById(game::AttackClassId id);
+
+game::IBatAttack* __stdcall createBattleAttackEffect(int effectNumber, game::CMidgardID* id);
 
 } // namespace hooks
 

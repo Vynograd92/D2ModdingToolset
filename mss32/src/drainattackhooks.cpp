@@ -83,15 +83,17 @@ static int drainAttack(game::IMidgardObjectMap* objectMap,
     int fullDamage = fn.computeDamage(objectMap, battleMsgData, attack, attackerUnitId,
                                       targetUnitId, true, &attackDamage, &criticalHitDamage);
 
-    auto targetUnit = static_cast<const CMidUnit*>(
-        objectMap->vftable->findScenarioObjectById(objectMap, targetUnitId));
+    /*auto targetUnit = static_cast<const CMidUnit*>(
+        objectMap->vftable->findScenarioObjectById(objectMap, targetUnitId));*/
+
+    CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
     const auto targetInitialHp = targetUnit->currentHp;
 
     auto* unitAttacker = game::gameFunctions().findUnitById(objectMap, attackerUnitId);
 
     bindings::AttackHitParamsView params;
-    params.attacker = unitAttacker;
-    params.target = const_cast<CMidUnit*>(targetUnit);
+    params.attacker = const_cast<CMidgardID*>(attackerUnitId);
+    params.target = const_cast<CMidgardID*>(targetUnitId);
     params.attack = attack;
     params.attackClass = "Drain";
     params.damage = attackDamage;
@@ -127,6 +129,17 @@ static int drainAttack(game::IMidgardObjectMap* objectMap,
     const auto attackerInitialHp = attackerUnit->currentHp;
 
     visitors.changeUnitHp(attackerUnitId, drainDamage, objectMap, 1);
+
+    if (battle.getUnitStatus(battleMsgData, targetUnitId, BattleStatus::Dead)) {
+        /*auto* attackerPatched = static_cast<CMidUnitDataPatched*>(unitAttacker);
+        auto* targetPatched = static_cast<CMidUnitDataPatched*>(targetUnit);
+        if (attackerPatched && attackerPatched->kills < UINT16_MAX)
+            attackerPatched->kills++;
+        if (targetPatched->deaths < UINT16_MAX)
+            targetPatched->deaths++;*/
+
+        onUnitDeathByAttack(unitAttacker, targetUnit, battleMsgData);
+    }
 
     const auto hpDiff = targetInitialHp - targetResultingHp;
     int damage{};

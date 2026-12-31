@@ -20,11 +20,19 @@
 #include "attackutils.h"
 #include "attack.h"
 #include "attackmodified.h"
+#include "batattack.h"
+#include "batattackfrostbiteeffect.h"
+#include "batattackblistereffect.h"
+#include "batattackpoisoneffect.h"
+#include "batattackuntransformeffect.h"
+#include "batattackunsummeffect.h"
 #include "customattacks.h"
 #include "custommodifier.h"
 #include "dynamiccast.h"
+#include "game.h"
 #include "globaldata.h"
 #include "globalvariables.h"
+#include "mempool.h"
 #include "midgardid.h"
 #include "unitutils.h"
 #include "usunitimpl.h"
@@ -374,6 +382,93 @@ const game::LAttackClass* getAttackClassById(game::AttackClassId id)
         return attackClasses.shatter;
     }
 
+    return nullptr;
+}
+
+game::CBatAttackPoisonEffect* cBatAttackPoisonEffectCtor(game::CBatAttackPoisonEffect* thisptr,
+    const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackPoisonEffectApi::vftable();
+    return thisptr;
+}
+game::CBatAttackFrostbiteEffect* cBatAttackFrostbiteEffectCtor( game::CBatAttackFrostbiteEffect* thisptr, const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackFrostbiteEffectApi::vftable();
+    return thisptr;
+}
+game::CBatAttackBlisterEffect* cBatAttackBlisterEffectCtor(game::CBatAttackBlisterEffect* thisptr,
+    const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackBlisterEffectApi::vftable();
+    return thisptr;
+}
+game::CBatAttackUntransformEffect* cBatAttackUntransformEffectCtor(game::CBatAttackUntransformEffect* thisptr,
+                                                                   const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackUntransformEffectApi::vftable();
+    return thisptr;
+}
+game::CBatAttackUnsummonEffect* cBatAttackUnsummonEffectCtor(
+    game::CBatAttackUnsummonEffect* thisptr,
+    const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackUnsummonEffectApi::vftable();
+    return thisptr;
+}
+
+game::CBatAttackUnsummonEffectQueued* cBatAttackUnsummonEffectQueuedCtor(
+    game::CBatAttackUnsummonEffectQueued* thisptr,
+    const game::CMidgardID* otherId)
+{
+    using namespace game;
+    thisptr->unitId = *otherId;
+    thisptr->vftable = CBatAttackUnsummonEffectQueuedApi::vftable();
+    return thisptr;
+}
+
+game::IBatAttack* __stdcall createBattleAttackEffect(int effectNumber, game::CMidgardID* id)
+{
+    using namespace game;
+    const auto& mem = Memory::get();
+
+    switch (effectNumber) {
+    case 0: {
+        auto* mem8 = (CBatAttackPoisonEffect*)mem.allocate(sizeof(CBatAttackPoisonEffect));
+        return mem8 ? (IBatAttack*)cBatAttackPoisonEffectCtor(mem8, id) : nullptr;
+    }
+    case 1: {
+        auto* mem8 = (CBatAttackFrostbiteEffect*)mem.allocate(sizeof(CBatAttackFrostbiteEffect));
+        return mem8 ? (IBatAttack*)cBatAttackFrostbiteEffectCtor(mem8, id) : nullptr;
+    }
+    case 2: {
+        auto* mem8 = (CBatAttackBlisterEffect*)mem.allocate(sizeof(CBatAttackBlisterEffect));
+        return mem8 ? (IBatAttack*)cBatAttackBlisterEffectCtor(mem8, id) : nullptr;
+    }
+    case 3: {
+        auto* mem8 = (CBatAttackUntransformEffect*)mem.allocate(
+            sizeof(CBatAttackUntransformEffect));
+        return mem8 ? (IBatAttack*)cBatAttackUntransformEffectCtor(mem8, id) : nullptr;
+    }
+    case 4: {
+        auto* mem8 = (CBatAttackUnsummonEffect*)mem.allocate(sizeof(CBatAttackUnsummonEffect));
+        return mem8 ? (IBatAttack*)cBatAttackUnsummonEffectCtor(mem8, id) : nullptr;
+    }
+    case 5: {
+        auto* mem8 = (CBatAttackUnsummonEffectQueued*)mem.allocate(
+            sizeof(CBatAttackUnsummonEffectQueued));
+        return mem8 ? (IBatAttack*)cBatAttackUnsummonEffectQueuedCtor(mem8, id) : nullptr;
+    }
+    }
     return nullptr;
 }
 

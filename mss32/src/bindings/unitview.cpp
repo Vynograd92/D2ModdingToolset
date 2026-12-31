@@ -29,6 +29,7 @@
 #include "ussoldier.h"
 #include "usunitimpl.h"
 #include <sol/sol.hpp>
+#include <spdlog/spdlog.h>
 
 namespace bindings {
 
@@ -48,6 +49,9 @@ void UnitView::bind(sol::state& lua)
     unit["id"] = sol::property(&UnitView::getId);
     unit["xp"] = sol::property(&UnitView::getXp);
     unit["hp"] = sol::property(&UnitView::getHp);
+    unit["kills"] = sol::property(&UnitView::getKills);
+    unit["killsTotal"] = sol::property(&UnitView::getKillsTotal);
+    unit["deaths"] = sol::property(&UnitView::getDeaths);
     unit["hpMax"] = sol::property(&UnitView::getHpMax);
     unit["impl"] = sol::property(&UnitView::getImpl);
     unit["baseImpl"] = sol::property(&UnitView::getBaseImpl);
@@ -118,6 +122,69 @@ int UnitView::getHpMaxInternal() const
 
     auto soldier = gameFunctions().castUnitImplToSoldier(getImplInternal());
     return soldier->vftable->getHitPoints(soldier);
+}
+
+int UnitView::getKills() const
+{
+    if (unit) {
+        auto* patched = static_cast<game::CMidUnitDataPatched*>(const_cast<game::CMidUnit*>(unit));
+        return patched->kills;
+    }
+    return -1;
+}
+
+int UnitView::getKillsTotal() const
+{
+    if (unit) {
+        auto* patched = static_cast<game::CMidUnitDataPatched*>(const_cast<game::CMidUnit*>(unit));
+        return patched->killsTotal;
+    }
+    return -1;
+}
+
+int UnitView::getDeaths() const
+{
+    if (unit) {
+        auto* patched = static_cast<game::CMidUnitDataPatched*>(const_cast<game::CMidUnit*>(unit));
+        return patched->deaths;
+    }
+    return -1;
+}
+
+bool UnitView::setKills(sol::object value)
+{
+    if (!unit)
+        return false;
+
+    if (value.is<int>())
+    {
+        game::CMidUnitDataPatched* patched = static_cast<game::CMidUnitDataPatched*>(const_cast<game::CMidUnit*>(unit));
+        patched->kills = value.as<int>();
+        return true;
+    }
+    int luaType = static_cast<int>(value.get_type());
+    const char* typeName = lua_typename(value.lua_state(), luaType);
+    spdlog::debug("attempt to call SetKills (expected int, got {})", typeName);
+    luaL_error(value.lua_state(), "attempt to call SetKills (expected int, got %s)", typeName);
+    return false;
+}
+
+bool UnitView::setDeaths(sol::object value)
+{
+    if (!unit)
+        return false;
+
+    if (value.is<int>()) {
+        game::CMidUnitDataPatched* patched = static_cast<game::CMidUnitDataPatched*>(
+            const_cast<game::CMidUnit*>(unit));
+        patched->deaths = value.as<int>();
+        return true;
+    }
+    int luaType = static_cast<int>(value.get_type());
+    const char* typeName = lua_typename(value.lua_state(), luaType);
+    spdlog::debug("attempt to call SetKills (expected int, got {})", typeName);
+    luaL_error(value.lua_state(), "attempt to call SetKills (expected int, got %s)", typeName);
+    return false;
 }
 
 } // namespace bindings

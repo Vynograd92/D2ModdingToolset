@@ -1,23 +1,4 @@
-﻿/*
- * This file is part of the modding toolset for Disciples 2.
- * (https://github.com/VladimirMakeev/D2ModdingToolset)
- * Copyright (C) 2021 Vladimir Makeev.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-
-#include "itemtransferhooks.h"
+﻿#include "itemtransferhooks.h"
 #include "button.h"
 #include "citystackinterf.h"
 #include "dialoginterf.h"
@@ -38,12 +19,13 @@
 #include "midgardobjectmap.h"
 #include "miditem.h"
 #include "midmsgboxbuttonhandlerstd.h"
+#include "midscenvariables.h"
+#include "midserver.h"
 #include "midstack.h"
 #include "netmessages.h"
 #include "originalfunctions.h"
 #include "phasegame.h"
 #include "pickupdropinterf.h"
-#include "midserver.h"
 #include "scenarioinfo.h"
 #include "scenarioview.h"
 #include "settings.h"
@@ -53,26 +35,25 @@
 #include "visitors.h"
 #include <gameutils.h>
 #include <optional>
-#include "midscenvariables.h"
 #include <spdlog/spdlog.h>
+#include <usersettings.h>
 #include <vector>
 #include <windows.h>
-#include <usersettings.h>
 
 namespace hooks {
 
-    // Global cooldown value for city-to-capital transfers.
-    // -1 = feature disabled
-    //  0 = no cooldown
-    // >0 = cooldown in turns
-    static constexpr const char* CITY_CAPITAL_TRANSF_COOLDOWN_MOD = "CITY_CAPITAL_TRANSF_COOLDOWN_MOD";
+// Global cooldown value for city-to-capital transfers.
+// -1 = feature disabled
+//  0 = no cooldown
+// >0 = cooldown in turns
+static constexpr const char* CITY_CAPITAL_TRANSF_COOLDOWN_MOD = "CITY_CAPITAL_TRANSF_COOLDOWN_MOD";
 
-    // Returns scenario variable name used to store the next allowed transfer turn
-    // for a specific race.
-    //
-    // Race-based variables are used instead of player-based ones because race ids
-    // are stable and deterministic across all scenarios.
-    static const char* getRaceTransferVarName(int raceId)
+// Returns scenario variable name used to store the next allowed transfer turn
+// for a specific race.
+//
+// Race-based variables are used instead of player-based ones because race ids
+// are stable and deterministic across all scenarios.
+static const char* getRaceTransferVarName(int raceId)
 {
     using namespace game;
 
@@ -96,8 +77,8 @@ namespace hooks {
     return nullptr;
 }
 
-    // Resolves race-based cooldown variable for the fort owner.
-    static const char* getFortTransferVarName(const game::CFortification* fort,
+// Resolves race-based cooldown variable for the fort owner.
+static const char* getFortTransferVarName(const game::CFortification* fort,
                                           const game::IMidgardObjectMap* objectMap)
 {
     using namespace bindings;
@@ -117,99 +98,96 @@ namespace hooks {
     return getRaceTransferVarName(raceId);
 }
 
-    bool hasItemsInInventory(const game::IMidgardObjectMap* objectMap,
-                             const game::CMidgardID& fortId)
-    {
-        using namespace game;
+bool hasItemsInInventory(const game::IMidgardObjectMap* objectMap, const game::CMidgardID& fortId)
+{
+    using namespace game;
 
-        auto obj = objectMap->vftable->findScenarioObjectById(objectMap, &fortId);
-        if (!obj)
-            return false;
+    auto obj = objectMap->vftable->findScenarioObjectById(objectMap, &fortId);
+    if (!obj)
+        return false;
 
-        auto fort = static_cast<CFortification*>(obj);
+    auto fort = static_cast<CFortification*>(obj);
 
-        const auto& items = fort->inventory.items;
+    const auto& items = fort->inventory.items;
 
-        return items.bgn != items.end;
+    return items.bgn != items.end;
+}
+
+bool isCapital(const game::IMidgardObjectMap* objectMap, const game::CMidgardID& fortId)
+{
+    using namespace game;
+
+    auto obj = objectMap->vftable->findScenarioObjectById(objectMap, &fortId);
+    if (!obj)
+        return false;
+
+    auto fort = static_cast<CFortification*>(obj);
+    auto vftable = static_cast<const CFortificationVftable*>(fort->vftable);
+
+    int tier = vftable->getTier(fort, objectMap);
+
+    return tier == 6;
+}
+
+// Returns global cooldown value for city-to-capital transfers.
+//
+// Missing variable defaults to -1 which disables the feature.
+static int getTransferCooldown(const game::IMidgardObjectMap* objectMap)
+{
+    using namespace game;
+
+    if (!objectMap)
+        return -1;
+
+    return hooks::getScenarioVariableByName(hooks::getScenarioVariables(objectMap),
+                                            CITY_CAPITAL_TRANSF_COOLDOWN_MOD, -1);
+}
+
+// Determines whether transfer-to-capital action is currently available.
+static bool isCityTransferAllowed(const game::IMidgardObjectMap* objectMap,
+                                  game::CFortification* fort)
+{
+    using namespace game;
+
+    if (!fort)
+        return false;
+
+    int cooldown = getTransferCooldown(objectMap);
+
+    // Feature disabled globally.
+    if (cooldown == -1)
+        return false;
+
+    // Transfers from capital to itself are not allowed.
+    if (isCapital(objectMap, fort->id))
+        return false;
+
+    // Cooldown disabled.
+    if (cooldown == 0)
+        return true;
+
+    const char* varName = getFortTransferVarName(fort, objectMap);
+
+    if (!varName) {
+        spdlog::error("[CT] failed to resolve race cooldown variable");
+        return false;
     }
 
-    bool isCapital(const game::IMidgardObjectMap* objectMap, const game::CMidgardID& fortId)
-    {
-        using namespace game;
-
-        auto obj = objectMap->vftable->findScenarioObjectById(objectMap, &fortId);
-        if (!obj)
-            return false;
-
-        auto fort = static_cast<CFortification*>(obj);
-        auto vftable = static_cast<const CFortificationVftable*>(fort->vftable);
-
-        int tier = vftable->getTier(fort, objectMap);
-
-        return tier == 6;
+    // Missing race variable blocks transfer but does not crash the game.
+    if (!hooks::hasScenarioVariableByName(hooks::getScenarioVariables(objectMap), varName)) {
+        spdlog::error("[CT] missing scenario variable {}", varName);
+        return false;
     }
 
-    // Returns global cooldown value for city-to-capital transfers.
-    //
-    // Missing variable defaults to -1 which disables the feature.
-    static int getTransferCooldown(const game::IMidgardObjectMap* objectMap)
-    {
-        using namespace game;
+    auto* info = getScenarioInfo(objectMap);
 
-        if (!objectMap)
-            return -1;
+    int currentTurn = info ? info->currentTurn : 0;
 
-        return hooks::getScenarioVariableByName(hooks::getScenarioVariables(objectMap),
-                                                CITY_CAPITAL_TRANSF_COOLDOWN_MOD, -1);
-    }
+    int nextAllowedTurn = hooks::getScenarioVariableByName(hooks::getScenarioVariables(objectMap),
+                                                           varName, 0);
 
-    // Determines whether transfer-to-capital action is currently available.
-    static bool isCityTransferAllowed(const game::IMidgardObjectMap* objectMap,
-                                      game::CFortification* fort)
-    {
-        using namespace game;
-
-        if (!fort)
-            return false;
-
-        int cooldown = getTransferCooldown(objectMap);
-
-        // Feature disabled globally.
-        if (cooldown == -1)
-            return false;
-
-        // Transfers from capital to itself are not allowed.
-        if (isCapital(objectMap, fort->id))
-            return false;
-
-        // Cooldown disabled.
-        if (cooldown == 0)
-            return true;
-
-        const char* varName = getFortTransferVarName(fort, objectMap);
-
-        if (!varName) {
-            spdlog::error("[CT] failed to resolve race cooldown variable");
-            return false;
-        }
-
-        // Missing race variable blocks transfer but does not crash the game.
-        if (!hooks::hasScenarioVariableByName(hooks::getScenarioVariables(objectMap), varName)) {
-            spdlog::error("[CT] missing scenario variable {}", varName);
-            return false;
-        }
-
-        auto* info = getScenarioInfo(objectMap);
-
-        int currentTurn = info ? info->currentTurn : 0;
-
-        int nextAllowedTurn = hooks::getScenarioVariableByName(hooks::getScenarioVariables(
-                                                                   objectMap),
-                                                               varName, 0);
-
-        return currentTurn >= nextAllowedTurn;
-    }
-
+    return currentTurn >= nextAllowedTurn;
+}
 
 using ItemFilter = std::function<bool(game::IMidgardObjectMap* objectMap,
                                       const game::CMidgardID* itemId)>;
@@ -382,8 +360,6 @@ CAT_MATCHER(isTravel, travelItem)
 CAT_MATCHER(isSpecial, special)
 #undef CAT_MATCHER
 
-
-
 static std::string toLower(std::string s)
 {
     std::transform(s.begin(), s.end(), s.begin(), ::tolower);
@@ -428,23 +404,9 @@ static std::optional<ItemFilter> getFilterByName(const std::string& name)
 
 static std::vector<ItemFilter> getDefaultFilters()
 {
-    return {
-        isArmor,
-        isJewel,
-        isWeapon,
-        isBanner,
-        isPotionBoost,
-        isPotionHeal,
-        isPotionRevive,
-        isPotionPermanent,
-        isScroll,
-        isWand,
-        isValuable,
-        isOrb,
-        isTalisman,
-        isTravel,
-        isSpecial
-    };
+    return {isArmor,      isJewel,        isWeapon,          isBanner, isPotionBoost,
+            isPotionHeal, isPotionRevive, isPotionPermanent, isScroll, isWand,
+            isValuable,   isOrb,          isTalisman,        isTravel, isSpecial};
 }
 
 static std::vector<ItemFilter> getCustomFilters()
@@ -499,28 +461,144 @@ static bool isSpell(game::IMidgardObjectMap* objectMap, const game::CMidgardID* 
     return categories.scroll->id == id || categories.wand->id == id;
 }
 
-/** Transfers items from src object to dst. */
+/** Returns inventory of stack, bag or fortification with specified id. */
+static game::CMidInventory* getInventory(game::IMidgardObjectMap* map, const game::CMidgardID* id)
+{
+    using namespace game;
+
+    auto* obj = map->vftable->findScenarioObjectByIdForChange(map, id);
+    if (!obj)
+        return nullptr;
+
+    switch (CMidgardIDApi::get().getType(id)) {
+    case IdType::Stack:
+        return &static_cast<CMidStack*>(obj)->inventory;
+    case IdType::Bag:
+        return &static_cast<CMidBag*>(obj)->inventory;
+    case IdType::Fortification:
+        return &static_cast<CFortification*>(obj)->inventory;
+    default:
+        return nullptr;
+    }
+}
+
+/** Notifies ui window that scenario object has changed, so it redraws itself. */
+static void notifyObjectChanged(game::CMidDataCache2::INotify* notify,
+                                game::IMidgardObjectMap* map,
+                                const game::CMidgardID& id)
+{
+    auto* obj = map->vftable->findScenarioObjectById(map, &id);
+    if (obj)
+        notify->vftable->onObjectChanged(notify, obj);
+}
+
+/**
+ * Instant transfer: changes inventories directly using game's own CMidInventory::addItem
+ * and removeItem, no network messages and no per-item animations.
+ * Both client and server maps are changed, otherwise next server update reverts the client.
+ * Game's CVisitorExchangeItem (apply = 0) is used only to check that transfer is allowed.
+ * @returns false if instant transfer is not possible and normal path should be used.
+ */
+static bool fastTransferItems(const std::vector<game::CMidgardID>& items,
+                              const game::CMidgardID& srcId,
+                              const game::CMidgardID& dstId,
+                              game::IMidgardObjectMap* clientMap,
+                              game::IMidgardObjectMap* serverMap,
+                              game::CMidDataCache2::INotify* notify)
+{
+    using namespace game;
+
+    if (!clientMap || !serverMap)
+        return false;
+
+    auto* clientSrc = getInventory(clientMap, &srcId);
+    auto* clientDst = getInventory(clientMap, &dstId);
+    if (!clientSrc || !clientDst)
+        return false;
+
+    CMidInventory* serverSrc = nullptr;
+    CMidInventory* serverDst = nullptr;
+    if (serverMap != clientMap) {
+        serverSrc = getInventory(serverMap, &srcId);
+        serverDst = getInventory(serverMap, &dstId);
+        // Check before any change is made.
+        if (!serverSrc || !serverDst)
+            return false;
+
+        // Both maps may share the same objects, do not apply twice.
+        if (serverSrc == clientSrc && serverDst == clientDst)
+            serverSrc = serverDst = nullptr;
+    }
+
+    const auto& exchangeItem = VisitorApi::get().exchangeItem;
+
+    int moved = 0;
+    for (const auto& item : items) {
+        if (!exchangeItem(&srcId, &dstId, &item, clientMap, 0))
+            continue;
+
+        // Receiver first: addItem refuses duplicates, item must not be lost.
+        if (!clientDst->vftable->addItem(clientDst, 0, &item, clientMap))
+            continue;
+        clientSrc->vftable->removeItem(clientSrc, 0, &item, clientMap);
+
+        if (serverSrc && serverDst) {
+            serverDst->vftable->addItem(serverDst, 0, &item, serverMap);
+            serverSrc->vftable->removeItem(serverSrc, 0, &item, serverMap);
+        }
+        ++moved;
+    }
+
+    if (moved && notify) {
+        notifyObjectChanged(notify, clientMap, srcId);
+        notifyObjectChanged(notify, clientMap, dstId);
+    }
+
+    return true;
+}
+
+/**
+ * Transfers items from src object to dst.
+ * Instant transfer is used if Ctrl is pressed or forceInstant is set.
+ */
 static void transferItems(const std::vector<game::CMidgardID>& items,
                           game::CPhaseGame* phaseGame,
                           const game::CMidgardID* dstObjectId,
                           const char* dstObjectName,
                           const game::CMidgardID* srcObjectId,
-                          const char* srcObjectName)
+                          const char* srcObjectName,
+                          game::CMidDataCache2::INotify* notify = nullptr,
+                          bool forceInstant = false)
 {
     using namespace game;
 
+    if (items.empty())
+        return;
+
+    // Ids may point inside of objects or ui data, keep copies.
+    const CMidgardID dstId = *dstObjectId;
+    const CMidgardID srcId = *srcObjectId;
 
     auto objectMap = CPhaseApi::get().getDataCache(&phaseGame->phase);
+
+    if (forceInstant || isCtrlPressed()) {
+        auto* serverMap = const_cast<IMidgardObjectMap*>(hooks::getServerObjectMap());
+        if (fastTransferItems(items, srcId, dstId, objectMap, serverMap, notify))
+            return;
+
+        spdlog::warn("Instant transfer is not available, using normal transfer");
+    }
+
     const auto& exchangeItem = VisitorApi::get().exchangeItem;
     const auto& sendExchangeItemMsg = NetMessagesApi::get().sendStackExchangeItemMsg;
 
     for (const auto& item : items) {
-        sendExchangeItemMsg(phaseGame, srcObjectId, dstObjectId, &item, 0);
+        sendExchangeItemMsg(phaseGame, &srcId, &dstId, &item, 0);
 
-        if (!exchangeItem(srcObjectId, dstObjectId, &item, objectMap, 0)) {
+        if (!exchangeItem(&srcId, &dstId, &item, objectMap, 0)) {
             spdlog::error("Failed to transfer item {:s} from {:s} {:s} to {:s} {:s}",
-                          idToString(&item), srcObjectName, idToString(srcObjectId), dstObjectName,
-                          idToString(dstObjectId));
+                          idToString(&item), srcObjectName, idToString(&srcId), dstObjectName,
+                          idToString(&dstId));
         }
     }
 }
@@ -528,7 +606,8 @@ static void transferItems(const std::vector<game::CMidgardID>& items,
 /** Transfers city items to visiting stack. */
 static void transferCityToStack(game::CPhaseGame* phaseGame,
                                 const game::CMidgardID* cityId,
-                                std::optional<ItemFilter> itemFilter = std::nullopt)
+                                std::optional<ItemFilter> itemFilter = std::nullopt,
+                                game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -554,7 +633,7 @@ static void transferCityToStack(game::CPhaseGame* phaseGame,
         }
     }
 
-    transferItems(items, phaseGame, &fortification->stackId, "stack", cityId, "city");
+    transferItems(items, phaseGame, &fortification->stackId, "stack", cityId, "city", notify);
 }
 
 static std::optional<bindings::PlayerView> getFortOwner(game::CFortification* fort,
@@ -619,7 +698,8 @@ static game::CFortification* findCapital(const game::IMidgardObjectMap* map,
 // Cooldown state is stored in scenario variables and synchronized per race.
 static void transferCityToCapital(game::CPhaseGame* phaseGame,
                                   const game::CMidgardID* cityId,
-                                  const game::IMidgardObjectMap* objectMap)
+                                  const game::IMidgardObjectMap* objectMap,
+                                  game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
     using namespace bindings;
@@ -684,7 +764,7 @@ static void transferCityToCapital(game::CPhaseGame* phaseGame,
 
     CMidgardID capId = capital->id;
 
-    transferItems(items, phaseGame, &capId, "cityStack", cityId, "city");
+    transferItems(items, phaseGame, &capId, "cityStack", cityId, "city", notify);
 
     // Save next allowed transfer turn.
     if (cooldown > 0) {
@@ -708,9 +788,9 @@ void __fastcall cityTransferBtn(game::CCityStackInterf* thisptr, int)
     if (!objectMap)
         return;
 
-    transferCityToCapital(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,objectMap);
+    transferCityToCapital(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
+                          objectMap, thisptr);
 
-  
     int cooldown = getTransferCooldown(objectMap);
     if (cooldown == 0)
         return;
@@ -719,7 +799,7 @@ void __fastcall cityTransferBtn(game::CCityStackInterf* thisptr, int)
     if (!dialog)
         return;
 
-   auto* ctrl = CDialogInterfApi::get().findControl(dialog, "BTN_TRANSF_R_CITY_CAPITAL");
+    auto* ctrl = CDialogInterfApi::get().findControl(dialog, "BTN_TRANSF_R_CITY_CAPITAL");
     if (ctrl) {
         auto* button = reinterpret_cast<game::CButtonInterf*>(ctrl);
         button->vftable->setEnabled(button, false);
@@ -728,31 +808,33 @@ void __fastcall cityTransferBtn(game::CCityStackInterf* thisptr, int)
 
 void __fastcall cityInterfTransferAllToStack(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
-    transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId);
+    transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
+                        std::nullopt, thisptr);
 }
 
 void __fastcall cityInterfTransferPotionsToStack(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
     transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isPotion);
+                        isPotion, thisptr);
 }
 
 void __fastcall cityInterfTransferSpellsToStack(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
-    transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isSpell);
+    transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId, isSpell,
+                        thisptr);
 }
 
 void __fastcall cityInterfTransferValuablesToStack(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
     transferCityToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isValuable);
+                        isValuable, thisptr);
 }
 
 /** Transfers visiting stack items to city. */
 static void transferStackToCity(game::CPhaseGame* phaseGame,
                                 const game::CMidgardID* cityId,
-                                std::optional<ItemFilter> itemFilter = std::nullopt)
+                                std::optional<ItemFilter> itemFilter = std::nullopt,
+                                game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -799,14 +881,15 @@ static void transferStackToCity(game::CPhaseGame* phaseGame,
         }
     }
 
-    transferItems(items, phaseGame, cityId, "city", &fortification->stackId, "stack");
+    transferItems(items, phaseGame, cityId, "city", &fortification->stackId, "stack", notify);
 }
 
 static void sortInterfaceAuto(game::CPhaseGame* phaseGame,
                               const game::CMidgardID* leftId,
                               const game::CMidgardID* rightId,
                               const std::vector<ItemFilter>& filters,
-                              bool modeR)
+                              bool modeR,
+                              game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -890,8 +973,8 @@ static void sortInterfaceAuto(game::CPhaseGame* phaseGame,
         return;
     }
 
-    transferItems(items, phaseGame, dstId, "dst", srcId, "src");
-    transferItems(items, phaseGame, srcId, "src", dstId, "dst");
+    transferItems(items, phaseGame, dstId, "dst", srcId, "src", notify, true);
+    transferItems(items, phaseGame, srcId, "src", dstId, "dst", notify, true);
 }
 
 static void sortCityInterface(game::CCityStackInterf* thisptr,
@@ -913,7 +996,7 @@ static void sortCityInterface(game::CCityStackInterf* thisptr,
     sortInterfaceAuto(phase,
                       &thisptr->data->fortificationId, // left = city
                       &city->stackId,                  // right = stack
-                      filters, modeR);
+                      filters, modeR, thisptr);
 }
 
 static void __fastcall sortCityCustomL(game::CCityStackInterf* thisptr, int)
@@ -941,7 +1024,7 @@ static void sortPickupInterface(game::CPickUpDropInterf* thisptr,
     sortInterfaceAuto(phase,
                       &thisptr->data->stackId, // left = stack
                       &thisptr->data->bagId,   // right = bag
-                      filters, modeR);
+                      filters, modeR, thisptr);
 }
 
 static void __fastcall sortPickupCustomL(game::CPickUpDropInterf* thisptr, int)
@@ -970,7 +1053,7 @@ static void sortExchangeInterface(game::CExchangeInterf* thisptr,
     sortInterfaceAuto(phase,
                       &thisptr->data->stackLeftSideId,  // left = stack
                       &thisptr->data->stackRightSideId, // right = stack
-                      filters, modeR);
+                      filters, modeR, thisptr);
 }
 
 static void __fastcall sortExchangeCustomL(game::CExchangeInterf* thisptr, int)
@@ -1023,7 +1106,7 @@ static void sortInterface(T* thisptr, std::vector<hooks::ItemFilter> filters, bo
         return;
     }
 
-    sortInterfaceAuto(phase, leftId, rightId, filters, modeR);
+    sortInterfaceAuto(phase, leftId, rightId, filters, modeR, thisptr);
 }
 
 // Universal macro for creating a sorting function
@@ -1147,7 +1230,6 @@ SORT_MATCHER(sortPickup, L_PotionRevivePotionHeal, game::CPickUpDropInterf, sort
 SORT_MATCHER(sortPickup, R_PotionRevivePotionHeal, game::CPickUpDropInterf, sortPickupInterface, true, isPotionRevive, isPotionHeal)
 
 // clang-format on
-
 
 static void setupCitySortButtons(const game::CCityStackInterfApi::Api& api,
                                  const game::CButtonInterfApi::Api& btn,
@@ -1334,25 +1416,26 @@ static void setupPickupSortButtons(const game::CPickUpDropInterfApi::Api& api,
 
 void __fastcall cityInterfTransferAllToCity(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
-    transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId);
+    transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
+                        std::nullopt, thisptr);
 }
 
 void __fastcall cityInterfTransferPotionsToCity(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
     transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isPotion);
+                        isPotion, thisptr);
 }
 
 void __fastcall cityInterfTransferSpellsToCity(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
-    transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isSpell);
+    transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId, isSpell,
+                        thisptr);
 }
 
 void __fastcall cityInterfTransferValuablesToCity(game::CCityStackInterf* thisptr, int /*%edx*/)
 {
     transferStackToCity(thisptr->dragDropInterf.phaseGame, &thisptr->data->fortificationId,
-                        isValuable);
+                        isValuable, thisptr);
 }
 
 static void setupCityStackButtons(game::CCityStackInterf* thisptr, game::CDialogInterf* dialog)
@@ -1398,7 +1481,7 @@ static void setupCityStackButtons(game::CCityStackInterf* thisptr, game::CDialog
             /*auto* objectMap = game::CPhaseApi::get().getDataCache(
                 &thisptr->dragDropInterf.phaseGame->phase);*/
 
-            //auto* objectMap = hooks::getObjectMap();
+            // auto* objectMap = hooks::getObjectMap();
 
             // Use live server object map here because button state depends on
             // scenario variables updated during gameplay.
@@ -1410,7 +1493,6 @@ static void setupCityStackButtons(game::CCityStackInterf* thisptr, game::CDialog
 
                 return;
             }
-
 
             if (objectMap) {
                 auto obj = objectMap->vftable
@@ -1455,7 +1537,8 @@ game::CCityStackInterf* __fastcall cityStackInterfCtorHooked(game::CCityStackInt
 static void transferStackToStack(game::CPhaseGame* phaseGame,
                                  const game::CMidgardID* dstStackId,
                                  const game::CMidgardID* srcStackId,
-                                 std::optional<ItemFilter> itemFilter = std::nullopt)
+                                 std::optional<ItemFilter> itemFilter = std::nullopt,
+                                 game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -1490,62 +1573,63 @@ static void transferStackToStack(game::CPhaseGame* phaseGame,
         }
     }
 
-    transferItems(items, phaseGame, dstStackId, "stack", srcStackId, "stack");
+    transferItems(items, phaseGame, dstStackId, "stack", srcStackId, "stack", notify);
 }
 
 void __fastcall exchangeTransferAllToLeftStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackLeftSideId,
-                         &thisptr->data->stackRightSideId);
+                         &thisptr->data->stackRightSideId, std::nullopt, thisptr);
 }
 
 void __fastcall exchangeTransferPotionsToLeftStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackLeftSideId,
-                         &thisptr->data->stackRightSideId, isPotion);
+                         &thisptr->data->stackRightSideId, isPotion, thisptr);
 }
 
 void __fastcall exchangeTransferSpellsToLeftStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackLeftSideId,
-                         &thisptr->data->stackRightSideId, isSpell);
+                         &thisptr->data->stackRightSideId, isSpell, thisptr);
 }
 
 void __fastcall exchangeTransferValuablesToLeftStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackLeftSideId,
-                         &thisptr->data->stackRightSideId, isValuable);
+                         &thisptr->data->stackRightSideId, isValuable, thisptr);
 }
 
 void __fastcall exchangeTransferAllToRightStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackRightSideId,
-                         &thisptr->data->stackLeftSideId);
+                         &thisptr->data->stackLeftSideId, std::nullopt, thisptr);
 }
 
 void __fastcall exchangeTransferPotionsToRightStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackRightSideId,
-                         &thisptr->data->stackLeftSideId, isPotion);
+                         &thisptr->data->stackLeftSideId, isPotion, thisptr);
 }
 
 void __fastcall exchangeTransferSpellsToRightStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackRightSideId,
-                         &thisptr->data->stackLeftSideId, isSpell);
+                         &thisptr->data->stackLeftSideId, isSpell, thisptr);
 }
 
 void __fastcall exchangeTransferValuablesToRightStack(game::CExchangeInterf* thisptr, int /*%edx*/)
 {
     transferStackToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackRightSideId,
-                         &thisptr->data->stackLeftSideId, isValuable);
+                         &thisptr->data->stackLeftSideId, isValuable, thisptr);
 }
 
 /** Transfers bag items to stack. */
 static void transferBagToStack(game::CPhaseGame* phaseGame,
                                const game::CMidgardID* stackId,
                                const game::CMidgardID* bagId,
-                               std::optional<ItemFilter> itemFilter = std::nullopt)
+                               std::optional<ItemFilter> itemFilter = std::nullopt,
+                               game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -1567,38 +1651,39 @@ static void transferBagToStack(game::CPhaseGame* phaseGame,
         }
     }
 
-    transferItems(items, phaseGame, stackId, "stack", bagId, "bag");
+    transferItems(items, phaseGame, stackId, "stack", bagId, "bag", notify);
 }
 
 void __fastcall pickupTransferAllToStack(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferBagToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId);
+                       &thisptr->data->bagId, std::nullopt, thisptr);
 }
 
 void __fastcall pickupTransferPotionsToStack(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferBagToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isPotion);
+                       &thisptr->data->bagId, isPotion, thisptr);
 }
 
 void __fastcall pickupTransferSpellsToStack(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferBagToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isSpell);
+                       &thisptr->data->bagId, isSpell, thisptr);
 }
 
 void __fastcall pickupTransferValuablesToStack(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferBagToStack(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isValuable);
+                       &thisptr->data->bagId, isValuable, thisptr);
 }
 
 /** Transfers stack items to bag. */
 static void transferStackToBag(game::CPhaseGame* phaseGame,
                                const game::CMidgardID* stackId,
                                const game::CMidgardID* bagId,
-                               std::optional<ItemFilter> itemFilter = std::nullopt)
+                               std::optional<ItemFilter> itemFilter = std::nullopt,
+                               game::CMidDataCache2::INotify* notify = nullptr)
 {
     using namespace game;
 
@@ -1633,31 +1718,31 @@ static void transferStackToBag(game::CPhaseGame* phaseGame,
         }
     }
 
-    transferItems(items, phaseGame, bagId, "bag", stackId, "stack");
+    transferItems(items, phaseGame, bagId, "bag", stackId, "stack", notify);
 }
 
 void __fastcall pickupTransferAllToBag(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferStackToBag(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId);
+                       &thisptr->data->bagId, std::nullopt, thisptr);
 }
 
 void __fastcall pickupTransferPotionsToBag(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferStackToBag(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isPotion);
+                       &thisptr->data->bagId, isPotion, thisptr);
 }
 
 void __fastcall pickupTransferSpellsToBag(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferStackToBag(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isSpell);
+                       &thisptr->data->bagId, isSpell, thisptr);
 }
 
 void __fastcall pickupTransferValuablesToBag(game::CPickUpDropInterf* thisptr, int /*%edx*/)
 {
     transferStackToBag(thisptr->dragDropInterf.phaseGame, &thisptr->data->stackId,
-                       &thisptr->data->bagId, isValuable);
+                       &thisptr->data->bagId, isValuable, thisptr);
 }
 
 static void setupPickupButtons(game::CPickUpDropInterf* thisptr, game::CDialogInterf* dialog)
@@ -1889,7 +1974,6 @@ void __fastcall sellAllItemsMsgBoxHandlerFunction(SellItemsMsgBoxHandler* thispt
         msgBox->vftable->destructor(msgBox, 1);
 }
 
-
 game::CMidMsgBoxButtonHandlerVftable sellAllItemsMsgBoxHandlerVftable{
     (game::CMidMsgBoxButtonHandlerVftable::Destructor)sellItemsMsgBoxHandlerDtor,
     (game::CMidMsgBoxButtonHandlerVftable::Handler)sellAllItemsMsgBoxHandlerFunction};
@@ -2024,9 +2108,6 @@ void __fastcall merchantSellValuables(game::CSiteMerchantInterf* thisptr, int /*
     hooks::showMessageBox(message, handler, true);
 }
 
-
-
-
 /** Merchant: “Sell all items” button callback. */
 void __fastcall merchantSellAll(game::CSiteMerchantInterf* thisptr, int /*%edx*/)
 {
@@ -2081,8 +2162,6 @@ void __fastcall merchantSellAll(game::CSiteMerchantInterf* thisptr, int /*%edx*/
 
     hooks::showMessageBox(message, handler, true);
 }
-
-
 
 /** Hook merchant interface constructor and assign buttons. */
 game::CSiteMerchantInterf* __fastcall siteMerchantInterfCtorHooked(

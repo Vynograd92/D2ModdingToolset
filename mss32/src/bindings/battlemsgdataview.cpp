@@ -52,6 +52,12 @@
 
 #include <unitgenerator.h>
 #include <midgardobjectmap.h>
+#include <battlemsgdatahooks.h>
+#include <spdlog/spdlog.h>
+#include <batlogichooks.h>
+#include <resultsender.h>
+
+#include <interfmanager.h>
 
 namespace bindings {
 
@@ -329,19 +335,43 @@ bool BattleMsgDataView::isUnitResistantToClassById(const IdView& unitId, int cla
                                                                 attackClass);
 }
 
+//std::vector<BattleTurnView> BattleMsgDataView::getTurnsOrder() const
+//{
+//    std::vector<BattleTurnView> turns;
+//
+//    for (const auto& battleTurn : battleMsgData->turnsOrder) {
+//        if (battleTurn.unitId == game::invalidId) {
+//            break;
+//        }
+//
+//        turns.emplace_back(battleTurn.unitId, battleTurn.attackCount, objectMap);
+//    }
+//
+//    return turns;
+//}
 std::vector<BattleTurnView> BattleMsgDataView::getTurnsOrder() const
 {
-    std::vector<BattleTurnView> turns;
+    using namespace game;
 
-    for (const auto& battleTurn : battleMsgData->turnsOrder) {
-        if (battleTurn.unitId == game::invalidId) {
-            break;
-        }
-
-        turns.emplace_back(battleTurn.unitId, battleTurn.attackCount, objectMap);
+    const BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battleMsgData->turnsOrder.original;
+        count = 13;
     }
 
-    return turns;
+    std::vector<BattleTurnView> result;
+    result.reserve(static_cast<size_t>(count));
+
+    for (int i = 0; i < count; ++i) {
+        const BattleTurn& battleTurn = turns[i];
+        if (battleTurn.unitId == invalidId)
+            break;
+
+        result.emplace_back(battleTurn.unitId, battleTurn.attackCount, objectMap);
+    }
+
+    return result;
 }
 
 bool BattleMsgDataView::isUnitRevived(const UnitView& unit) const
@@ -460,35 +490,115 @@ std::optional<PlayerView> BattleMsgDataView::getPlayer(const game::CMidgardID& p
 }
 
 //New
+//int BattleMsgDataView::getUnitAttackCount(const IdView& unitId) const
+//{
+//    int attackCount = 0;
+//    for (auto& turns : battleMsgData->turnsOrder) {
+//        if (turns.unitId == unitId.id) {
+//            attackCount = turns.attackCount;
+//            break;
+//        }
+//    }
+//
+//    return attackCount;
+//}
 int BattleMsgDataView::getUnitAttackCount(const IdView& unitId) const
 {
-    int attackCount = 0;
-    for (auto& turns : battleMsgData->turnsOrder) {
-        if (turns.unitId == unitId.id) {
-            attackCount = turns.attackCount;
-            break;
-        }
+    using namespace game;
+
+    const BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battleMsgData->turnsOrder.original;
+        count = 13;
     }
 
-    return attackCount;
+    for (int i = 0; i < count; ++i) {
+        if (turns[i].unitId == unitId.id)
+            return turns[i].attackCount;
+    }
+    return 0;
 }
 
 UnitView BattleMsgDataView::getUnitTurn() const
 {
     auto& turns = battleMsgData->turnsOrder;
-    auto unitId = turns[0].unitId;
+    //auto unitId = turns[0].unitId;
+    auto unitId = turns.patched[0].unitId;
     return UnitView{game::gameFunctions().findUnitById(objectMap, &unitId)};
 }
 
+//bool BattleMsgDataView::setUnitAttackCount(const IdView& unitId, int value, int turnIndex)
+//{
+//    using namespace game;
+//
+//    auto battle = const_cast<game::BattleMsgData*>(battleMsgData);
+//
+//    if (turnIndex == -1) {
+//        bool foundAny = false;
+//        for (auto& turn : battle->turnsOrder) {
+//            if (turn.unitId == unitId.id) {
+//                if (value < 0) {
+//                    for (int i = 0; i < -value; i++) {
+//                        BattleMsgDataApi::get().decreaseUnitAttacks(battle, &unitId.id);
+//                    }
+//                    foundAny = true;
+//                } else if (value == 0) {
+//                    while (BattleMsgDataApi::get().decreaseUnitAttacks(battle, &unitId.id))
+//                        ;
+//                    foundAny = true;
+//                } else {
+//                    turn.attackCount = value;
+//                    foundAny = true;
+//                }
+//            }
+//        }
+//        return foundAny;
+//    }
+//
+//    int currentIndex = 0;
+//    for (auto& turn : battle->turnsOrder) {
+//        if (turn.unitId == unitId.id) {
+//            currentIndex++;
+//            if (currentIndex == turnIndex) {
+//                if (value < 0) {
+//                    for (int i = 0; i < -value; i++) {
+//                        BattleMsgDataApi::get().decreaseUnitAttacks(battle, &unitId.id);
+//                    }
+//                    return true;
+//                }
+//                if (value == 0) {
+//                    int attacksToRemove = turn.attackCount;
+//                    for (int i = 0; i < attacksToRemove; i++) {
+//                        BattleMsgDataApi::get().decreaseUnitAttacks(battle, &unitId.id);
+//                    }
+//                    return true;
+//                }
+//                turn.attackCount = value;
+//                return true;
+//            }
+//        }
+//    }
+//
+//    return false;
+//}
 bool BattleMsgDataView::setUnitAttackCount(const IdView& unitId, int value, int turnIndex)
 {
     using namespace game;
 
     auto battle = const_cast<game::BattleMsgData*>(battleMsgData);
 
+    BattleTurn* turns = battle->turnsOrder.patched;
+    int count = static_cast<int>(TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = battle->turnsOrder.original;
+        count = 13;
+    }
+
     if (turnIndex == -1) {
         bool foundAny = false;
-        for (auto& turn : battle->turnsOrder) {
+        for (int idx = 0; idx < count; ++idx) {
+            BattleTurn& turn = turns[idx];
             if (turn.unitId == unitId.id) {
                 if (value < 0) {
                     for (int i = 0; i < -value; i++) {
@@ -509,7 +619,8 @@ bool BattleMsgDataView::setUnitAttackCount(const IdView& unitId, int value, int 
     }
 
     int currentIndex = 0;
-    for (auto& turn : battle->turnsOrder) {
+    for (int idx = 0; idx < count; ++idx) {
+        BattleTurn& turn = turns[idx];
         if (turn.unitId == unitId.id) {
             currentIndex++;
             if (currentIndex == turnIndex) {
@@ -584,15 +695,21 @@ int BattleMsgDataView::heal(const IdView& unitId, int value)
 {
     using namespace game;
     auto& battleApi = BattleMsgDataApi::get();
+    const CMidgardIDApi::Api& idApi = CMidgardIDApi::get();
 
-    if (battleApi.getUnitStatus(battleMsgData, &unitId.id, BattleStatus::Dead))
+    CMidgardID tempID;
+
+    idApi.validateId(&tempID, unitId.id);
+
+    if (tempID == invalidId)
         return 0;
 
-    auto* objectMap = const_cast<IMidgardObjectMap*>(hooks::getObjectMap());
-    //CMidUnit* targetUnit = gameFunctions().findUnitById(objectMap, &unitId.id);
+    if (battleApi.getUnitStatus(battleMsgData, &tempID, BattleStatus::Dead))
+        return 0;
 
-    CMidUnit* targetUnit = static_cast<CMidUnit*>(
-        objectMap->vftable->findScenarioObjectByIdForChange(objectMap, &unitId.id));
+    auto obj = const_cast<IMidgardObjectMap*>(this->objectMap);
+
+    CMidUnit* targetUnit = gameFunctions().findUnitById(objectMap, &tempID);
 
     if (!targetUnit)
         return 0;
@@ -600,14 +717,17 @@ int BattleMsgDataView::heal(const IdView& unitId, int value)
     const int hpBefore = targetUnit->currentHp;
     const int healAmount = std::clamp(value, -9999, 9999);
 
-    VisitorApi::get().changeUnitHp(&targetUnit->id, healAmount, objectMap, 1);
-
-    if (targetUnit->currentHp <= 0) {
-        targetUnit->currentHp = 1;
-    }
+    VisitorApi::get().changeUnitHp(&targetUnit->id, healAmount, obj, 1);
 
     int hpAfter = targetUnit->currentHp;
     battleApi.setUnitHp(const_cast<BattleMsgData*>(battleMsgData), &targetUnit->id, hpAfter);
+
+    if (targetUnit->currentHp <= 0) {
+        battleApi.checkUnitDeath(obj, const_cast<BattleMsgData*>(battleMsgData), &tempID);
+        battleApi.setUnitStatus(battleMsgData, &tempID, BattleStatus::XpCounted, true);
+        hooks::requestUnitVisualUpdate(tempID);
+        CBatLogicApi::get().updateUnitsBattleXp(obj, const_cast<BattleMsgData*>(battleMsgData));
+    }
 
     return hpAfter - hpBefore;
 }
@@ -1006,7 +1126,7 @@ bool BattleMsgDataView::isItemUsed(const IdView& itemId)
 }
 
 //Positive transform
-bool BattleMsgDataView::positiveTransform(const IdView& unitId, const IdView& transformId)
+bool BattleMsgDataView::positiveTransform(const IdView& unitId, const IdView& transformId, bool negative, bool isLong)
 {
     using namespace game;
 
@@ -1054,10 +1174,89 @@ bool BattleMsgDataView::positiveTransform(const IdView& unitId, const IdView& tr
     hooks::updateAttackCountAfterTransformation(battle, targetUnit, prevAttackTwice);
 
     battleApi.removeTransformStatuses(&unitId.id, battle);
-    battleApi.setUnitStatus(battle, &unitId.id, BattleStatus::TransformSelf, true);
+    if (negative)
+    {
+        battleApi.setUnitStatus(battle, &unitId.id, BattleStatus::Transform, true);
+        battleApi.setUnitStatus(battle, &unitId.id, BattleStatus::TransformLong, isLong);
+    } 
+    else
+        battleApi.setUnitStatus(battle, &unitId.id, BattleStatus::TransformSelf, true);
     battleApi.setUnitHp(battle, &unitId.id, targetUnit->currentHp);
 
     hooks::requestUnitVisualUpdate(targetUnit->id);
+
+    return true;
+}
+
+bool BattleMsgDataView::addUnitToBattleTurn(const IdView& unitId, int attackCount, int order)
+{
+    using namespace game;
+
+    static const BattleMsgDataApi::Api& battleApi = BattleMsgDataApi::get();
+    const CMidgardIDApi::Api& idApi = CMidgardIDApi::get();
+
+    CMidgardID tempID;
+
+    idApi.validateId(&tempID, unitId.id);
+
+    if (tempID == invalidId)
+        return false;
+
+    /*bool canAdd = false;
+    for (const BattleTurn& battleTurn : battleMsgData->turnsOrder) {
+        if (battleTurn.unitId == game::invalidId) {
+            canAdd = true;
+            break;
+        }
+    }*/
+    BattleTurn* turns = battleMsgData->turnsOrder.patched;
+    int count = static_cast<int>(game::TurnsOrderCountPatched); // 26
+    if (!turns) {
+        turns = const_cast<BattleTurn*>(battleMsgData->turnsOrder.original);
+        count = 13;
+    }
+
+    bool canAdd = false;
+    for (int i = 0; i < count; ++i) {
+        if (turns[i].unitId == game::invalidId) {
+            canAdd = true;
+            break;
+        }
+    }
+
+    if (!canAdd)
+        return false;
+
+    if (order < 1)
+        battleApi.addBattleTurn(const_cast<BattleMsgData*>(battleMsgData), &tempID,
+                                              attackCount);
+    else
+        battleApi.giveAttack(const_cast<BattleMsgData*>(battleMsgData), &tempID,
+                                           attackCount, order);
+
+    return true;
+
+}
+
+bool BattleMsgDataView::setUnitFlag5(IdView& unitId, bool value)
+{
+    using namespace game;
+
+    static const BattleMsgDataApi::Api& battleApi = BattleMsgDataApi::get();
+    const CMidgardIDApi::Api& idApi = CMidgardIDApi::get();
+
+    CMidgardID tempID;
+
+    idApi.validateId(&tempID, unitId.id);
+
+    if (tempID == invalidId)
+        return false;
+
+    UnitInfo* info = BattleMsgDataApi::get().getUnitInfoById(battleMsgData, &tempID);
+    if (!info)
+        return false;
+
+    info->unitFlags.parts.attackedOnceOfTwice = value;
 
     return true;
 }

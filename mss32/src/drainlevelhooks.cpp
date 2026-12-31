@@ -116,11 +116,9 @@ void __fastcall drainLevelAttackOnHitHooked(game::CBatAttackDrainLevel* thisptr,
     }
 
     //////////////////////////////////
-    CMidUnit* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
-
     bindings::AttackHitParamsView params;
-    params.attacker = unitAttacker;
-    params.target = const_cast<CMidUnit*>(targetUnit);
+    params.attacker = &thisptr->unitId;
+    params.target = targetUnitId;
     params.attack = thisptr->attack;
     params.attackClass = "DrainLevel";
     params.attackLevel = drainLevel;

@@ -34,6 +34,10 @@
 #include "midsitemerchant.h"
 #include <idview.h>
 #include <attackparams.h>
+#include <ussoldierimpl.h>
+
+#include <terraincountmap.h>
+#include <draganddropinterf.h>
 
 namespace game {
 struct DialogScriptData;
@@ -91,8 +95,14 @@ struct CBatAttackRetreat;
 struct CBatAttackUsePotion;
 struct CBatAttackUseTalisman;
 struct CBatAttackUseOrb;
+struct TUsSoldierImplData;
+
+struct IMidMsgSender;
+
+//struct CVisitorCreateBag;
 
 struct UpdateDisableResult;
+struct CMidgardMapBlock;
 
 template <typename T>
 struct CInterfaceT;
@@ -430,16 +440,22 @@ void __fastcall fearAttackOnHitHooked(game::CBatAttackFear* thisptr,
                                       game::CMidgardID* targetUnitId,
                                       game::BattleAttackInfo** attackInfo);
 
-void __fastcall setUnitFlag5Hooked(game::BattleMsgData* battleMsgData,
-                                   int /*%edx*/,
-                                   game::CMidgardID* unitId,
-                                   bool enabled);
-
 game::UpdateDisableResult* __stdcall updateParalyzePetrifyEffectsHooked(
     game::UpdateDisableResult* value,
     game::BattleMsgData* battleMsgData,
     game::UnitInfo* unitInfo,
     game::CMidgardID* unitId);
+
+bool __fastcall usePotionAttackMethod13Hooked(game::CBatAttackUsePotion* thisptr,
+                                              int /*%edx*/,
+                                              game::BattleMsgData* battleMsgData,
+                                              game::IMidgardObjectMap* objectMap);
+
+bool __fastcall usePotionAttackCanPerformHooked(game::CBatAttackUsePotion* thisptr,
+                                                int /*%edx*/,
+                                                game::IMidgardObjectMap* objectMap,
+                                                game::BattleMsgData* battleMsgData,
+                                                game::CMidgardID* unitId);
 
 void __fastcall usePotionAttackOnHitHooked(game::CBatAttackUsePotion* thisptr,
                                            int /*%edx*/,
@@ -462,8 +478,71 @@ void __fastcall useOrbAttackOnHitHooked(game::CBatAttackUseOrb* thisptr,
                                         game::CMidgardID* targetUnitId,
                                         game::BattleAttackInfo** attackInfo);
 
+game::CMidUnit* __fastcall midUnitCtorHooked(game::CMidUnit* thisptr,
+                                             int /*%edx*/,
+                                             game::CMidgardID* unitId);
+
+void onUnitDeathByAttack(game::CMidUnit* midUnitAttacker,
+                         game::CMidUnit* midUnitTarget,
+                         game::BattleMsgData* battleMsgData);
+
+game::TUsSoldierImpl* __fastcall soldierImplCtorHooked(game::TUsSoldierImpl* thisptr,
+                                                       int /*%edx*/,
+                                                       game::CDBTable* dbTable,
+                                                       int a3,
+                                                       int a4,
+                                                       void* attackSourceMap,
+                                                       void* attackClassMap,
+                                                       game::GlobalData** globalData);
+
+void __fastcall addBattleTurnHooked(game::BattleMsgData* thisptr,
+                                    int /*%edx*/,
+                                    game::CMidgardID* unitId,
+                                    char attacksCount);
+
+void __stdcall randomizeUnitTurnSequenceHooked(game::IMidgardObjectMap* objectMap,
+                                               game::BattleMsgData* battleMsgData);
+
+game::TUsSoldierImpl* __fastcall soldierImplCtor2Hooked(game::TUsSoldierImpl* thisptr,
+                                                        int /*%edx*/,
+                                                        const game::TUsSoldierImpl* src);
+
+game::TUsSoldierImplData* __fastcall soldierDataCtorHooked(game::TUsSoldierImplData* thisptr,
+                                                           int /*%edx*/);
+
+bool __stdcall applyPotionEffectHooked(game::IMidgardObjectMap* objectMap,
+                                       game::CMidgardID* ownerId,
+                                       game::CMidgardID* unitId,
+                                       game::CMidgardID* stackId,
+                                       game::CMidgardID* itemId,
+                                       bool destroyItem);
+
 game::IMqImage2* __stdcall getSpellAreaFogImageHooked(bool spellAllowed);
 
+//bool _stdcall canPickupDropBagAtPositionHooked(game::CPhaseGame* phaseGame,
+//                                               const game::CMqPoint* mapPosition,
+//                                               bool dropBag,
+//                                               const game::CMidgardID* stackId);
+//
+//bool __fastcall CVisitorCreateBagCanApplyHooked(game::CVisitorCreateBag* thisptr, void* /*edx*/);
+
+double __stdcall getPlayerTerrainSourcesCoeffHooked(game::IMidgardObjectMap* objectMap,
+                                                    game::CMidgardID* playerId);
+
+bool __fastcall CMidgardMapBlockCountTerrainCoverageHooked(game::CMidgardMapBlock* thisptr,
+                                                           void* /*edx*/,
+                                                           game::TerrainCountMap* terrainCoverage,
+                                                           int* plainTiles);
+
+char __stdcall createCResultSenderHooked(game::IMidMsgSender* midMsgSender,
+                                         game::IMidgardObjectMap* objectMap,
+                                         game::BattleMsgData* battleMsgData);
+
+game::CDragAndDropInterf* __fastcall dragandropCtorHooked(game::CDragAndDropInterf* thisptr,
+                                                          int /*%edx*/,
+                                                          const char* dialogName,
+                                                          game::ITask* task,
+                                                          bool a8);
 } // namespace hooks
 
 #endif // HOOKS_H

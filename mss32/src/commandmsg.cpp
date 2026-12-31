@@ -31,6 +31,7 @@ static std::array<Api, 4> functions = {{
         (Api::Destructor)0x47b64d,
         (Api::Serialize)0x47f663,
         (Api::Create)0x47b9ba,
+        (Api::AddIdToList)0x47B6A8,
         (std::uint32_t*)0x79afc0,
     },
     // Russobit
@@ -39,6 +40,7 @@ static std::array<Api, 4> functions = {{
         (Api::Destructor)0x47b64d,
         (Api::Serialize)0x47f663,
         (Api::Create)0x47b9ba,
+        (Api::AddIdToList)0x47B6A8,
         (std::uint32_t*)0x79afc0,
     },
     // Gog
@@ -47,6 +49,7 @@ static std::array<Api, 4> functions = {{
         (Api::Destructor)0x47b184,
         (Api::Serialize)0x47b1df,
         (Api::Create)0x47b538,
+        (Api::AddIdToList)0x47B209,
         (std::uint32_t*)0x798f68,
     },
     // Scenario Editor
@@ -55,6 +58,7 @@ static std::array<Api, 4> functions = {{
         (Api::Destructor)nullptr,
         (Api::Serialize)nullptr,
         (Api::Create)nullptr,
+        (Api::AddIdToList)nullptr,
         (std::uint32_t*)nullptr,
     },
 }};

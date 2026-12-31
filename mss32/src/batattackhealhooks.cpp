@@ -39,6 +39,8 @@
 #include <sol/sol.hpp>
 #include <attackparams.h>
 #include <hooks.h>
+#include <battleloginterf.h>
+#include <unitutils.h>
 
 namespace hooks {
 
@@ -150,15 +152,14 @@ void __fastcall healAttackOnHitHooked(game::CBatAttackHeal* thisptr,
         int qtyHeal = computeBoostedHeal(&thisptr->unitId, battleMsgData,
                                          attack->vftable->getQtyHeal(attack));
 
-        CMidUnit* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
-
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "Heal";
         params.heal = qtyHeal;
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -172,6 +173,8 @@ void __fastcall healAttackOnHitHooked(game::CBatAttackHeal* thisptr,
         if (qtyHeal > 0) {
             qtyHealed = heal(objectMap, battleMsgData, targetUnit, qtyHeal);
         }
+
+        logHitAttack(&params, battleMsgData);
     }
 
     addToBattleAttackInfo(*attackInfo, targetUnit, qtyHealed);

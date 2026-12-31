@@ -44,6 +44,7 @@
 #include <batattackutils.h>
 #include <attackparams.h>
 #include <hooks.h>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -366,12 +367,15 @@ void __fastcall summonAttackOnHitHooked(game::CBatAttackSummon* thisptr,
 
     auto summonUnit = fn.findUnitById(objectMap, &newUnitId);
     bindings::AttackHitParamsView params;
-    params.attacker = summoner;
-    params.target = summonUnit;
+    params.attacker = &thisptr->unitId;
+    params.target = &newUnitId;
     params.attack = thisptr->attack;
     params.attackClass = "Summon";
+    params.attackNumber = thisptr->attackNumber;
 
     callLuaAttackHook(objectMap, battleMsgData, params);
+
+    logHitAttack(&params, battleMsgData);
 }
 
 } // namespace hooks

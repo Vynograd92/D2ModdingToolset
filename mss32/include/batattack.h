@@ -78,7 +78,11 @@ struct IBatAttackVftable
                                       CMidgardID* id);
     CanMiss canMiss;
 
-    using Method7 = bool(__thiscall*)(IBatAttack* thisptr, int a2, int a3, int a4);
+    //using Method7 = bool(__thiscall*)(IBatAttack* thisptr, int a2, int a3, int a4);
+    using Method7 = bool(__thiscall*)(IBatAttack* thisptr,
+                                      IMidgardObjectMap* objectMap,
+                                      BattleMsgData* battleMsgData,
+                                      CMidgardID* unitId);
     Method7 method7;
 
     using IsImmune = bool(__thiscall*)(IBatAttack* thisptr,
@@ -92,6 +96,13 @@ struct IBatAttackVftable
                                        BattleMsgData* battleMsgData,
                                        CMidgardID* targetUnitId,
                                        BattleAttackInfo** attackInfo);
+
+    using OnAttackEx = void(__thiscall*)(IBatAttack*,
+                                         IMidgardObjectMap*,
+                                         BattleMsgData*,
+                                         CMidgardID*,
+                                         BattleAttackInfo*);
+
     /** Called when attack misses the target. */
     OnAttack onMiss;
 

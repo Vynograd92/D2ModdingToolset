@@ -35,6 +35,10 @@ void __fastcall midgardClearNetworkStateHooked(game::CMidgard* thisptr, int /*%e
 
 void __fastcall midgardClearNetworkStateAndServiceHooked(game::CMidgard* thisptr, int /*%edx*/);
 
+char __fastcall midgardOnKeyPressedHooked(game::CMidgard* thisptr,
+                                          int /*%edx*/,
+                                          __int16 key,
+                                          int a3);
 /** Unlocks a move whose MoveStackEnd was lost with the connection. */
 void clearStaleMovementLock();
 

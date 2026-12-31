@@ -40,6 +40,8 @@
 #include <sol/sol.hpp>
 #include <attackparams.h>
 #include <hooks.h>
+#include <battleloginterf.h>
+#include <unitutils.h>
 
 namespace hooks {
 
@@ -148,21 +150,21 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
         return;
     }
 
-    auto* unitAttacker = game::gameFunctions().findUnitById(objectMap, &thisptr->unitId);
     const auto attack = thisptr->attackImpl;
 
     bindings::AttackHitParamsView params;
-    params.attacker = unitAttacker;
-    params.target = targetUnit;
+    params.attacker = &thisptr->unitId;
+    params.target = targetUnitId;
     params.attack = attack;
     params.attackClass = "BestowWard";
+    params.attackNumber = thisptr->attackNumber;
 
     if (unitCanBeModified(battleMsgData, targetUnitId)) {
         const auto wards = attack->vftable->getWards(attack);
 
         for (const CMidgardID* modifierId = wards->bgn; modifierId != wards->end; ++modifierId) {
             if (canApplyModifier(battleMsgData, targetUnit, modifierId)) {
-                params.modifierIds.push_back(modifierId);
+                params.modifierIds.push_back(*modifierId);
             }
         }
     }
@@ -185,6 +187,9 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
 
     int qtyHeal = computeBoostedHeal(&thisptr->unitId, battleMsgData, attack->vftable->getQtyHeal(attack));
 
+    if (healResistance)
+        qtyHeal = -1;
+
     params.heal = qtyHeal;
 
     callLuaAttackHook(objectMap, battleMsgData, params);
@@ -194,8 +199,8 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
         return;
     }
 
-    for (const CMidgardID* modifierId : params.modifierIds) {
-        if (!applyModifier(&thisptr->unitId, battleMsgData, targetUnit, modifierId)) {
+    for (const CMidgardID& modifierId : params.modifierIds) {
+        if (!applyModifier(&thisptr->unitId, battleMsgData, targetUnit, &modifierId)) {
             break;
         }
     }
@@ -220,6 +225,8 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
     }
 
     addToBattleAttackInfo(*attackInfo, targetUnit, qtyHealed);
+
+    logHitAttack(&params, battleMsgData);
 }
 
 bool __fastcall bestowWardsMethod15Hooked(game::CBatAttackBestowWards* thisptr,

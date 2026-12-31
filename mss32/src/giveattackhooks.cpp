@@ -30,6 +30,11 @@
 #include <batattackutils.h>
 #include <attackparams.h>
 #include <hooks.h>
+#include "unitutils.h"
+#include "usunitimpl.h"
+#include <custommodifier.h>
+#include <battleloginterf.h>
+//#include "ussoldierimpl.h"
 
 namespace hooks {
 
@@ -100,24 +105,41 @@ namespace hooks {
 
         static const auto& fn = gameFunctions();
 
-        int usedSlots = 0;
+        /*int usedSlots = 0;
         for (int i = 0; i < 13; i++) {
             if (battleMsgData->turnsOrder[i].unitId != invalidId)
                 usedSlots++;
         }
 
         if (usedSlots >= 13)
-            return;
+            return;*/
+
+        /*bool canAdd = false;
+        for (const auto& battleTurn : battleMsgData->turnsOrder) {
+            if (battleTurn.unitId == game::invalidId) {
+                canAdd = true;
+                break;
+            }
+        }
+
+        if (!canAdd)
+            return;*/
 
         CMidUnit* targetUnit = fn.findUnitById(objectMap, targetUnitId);
 
         if (!targetUnit)
             return;
 
-        IUsSoldier* soldier = fn.castUnitImplToSoldier(targetUnit->unitImpl);
-        bool hasDoubleAttack = soldier->vftable->getAttackTwice(soldier);
+        //IUsSoldier* soldier = fn.castUnitImplToSoldier(targetUnit->unitImpl);
+        //bool hasDoubleAttack = soldier->vftable->getAttackTwice(soldier);
 
-        int attackCount = hasDoubleAttack ? 2 : 1;
+        //TUsUnitImpl* rawImpl = hooks::getGlobalUnitImpl(&targetUnit->unitImpl->id);
+        //TUsSoldierImpl* soldierBase = hooks::getSoldierImpl(rawImpl);
+
+        IUsSoldier* soldier = gameFunctions().castUnitImplToSoldier(targetUnit->unitImpl);
+        int attackCount = hooks::getAttackCount(soldier);
+
+        //int attackCount = soldierBase->data->attCount;
 
         /*for (int i = 0; i < 13; i++) {
             if (battleMsgData->turnsOrder[i].unitId == *targetUnitId) {
@@ -126,18 +148,17 @@ namespace hooks {
             }
         }*/
 
-        CMidUnit* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId1);
-
         IAttack* attack = fn.getAttackById(objectMap, &thisptr->unitId2,
                                            thisptr->attackNumber, false);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId2;
+        params.target = targetUnitId;
         params.attackCount = attackCount;
         params.attack = attack;
         params.attackClass = "GiveAttack";
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -146,11 +167,11 @@ namespace hooks {
             return;
         }
 
-        attackCount = params.attackCount;
-
-        BattleMsgDataApi::get().giveAttack(battleMsgData, targetUnitId, attackCount, 1);
+        BattleMsgDataApi::get().giveAttack(battleMsgData, targetUnitId, params.attackCount, 1);
 
         addToBattleAttackInfo(*attackInfo, targetUnit);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     bool __fastcall giveAttackIsImmuneHooked(game::CBatAttackGiveAttack* thisptr,

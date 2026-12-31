@@ -24,6 +24,34 @@
 
 namespace hooks {
 
+//void serializeMsgWithBattleMsgData(game::CNetMsg* msg,
+//                                   game::BattleMsgData* battleMsgData,
+//                                   game::CNetMsgVftable::Serialize method,
+//                                   game::CMqStream* stream)
+//{
+//    using namespace game;
+//
+//    if (stream->read) {
+//        const size_t count = std::size(battleMsgData->unitsInfo);
+//        std::vector<ModifiedUnitInfo*> prev(count);
+//        for (size_t i = 0; i < count; i++) {
+//            prev[i] = battleMsgData->unitsInfo[i].modifiedUnits.patched;
+//        }
+//
+//        method(msg, stream);
+//
+//        for (size_t i = 0; i < count; i++) {
+//            battleMsgData->unitsInfo[i].modifiedUnits.patched = prev[i];
+//        }
+//    } else {
+//        method(msg, stream);
+//    }
+//
+//    for (auto& unitInfo : battleMsgData->unitsInfo) {
+//        stream->vftable->serialize(stream, unitInfo.modifiedUnits.patched,
+//                                   sizeof(ModifiedUnitInfo) * ModifiedUnitCountPatched);
+//    }
+//}
 void serializeMsgWithBattleMsgData(game::CNetMsg* msg,
                                    game::BattleMsgData* battleMsgData,
                                    game::CNetMsgVftable::Serialize method,
@@ -38,11 +66,15 @@ void serializeMsgWithBattleMsgData(game::CNetMsg* msg,
             prev[i] = battleMsgData->unitsInfo[i].modifiedUnits.patched;
         }
 
+        BattleTurn* prevTurns = battleMsgData->turnsOrder.patched;
+
         method(msg, stream);
 
         for (size_t i = 0; i < count; i++) {
             battleMsgData->unitsInfo[i].modifiedUnits.patched = prev[i];
         }
+
+        battleMsgData->turnsOrder.patched = prevTurns;
     } else {
         method(msg, stream);
     }
@@ -51,6 +83,8 @@ void serializeMsgWithBattleMsgData(game::CNetMsg* msg,
         stream->vftable->serialize(stream, unitInfo.modifiedUnits.patched,
                                    sizeof(ModifiedUnitInfo) * ModifiedUnitCountPatched);
     }
-}
 
+    stream->vftable->serialize(stream, battleMsgData->turnsOrder.patched,
+                               sizeof(BattleTurn) * TurnsOrderCountPatched);
+}
 } // namespace hooks

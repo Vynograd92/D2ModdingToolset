@@ -141,6 +141,8 @@ int addUnitXpNoUpgrade(game::IMidgardObjectMap* objectMap, game::CMidUnit* unit,
 const game::CachedLeaderData* getCachedLeaderData(const game::CMidgardID& implId);
 void cacheLeaderData(const game::IUsUnit* unitImpl, const game::CMidgardID& transformImplId);
 
+int getAttackCount(const game::IUsSoldier* soldier);
+
 } // namespace hooks
 
 #endif // UNITUTILS_H

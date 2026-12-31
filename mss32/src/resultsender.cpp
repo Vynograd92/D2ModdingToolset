@@ -23,6 +23,22 @@
 
 namespace game::CResultSenderApi {
 
+// clang-format off
+static std::array<Api, 3> functions = {{
+    // Akella
+    Api{
+        (CreateCResultSender)0x428982,
+    },
+    // Russobit
+    Api{
+        (CreateCResultSender)0x428982,
+    },
+    // Gog
+    Api{
+        (CreateCResultSender)0x42840E,
+    },
+}};
+
 static std::array<const void*, 3> vftables = {{
     // Akella
     (const void*)0x6d05fc,
@@ -32,6 +48,11 @@ static std::array<const void*, 3> vftables = {{
     (const void*)0x6ce59c,
 }};
 // clang-format on
+
+Api& get()
+{
+    return functions[static_cast<int>(hooks::gameVersion())];
+}
 
 const void* vftable()
 {

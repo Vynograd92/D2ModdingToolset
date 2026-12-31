@@ -31,6 +31,7 @@
 #include <batattackutils.h>
 #include <attackparams.h>
 #include <hooks.h>
+#include <battleloginterf.h>
 
 namespace hooks {
 
@@ -86,17 +87,16 @@ namespace hooks {
     
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
         
-        auto* unitAttacker = fn.findUnitById(objectMap, &thisptr->unitId);
-
         IAttack* attack = fn.getAttackById(objectMap, &thisptr->attackImplUnitId,
                                                     thisptr->attackNumber, false);
 
         bindings::AttackHitParamsView params;
-        params.attacker = unitAttacker;
-        params.target = targetUnit;
+        params.attacker = &thisptr->unitId;
+        params.target = targetUnitId;
         params.attack = attack;
         params.attackClass = "Cure";
         params.miss = false;
+        params.attackNumber = thisptr->attackNumber;
 
         callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -139,6 +139,8 @@ namespace hooks {
         info.unitId = targetUnit->id;
         info.unitImplId = targetUnit->unitImpl->id;
         BattleAttackInfoApi::get().addUnitInfo(&(*attackInfo)->unitsInfo, &info);
+
+        logHitAttack(&params, battleMsgData);
     }
 
     bool __fastcall cureAttackIsImmuneHooked(game::CBatAttackCure* thisptr,

@@ -21,6 +21,8 @@ struct CItemPotionHealPatched : public game::CItemPotionHeal
 {
     int itemCat;
     int hpPotion;
+    int xpPotion;
+    bool canRevive;
     game::CMidgardID modPotion;
 };
 
@@ -28,6 +30,8 @@ struct CItemPotionBoostTempPatched : public game::CItemPotionBoostTemp
 {
     int itemCat;
     int hpPotion;
+    int xpPotion;
+    bool canRevive;
     game::CMidgardID modPotion;
 };
 
@@ -35,6 +39,8 @@ struct CItemPotionBoostPermPatched : public game::CItemPotionBoostPerm
 {
     int itemCat;
     int hpPotion;
+    int xpPotion;
+    bool canRevive;
     game::CMidgardID modPotion;
 };
 
@@ -42,6 +48,8 @@ struct CItemPotionRevivePatched : public game::CItemPotionRevive
 {
     int itemCat;
     int hpPotion;
+    int xpPotion;
+    bool canRevive;
     game::CMidgardID modPotion;
 };
 

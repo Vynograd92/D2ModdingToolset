@@ -28,26 +28,26 @@ static std::array<Api, 4> functions = {{
     // Akella
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
-        (Api::GetGround)0x5e6f63,
+        (Api::GetTerrain)0x5E6EAD,
+        (Api::GetGround)0x5E6F63,
     },
     // Russobit
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
-        (Api::GetGround)0x5e6f63,
+        (Api::GetTerrain)0x5E6EAD,
+        (Api::GetGround)0x5E6F63,
     },
     // Gog
     Api{
         (Api::ChangeTerrain)nullptr,
-        (Api::GetTerrain)0,
-        (Api::GetGround)0x5e5c78,
+        (Api::GetTerrain)0x5E5BC2,
+        (Api::GetGround)0x5E5C78,
     },
     // Scenario Editor
     Api{
-        (Api::ChangeTerrain)0x4e3d8d,
-        (Api::GetTerrain)0x4e393e,
-        (Api::GetGround)0x4e39f4,
+        (Api::ChangeTerrain)0x4E3D8D,
+        (Api::GetTerrain)0x4E393E,
+        (Api::GetGround)0x4E39F4,
     },
 }};
 // clang-format on

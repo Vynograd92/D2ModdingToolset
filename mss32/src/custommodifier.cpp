@@ -96,6 +96,57 @@ CCustomModifier* castModifierToCustomModifier(const game::CUmModifier* modifier)
                                               - offsetof(CCustomModifier, umModifier));
 }
 
+static const game::TUsSoldierImpl* getBaseSoldierImpl(const game::IUsSoldier* soldier)
+{
+    using namespace game;
+
+    while (soldier && soldier->vftable == &rttiInfo.usSoldier.vftable) {
+        auto customModifier = castSoldierToCustomModifier(soldier);
+        if (!customModifier)
+            break;
+
+        soldier = customModifier->getPrevSoldier();
+    }
+
+    return reinterpret_cast<const TUsSoldierImpl*>(soldier);
+}
+
+int getAttackCount(const game::IUsSoldier* soldier)
+{
+    using namespace game;
+
+    if (!soldier)
+        return 0;
+
+    auto baseSoldierImpl = getBaseSoldierImpl(soldier);
+    if (!baseSoldierImpl || !baseSoldierImpl->data)
+        return 0;
+
+    int value = baseSoldierImpl->data->attCount <= 2
+                    ? (soldier->vftable->getAttackTwice(soldier) ? 2 : 1)
+                    : baseSoldierImpl->data->attCount;
+    value = std::max(value, 1);
+
+    std::vector<CCustomModifier*> layers;
+    for (auto current = soldier; current && current->vftable == &rttiInfo.usSoldier.vftable;) {
+        auto customModifier = castSoldierToCustomModifier(current);
+        if (!customModifier)
+            break;
+        layers.push_back(customModifier);
+        current = customModifier->getPrevSoldier();
+    }
+
+    for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
+        auto customModifier = *it;
+        value = std::max(customModifier->getValue(
+                             getCustomModifierFunctions(customModifier->unitModifier).getAtckCount,
+                             "getAtckCount", value),
+                         1);
+    }
+
+    return value;
+}
+
 static inline CCustomModifier* castStackLeaderToCustomModifier(
     const game::IUsStackLeader* stackLeader)
 {
@@ -405,6 +456,25 @@ game::CMidgardID CCustomModifier::getAttackBaseDescTxt(const game::IAttack* atta
     return attackImpl ? attackImpl->data->description.id : game::emptyId;
 }
 
+//int* __fastcall soldierGetArmor(const game::IUsSoldier* thisptr, int /*%edx*/, int* armor)
+//{
+//    const auto& restrictions = game::gameRestrictions();
+//
+//    auto thiz = castSoldierToCustomModifier(thisptr);
+//    auto prev = thiz->getPrevSoldier();
+//
+//    auto value = THIZ_GET_VALUE(getArmor, *prev->vftable->getArmor(prev, armor));
+//    *armor = std::clamp(value, restrictions.unitArmor->min, restrictions.unitArmor->max);
+//    return armor;
+//}
+
+int CCustomModifier::getAttackCount() const
+{
+    auto prev = getPrevSoldier();
+    auto prevValue = hooks::getAttackCount(prev);
+    return GET_VALUE(getAtckCount, prevValue);
+}
+
 CCustomModifier* customModifierCtor(CCustomModifier* thisptr,
                                     const game::TUnitModifier* unitModifier,
                                     const char* scriptFileName,
@@ -427,6 +497,7 @@ CCustomModifier* customModifierCtor(CCustomModifier* thisptr,
     thisptr->unitModifier = unitModifier;
     const_cast<CMidgardID&>(thisptr->descTxt) = *descTxt;
     const_cast<bool&>(thisptr->display) = display;
+    thisptr->active = true;
     new (const_cast<std::string*>(&thisptr->scriptFileName)) std::string(scriptFileName);
     new (&thisptr->data) CustomModifierDataMap();
     new (&thisptr->dataMutex) std::mutex();
@@ -450,6 +521,7 @@ CCustomModifier* customModifierCopyCtor(CCustomModifier* thisptr, const CCustomM
     thisptr->unitModifier = src->unitModifier;
     const_cast<CMidgardID&>(thisptr->descTxt) = src->descTxt;
     const_cast<bool&>(thisptr->display) = src->display;
+    thisptr->active = src->active;
     new (const_cast<std::string*>(&thisptr->scriptFileName)) std::string(src->scriptFileName);
     new (&thisptr->data) CustomModifierDataMap(); // No copy required
     new (&thisptr->dataMutex) std::mutex();

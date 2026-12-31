@@ -42,6 +42,15 @@
 #include "midclient.h"
 #include "midgardplan.h"
 #include "midgardscenariomap.h"
+#include "refreshinfo.h"
+#include "d2vector.h"
+#include "netplayerinfo.h"
+#include "CmdMoveStackEndMsg.h"
+
+#include <future>
+#include <iostream>
+#include <mapgraphics.h>
+#include <isolayers.h>
 
 namespace bindings {
 
@@ -64,7 +73,7 @@ void StackView::bind(sol::state& lua)
     stackView["invisible"] = sol::property(&StackView::isInvisible);
     stackView["battlesWon"] = sol::property(&StackView::getBattlesWon);
     stackView["skillpoint"] = sol::property(&StackView::getSkillPoint);
-    stackView["name"] = sol::property(&StackView::gåtName);
+    stackView["name"] = sol::property(&StackView::getName);
 
     stackView["inventory"] = sol::property(&StackView::getInventoryItems);
     stackView["getEquippedItem"] = &StackView::getLeaderEquippedItem;
@@ -205,7 +214,7 @@ int StackView::getSkillPoint() const
     return stack->upgCount;
 }
 
-std::string StackView::gåtName() const
+std::string StackView::getName() const
 {
     using namespace game;
 
@@ -340,6 +349,8 @@ std::optional<UnitView> StackView::changeStackLeaeder(const IdView& unitImplId, 
     const auto globalData = *globalApi.getGlobalData();
     const auto& visitor = VisitorApi::get();
 
+    auto objMap = const_cast<IMidgardObjectMap*>(hooks::getServerObjectMap());
+
     auto unit = (IUsUnit*)globalApi.findById(globalData->units, &unitImplId.id);
     if (!unit)
         return std::nullopt;
@@ -350,8 +361,16 @@ std::optional<UnitView> StackView::changeStackLeaeder(const IdView& unitImplId, 
     if (!isLeader && !isNoble)
         return std::nullopt;
 
-    CMidUnit* leaderUnit{fn.findUnitById(objectMap, &stack->leaderId)};
+    CMidUnit* leaderUnit = (CMidUnit*)objMap->vftable->findScenarioObjectByIdForChange(
+        objMap, &stack->leaderId);
+    if (!leaderUnit) {
+        return std::nullopt;
+    }
+
     IUsSoldier* leader = fn.castUnitImplToSoldier(leaderUnit->unitImpl);
+    if (!leader) {
+        return std::nullopt;
+    }
 
     int lvl = level <= 0 ? leader->vftable->getLevel(leader) : level;
 
@@ -368,7 +387,6 @@ std::optional<UnitView> StackView::changeStackLeaeder(const IdView& unitImplId, 
     }
 
     IMidgardObjectMap* obj = const_cast<IMidgardObjectMap*>(objectMap);
-
     CMidStack* cStack = static_cast<CMidStack*>(
         objectMap->vftable->findScenarioObjectById(obj, &stack->id));
 
@@ -379,9 +397,8 @@ std::optional<UnitView> StackView::changeStackLeaeder(const IdView& unitImplId, 
 
     updatedStack->facing = (stack->facing + 1) % 8;
 
-    return UnitView(fn.findUnitById(objectMap, &updatedStack->leaderId));
+    return UnitView(fn.findUnitById(objMap, &updatedStack->leaderId));
 }
-
 
 bool StackView::setInvisible(const bool value)
 {

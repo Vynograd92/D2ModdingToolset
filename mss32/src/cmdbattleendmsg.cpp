@@ -27,18 +27,22 @@ namespace game::CCmdBattleEndMsgApi {
 static std::array<Api, 4> functions = {{
     // Akella
     Api{
+        (Api::Constructor)0x477B20,
         (Api::Destructor)0x41232e,
     },
     // Russobit
     Api{
+        (Api::Constructor)0x477B20,
         (Api::Destructor)0x41232e,
     },
     // Gog
     Api{
+        (Api::Constructor)0x477733,
         (Api::Destructor)0x411f10,
     },
     // Scenario Editor
     Api{
+        (Api::Constructor)nullptr,
         (Api::Destructor)nullptr,
     },
 }};
