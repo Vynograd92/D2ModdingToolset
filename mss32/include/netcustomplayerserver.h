@@ -59,6 +59,7 @@ private:
     RemoteClients getRemoteClients() const;
     SLNet::RakNetGUID getRemoteClientGuid(std::uint32_t id) const;
     bool hasRemoteClient(const SLNet::RakNetGUID& guid) const;
+    void removeAllClients();
 
     class PeerCallback : public NetPeerCallback
     {

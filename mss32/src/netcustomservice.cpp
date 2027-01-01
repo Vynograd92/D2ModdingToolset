@@ -519,6 +519,10 @@ bool CNetCustomService::createRoom(const char* gameName,
     row->UpdateCell(scenDescColumn, scenarioDescription);
 
     m_roomsClient.ExecuteFunc(&room);
+
+    // [GAME-C03] template info belongs to this room only; clear it for the next one
+    m_templateName.clear();
+    m_templateHash.clear();
     return true;
 }
 
@@ -703,6 +707,11 @@ void __fastcall CNetCustomService::peerProcessEventCallback(const CNetCustomServ
     }
 
     processing = true;
+    // [NET-09/THREAD-06] always clear the flag, even if a callback throws
+    struct ProcessingGuard {
+        ~ProcessingGuard() { processing = false; }
+    } processingGuard;
+
     auto peer = service->m_peer;
     for (auto packet = peer->Receive(); packet != nullptr;
          peer->DeallocatePacket(packet), packet = peer->Receive()) {
@@ -710,10 +719,14 @@ void __fastcall CNetCustomService::peerProcessEventCallback(const CNetCustomServ
         auto type = static_cast<DefaultMessageIDTypes>(packet->data[0]);
         auto callbacks = service->getPeerCallbacks();
         for (auto& callback : callbacks) {
-            callback->onPacketReceived(type, peer, packet);
+            try {
+                callback->onPacketReceived(type, peer, packet);
+            } catch (const std::exception& e) {
+                spdlog::error(__FUNCTION__ ": exception in packet callback, type {:d}: {:s}",
+                              (int)type, e.what());
+            }
         }
     }
-    processing = false;
     peer->ResetPacketNotification();
 }
 

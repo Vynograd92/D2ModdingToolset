@@ -115,7 +115,7 @@ const game::IMidgardObjectMap* getObjectMap()
         return CMidClientCoreApi::get().getObjectMap(&client->core);
     } else {
         auto server = midgard->data->server;
-        if (!server)
+        if (!server || !server->data->serverLogic) // [THREAD-09]
             return nullptr;
 
         return CMidServerLogicApi::get().getObjectMap(server->data->serverLogic);

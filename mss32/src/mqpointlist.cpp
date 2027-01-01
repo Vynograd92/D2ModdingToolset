@@ -25,7 +25,7 @@ std::array<Api, 4> functions = {{
     // Gog
     Api{
         (Api::Ctor)0x41762c,
-        (Api::Add)0x409EF4,
+        (Api::Add)0x524C10, // [MEM-IDA-01] was 0x409EF4 (wrong: push_back of another list)
         (Api::Clear)0x42C2C1,
         (Api::Dtor)0x417665 ,
         (Api::Serialize)0x47E672,

@@ -245,6 +245,23 @@ bool CNetCustomPlayerServer::hasRemoteClient(const SLNet::RakNetGUID& guid) cons
     return m_remoteClients.find(guid) != m_remoteClients.end();
 }
 
+void CNetCustomPlayerServer::removeAllClients()
+{
+    // [NET-12] the server's peer only talks to the lobby, so losing it means every remote
+    // client is gone; queue a disconnect for each (handled on the server thread).
+    std::vector<SLNet::RakNetGUID> guids;
+    {
+        std::lock_guard lock(m_remoteClientsMutex);
+        for (const auto& c : m_remoteClients) {
+            guids.push_back(c.first);
+        }
+        m_remoteClients.clear();
+    }
+    for (const auto& g : guids) {
+        queuePlayerDisconnected(getClientId(g));
+    }
+}
+
 void CNetCustomPlayerServer::PeerCallback::onPacketReceived(DefaultMessageIDTypes type,
                                                             SLNet::RakPeerInterface* peer,
                                                             const SLNet::Packet* packet)
@@ -275,14 +292,14 @@ void CNetCustomPlayerServer::PeerCallback::onPacketReceived(DefaultMessageIDType
     }
 
     case ID_DISCONNECTION_NOTIFICATION: {
-        m_player->getLogger()->debug(__FUNCTION__ ": server was shut down");
-        m_player->removeClient(packet->guid);
+        m_player->getLogger()->debug(__FUNCTION__ ": lobby connection closed");
+        m_player->removeAllClients(); // [NET-12]
         break;
     }
 
     case ID_CONNECTION_LOST: {
-        m_player->getLogger()->debug(__FUNCTION__ ": connection with server is lost");
-        m_player->removeClient(packet->guid);
+        m_player->getLogger()->debug(__FUNCTION__ ": lobby connection lost");
+        m_player->removeAllClients(); // [NET-12]
         break;
     }
     }

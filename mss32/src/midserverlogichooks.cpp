@@ -686,7 +686,7 @@ void __fastcall processZeroTurnHooked(game::CMidServerLogic* thisptr,
         func = getScriptFunction(path, "processTurnZero", env, false, true);
     }
 
-    if (func) {
+    if (firstPlayer && func) { // [GAME-C05] turn-zero script runs once per scenario
         try {
             lua_State* L = env->lua_state();
             sol::object resultObj = (*func)();

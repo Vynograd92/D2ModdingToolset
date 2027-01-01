@@ -473,6 +473,10 @@ bool getExchangeRates(const game::IMidgardObjectMap* objectMap,
         getExchangeRates = getScriptFunction(path, functionName, env, alwaysExist, bindScenario);
     }
 
+    if (!getExchangeRates) { // [GAME-05] script function missing
+        return false;
+    }
+
     try {
         const CMidStack* visitorStack{getStack(objectMap, &visitorStackId)};
         if (!visitorStack) {

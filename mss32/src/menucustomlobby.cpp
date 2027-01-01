@@ -934,11 +934,11 @@ CMenuCustomLobby::RoomInfo CMenuCustomLobby::getRoomInfo(SLNet::RoomDescriptor* 
         }
     }
 
-    auto gameNameProperty = roomDescriptor->GetProperty(CNetCustomService::gameNameColumnName);
+    auto gameNameProperty = getPropertySafe(roomDescriptor, CNetCustomService::gameNameColumnName);
 
-    auto passwordProperty = roomDescriptor->GetProperty(CNetCustomService::passwordColumnName);
+    auto passwordProperty = getPropertySafe(roomDescriptor, CNetCustomService::passwordColumnName);
 
-    auto filesHashProperty = roomDescriptor->GetProperty(CNetCustomService::gameFilesHashColumnName);
+    auto filesHashProperty = getPropertySafe(roomDescriptor, CNetCustomService::gameFilesHashColumnName);
 
     auto templateNameProperty = getPropertySafe(roomDescriptor,
                                                 CNetCustomService::templateNameColumnName);
@@ -946,14 +946,14 @@ CMenuCustomLobby::RoomInfo CMenuCustomLobby::getRoomInfo(SLNet::RoomDescriptor* 
     auto templateHashProperty = getPropertySafe(roomDescriptor,
                                                 CNetCustomService::templateHashColumnName);
 
-    auto gameVersionProperty = roomDescriptor->GetProperty(
-        CNetCustomService::gameVersionColumnName);
+    auto gameVersionProperty = getPropertySafe(roomDescriptor,
+                                              CNetCustomService::gameVersionColumnName);
 
-    auto scenarioNameProperty = roomDescriptor->GetProperty(
-        CNetCustomService::scenarioNameColumnName);
+    auto scenarioNameProperty = getPropertySafe(roomDescriptor,
+                                               CNetCustomService::scenarioNameColumnName);
 
-    auto scenarioDescriptionProperty = roomDescriptor->GetProperty(
-        CNetCustomService::scenarioDescriptionColumnName);
+    auto scenarioDescriptionProperty = getPropertySafe(roomDescriptor,
+                                                      CNetCustomService::scenarioDescriptionColumnName);
 
     auto usedSlotsProperty = roomDescriptor->GetProperty(DefaultRoomColumns::TC_USED_PUBLIC_SLOTS);
 
