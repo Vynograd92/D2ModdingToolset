@@ -440,6 +440,7 @@
 - <details>
     <summary>Replays turns on the strategic map;</summary>
 
+    Enable `turnReplay` in [userSettings.lua](Scripts/userSettings.lua), it is disabled by default.<br />
     Press T to replay the latest own turn and E to replay turns of other players after it. The keys are changed by `hotkeys.replayOwnTurn` and `hotkeys.replayOtherTurns`, speed is specified in `turnReplay` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Only actions that the player could see are shown. Battles are shown as a mark on the map, own visits of merchants, mage towers, mercenary camps, trainers and resource markets as a text. Any key or mouse button stops the replay.<br />
     Turns are not stored in saves, only the ones played after the game was started or loaded are available.<br />
