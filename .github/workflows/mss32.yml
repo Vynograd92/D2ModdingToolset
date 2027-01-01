@@ -11,6 +11,7 @@ on:
       - "Scripts/userSettings.lua"
       - "Scripts/gameReferenceTexts.lua"
       - "*.md"
+      - "NEW_SETTINGS.txt"
       - "Examples/Interf.dlg"
       - ".github/workflows/mss32.yml"
       - ".github/actions/build-deps/**"
@@ -109,7 +110,7 @@ jobs:
           Copy-Item Scripts\settings.lua, Scripts\userSettings.lua, Scripts\gameReferenceTexts.lua package\Scripts\ -ErrorAction Stop
 
           # Documents keep their places, so links between them work
-          Copy-Item README.md, CHANGELOG.md, gameReference.md, cheatCodes.md, luaApi.md package\ -ErrorAction Stop
+          Copy-Item README.md, CHANGELOG.md, gameReference.md, cheatCodes.md, luaApi.md, NEW_SETTINGS.txt package\ -ErrorAction Stop
           # Only lines of buttons and texts to add to Interf.dlg of the game, it must not be replaced
           New-Item -ItemType Directory -Force -Path package\Examples | Out-Null
           Copy-Item Examples\Interf.dlg package\Examples\ -ErrorAction Stop

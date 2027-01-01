@@ -1,0 +1,177 @@
+﻿НОВЫЕ НАСТРОЙКИ ПО ВЕТКАМ
+
+Самое новое - сверху. Указаны значения по умолчанию: всё новое выключено.
+
+  Scripts\settings.lua      механика, должен совпадать у всех игроков сетевой партии
+  Scripts\userSettings.lua  внешний вид и удобство, у каждого игрока свой
+
+Как добавить в свой файл:
+  - вставьте нужные строки внутрь таблицы settings = { ... } и поменяйте значение;
+  - если таблица (hotkeys, strategicMap и другие) в вашем файле уже есть,
+    добавляйте поля в неё. Вторая таблица с тем же именем заменит первую;
+  - если строки нет, действует значение по умолчанию.
+Подробные пояснения - в комментариях самих файлов и в README.md.
+
+
+=====================================================================
+ update_3
+=====================================================================
+
+--- userSettings.lua ---
+
+  -- Повторный показ окна итогов хода
+  turnSummary = {
+      enabled = false,
+  },
+
+  hotkeys = {
+      -- Открыть окно итогов хода
+      turnSummary = { key = "Y", ctrl = false, shift = false, alt = false },
+  },
+
+--- settings.lua ---
+
+  Новых полей нет.
+
+--- Interf.dlg, необязательно ---
+
+  Кнопка BTN_TURN_SUMMARY в DLG_ISO_LAND, строка - в Examples\Interf.dlg.
+
+
+=====================================================================
+ update_2
+=====================================================================
+
+--- userSettings.lua ---
+
+  skipIntroVideos = false,      -- не показывать ролики при запуске игры
+  skipMenuAnimations = false,   -- меню без анимации перехода
+  spellUses = false,            -- сколько раз заклинание применено за ход
+  battleOptions = false,        -- окно опций в бою
+  stackWindowLeaders = false,   -- кнопки перехода между лидерами в окне отряда
+  stackWindowScrolls = false,   -- кнопка свитков и жезлов в окне отряда
+
+  -- Повтор ходов на карте
+  turnReplay = {
+      enabled = false,
+      tileTime = 180,           -- мс на движение отряда на клетку
+      eventTime = 1200,         -- мс на показ заклинания, боя и других событий
+  },
+
+  -- Полоска опыта на портретах
+  unitXpBar = {
+      show = false,
+      showInDescriptions = false,   -- и в описаниях своих отрядов и городов
+      borderColor = { red = 255, green = 255, blue = 255 },
+      fillColor = { red = 60, green = 200, blue = 40 },
+      emptyColor = { red = 12, green = 60, blue = 12 },
+  },
+
+  hotkeys = {
+      battleOptions = { key = "O", ctrl = false, shift = false, alt = false },
+      replayOwnTurn = { key = "T", ctrl = false, shift = false, alt = false },
+      replayOtherTurns = { key = "E", ctrl = false, shift = false, alt = false },
+  },
+
+  strategicMap = {
+      tileInfo = false,         -- местность и владелец клетки под курсором
+      spellNames = false,       -- название заклинания рядом с анимацией
+  },
+
+--- settings.lua ---
+
+  misfitSingleUnit = false,     -- вор подделывает приказы отряду из одного юнита
+  showSummonLifeTime = 0,       -- срок жизни призванных: 0 нет, 1 свои, 2 все
+  showStackOrder = 0,           -- приказ отряда в описании: 0 нет, 1 свои, 2 все
+  showSpiedXpBar = false,       -- полоска опыта у соперников при наличии шпиона
+  showNeutralXpBar = false,     -- полоска опыта у нейтралов
+
+--- Изменились значения по умолчанию в userSettings.lua ---
+
+  Раньше эти функции были включены. Если строки нет в вашем файле, функция
+  выключится. Чтобы вернуть прежнее поведение, впишите значение из таблицы:
+
+  showBanners = true
+  showResources = true
+  showItemsTogether = true
+  saveGame.autoSave.slots = 20
+  saveGame.autoSave.original = false
+  saveGame.folders.enabled = true
+  hotkeys.gameReference.key = "F1"
+  hotkeys.toggleMapObjects.key = "H"
+  strategicMap.gridCoordinates = true
+  strategicMap.inventoryOnOtherTurns = true
+  strategicMap.buildingIndicator = true
+  strategicMap.spellIndicator = true
+  movementCost.show = true
+  movementCost.showMovementAfterAction = true
+  movementCost.previewWhileWaiting = true
+  unitEncyclopedia.detailedUnitDescription = true
+  unitEncyclopedia.detailedAttackDescription = true
+
+
+=====================================================================
+ update_1
+=====================================================================
+
+--- userSettings.lua ---
+
+  showItemsTogether = false,    -- все полученные предметы в одном окне
+  spellCostIcons = false,       -- цены заклинаний с кристаллами
+
+  saveGame = {
+      autoSave = {
+          slots = 0,            -- автосохранений на событие, 0 - выключено
+          turnStart = true,     -- в начале хода
+          turnEnd = true,       -- в конце хода
+          beforeBattle = true,  -- перед боем
+          original = true,      -- оставить и обычное автосохранение игры
+      },
+      folders = {
+          enabled = false,      -- папки в меню сохранения и загрузки
+          sortByDate = true,    -- новые сверху, иначе по имени
+      },
+      cleanup = {               -- удаляет файлы безвозвратно
+          maxAgeMonths = 0,     -- автосохранения старше N месяцев, 0 - не удалять
+          quickSaves = 0,       -- сколько быстрых сохранений оставить, 0 - все
+      },
+  },
+
+  hotkeys = {
+      -- Справочник по игре, например "F1". Пустая клавиша - выключено
+      gameReference = { key = "", ctrl = false, shift = false, alt = false },
+      -- Скрыть объекты карты, например "H". Пустая клавиша - выключено
+      toggleMapObjects = { key = "", ctrl = false, shift = false, alt = false },
+  },
+
+  strategicMap = {
+      gridCoordinates = false,          -- координаты клетки при включённой сетке
+      inventoryOnOtherTurns = false,    -- свои отряды и города в чужой ход
+      objectCoordinates = false,        -- координаты объекта в описании
+      buildingIndicator = false,        -- отметка "здание построено"
+      spellIndicator = false,           -- отметка "заклинание изучено"
+
+      -- Что скрывает toggleMapObjects
+      hiddenObjects = {
+          mountains = true,
+          landmarks = true,
+          forests = true,
+          cities = true,
+          objects = true,
+      },
+
+      -- Подсветка непроходимых клеток, пока объекты скрыты
+      blockedTiles = {
+          show = true,
+          terrainColor = { red = 125, green = 28, blue = 20 },
+          cityColor = { red = 32, green = 62, blue = 125 },
+          objectColor = { red = 145, green = 112, blue = 26 },
+      },
+  },
+
+--- settings.lua ---
+
+  capitalScoutRange = 6,            -- радиус обзора столицы, для новых партий
+  dismissLeaderOutsideCity = false, -- увольнение лидера вне города
+  cryogenCheatCode = false,         -- код cryogen в одиночной игре
+  showVariablesInNetworkGame = false, -- код showvariables в сети и hotseat
