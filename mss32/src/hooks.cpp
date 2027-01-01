@@ -778,8 +778,7 @@ static Hooks getGameHooks()
 
         // DOT-damages
         hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->canPerform, blisterAttackCanPerformHooked});
-        hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->onHit, blisterAttackOnHitHooked});
-        hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->onHit, blisterAttackOnHitHooked});
+        hooks.emplace_back(HookInfo{CBatAttackBlisterApi::vftable()->onHit, blisterAttackOnHitHooked}); // [MEM-07] dup removed
         hooks.emplace_back(HookInfo{CBatAttackFrostbiteApi::vftable()->canPerform, frostbiteAttackCanPerformHooked});
         hooks.emplace_back(HookInfo{CBatAttackFrostbiteApi::vftable()->onHit, frostbiteAttackOnHitHooked});
         hooks.emplace_back(HookInfo{CBatAttackPoisonApi::vftable()->canPerform, poisonAttackCanPerformHooked});
@@ -787,7 +786,7 @@ static Hooks getGameHooks()
         //
         hooks.emplace_back(HookInfo{CBatAttackWaitApi::vftable()->onHit, waitAttackOnHitHooked});
         hooks.emplace_back(HookInfo{CBatAttackRetreatApi::vftable()->onHit, retreatAttackOnHitHooked});
-        hooks.emplace_back(HookInfo{battle.setUnitFlag5, setUnitFlag5Hooked});
+        // [MEM-07] setUnitFlag5 already hooked above; duplicate removed
         hooks.emplace_back(HookInfo{CItemPotionReviveApi::get().constructor, itemPotionReviveCtorHooked, (void**)&orig.itemPotionReviveCtor});
         hooks.emplace_back(HookInfo{CItemPotionBoostPermApi::get().constructor, itemPotionBoostPermCtorHooked, (void**)&orig.itemPotionBoostPermCtor});
         hooks.emplace_back(HookInfo{CItemPotionBoostTempApi::get().constructor, itemPotionBoostTempCtorHooked, (void**)&orig.itemPotionBoostTempCtor});

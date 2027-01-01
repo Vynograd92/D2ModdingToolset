@@ -45,6 +45,7 @@
 #include <fmt/format.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 #include <usersettings.h>
 
 namespace hooks {
@@ -477,17 +478,14 @@ void openInBrowser(const std::string& url)
     if (url.empty())
         return;
 
-    std::string command = "cmd /c start \"\" \"" + url + "\"";
+    // [SAVE-11] url may come from a data file; open only plain http(s) and via ShellExecute
+    // (no command shell), so it cannot inject a command.
+    if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0)
+        return;
+    if (url.find_first_of("\"<>|&^\r\n ") != std::string::npos)
+        return;
 
-    STARTUPINFOA si{};
-    PROCESS_INFORMATION pi{};
-    si.cb = sizeof(si);
-
-    if (CreateProcessA(nullptr, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
-                       nullptr, &si, &pi)) {
-        CloseHandle(pi.hProcess);
-        CloseHandle(pi.hThread);
-    }
+    ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
 void copyToClipboard(const std::string& text)
 {

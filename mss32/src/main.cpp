@@ -165,6 +165,7 @@ static bool setupHooks()
 
     for (auto& hook : hooks) {
         if (!setupHook(hook)) {
+            DetourTransactionAbort(); // [MEM-08] do not leave the transaction open
             return false;
         }
     }
