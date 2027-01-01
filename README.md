@@ -1,5 +1,7 @@
 # Modding toolset for Disciples 2 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
+List of changes of this fork: [CHANGELOG.md](CHANGELOG.md) (in Russian). Examples of new buttons and texts: [Interf.dlg](Examples/Interf.dlg).
+
 ### Features:
 
 #### General
@@ -436,6 +438,11 @@
     Set `hotkeys.toggleMapObjects`, to `H` for example, and press the key on the strategic map. It is disabled by default, objects to hide are specified in `strategicMap.hiddenObjects` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Impassable tiles are highlighted while objects are hidden: mountains and landmarks, cities, other objects. Colors are specified in `strategicMap.blockedTiles`.<br />
     Optionally, add toggle button with name `TOG_OBJECTS` to `DLG_ISO_LAND` in Interf.dlg, see [Interf.dlg](Examples/Interf.dlg).
+
+    Example of description in Interf.dlg:
+    ```
+    TOGGLE	TOG_OBJECTS,0,98,32,127,DLG_ISO_GRID_N,DLG_ISO_GRID_H,DLG_ISO_GRID_C,DLG_ISO_GRID_D,DLG_ISO_GRID_H,DLG_ISO_GRID_H,DLG_ISO_GRID_C,"Hide objects of the map"
+    ```
   </details>
 - <details>
     <summary>Replays turns on the strategic map;</summary>
@@ -446,23 +453,57 @@
     Turns are not stored in saves, only the ones played after the game was started or loaded are available.<br />
     Optionally, add buttons `BTN_REPLAY_OWN` and `BTN_REPLAY_OTHERS` to `DLG_ISO_LAND`, see [Interf.dlg](Examples/Interf.dlg). Images there are placeholders.<br />
     Place and style of the title can be changed by `TXT_REPLAY` in the optional `DLG_MAP_TEXTS` dialog, see [Interf.dlg](Examples/Interf.dlg).
+
+    Example of buttons in `DLG_ISO_LAND`:
+    ```
+    BUTTON	BTN_REPLAY_OWN,128,98,160,127,DLG_ISO_LAND_TOGGLE_N,DLG_ISO_LAND_TOGGLE_H,DLG_ISO_LAND_TOGGLE_C,DLG_ISO_LAND_TOGGLE_D,"Replay own turn",0
+    BUTTON	BTN_REPLAY_OTHERS,128,131,160,160,DLG_ISO_LAND_TOGGLE_N,DLG_ISO_LAND_TOGGLE_H,DLG_ISO_LAND_TOGGLE_C,DLG_ISO_LAND_TOGGLE_D,"Replay turns of other players",0
+    ```
+
+    Example of the dialog with the title:
+    ```
+    DIALOG	DLG_MAP_TEXTS,0,0,800,600,,,0,0,0,0,800,600,0
+    BEGIN
+    	TEXT	TXT_REPLAY,190,20,610,68,\fMedBold;\hC;\vT;,"\c255;240;160;\o000;000;000;",""
+    END
+    ```
   </details>
 - <details>
     <summary>Shows ground and owner of the tile under the cursor, names of spells near their animation;</summary>
 
     See `strategicMap.tileInfo` and `strategicMap.spellNames` in [userSettings.lua](Scripts/userSettings.lua). Text of the tile is shown near the cursor, or in a fixed place if `TXT_TILE` is added to the optional `DLG_MAP_TEXTS` dialog, see [Interf.dlg](Examples/Interf.dlg).
+
+    Example of the text in `DLG_MAP_TEXTS`, it is the same dialog as for the title of the replay:
+    ```
+    TEXT	TXT_TILE,290,540,510,580,\fNormal;\hC;\vT;,"\c255;255;255;\o000;000;000;",""
+    ```
   </details>
 - <details>
     <summary>Allows to open options in battle;</summary>
 
     Press O in battle. The key is changed by `hotkeys.battleOptions`, the feature is enabled by `battleOptions` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Optionally, add dialog `DLG_BATTLE_OPTIONS` with button `BTN_OPTIONS`, see [Interf.dlg](Examples/Interf.dlg). Changed battle speed and animation are applied starting from the next battle.
+
+    Example of description in Interf.dlg:
+    ```
+    DIALOG	DLG_BATTLE_OPTIONS,0,0,800,600,,,0,0,0,0,800,600,0
+    BEGIN
+    	BUTTON	BTN_OPTIONS,461,560,499,600,DLG_ISO_LAND_OPTION_N,DLG_ISO_LAND_OPTION_H,DLG_ISO_LAND_OPTION_C,DLG_ISO_LAND_OPTION_D,"X100TA0048",0
+    END
+    ```
   </details>
 - <details>
     <summary>Buttons to switch leaders and to open scrolls and wands in the stack window;</summary>
 
     Add buttons `BTN_PREV_LEADER`, `BTN_NEXT_LEADER` and `BTN_WAND_SCROLL` to `DLG_MANAGE_STACK`, see [Interf.dlg](Examples/Interf.dlg). Every button is optional.<br />
     See `stackWindowLeaders` and `stackWindowScrolls` in [userSettings.lua](Scripts/userSettings.lua).
+
+    Example of description in Interf.dlg:
+    ```
+    BUTTON	BTN_PREV_LEADER,133,33,154,54,DLG_CITY_STACK_ARROWLEFT1_N,DLG_CITY_STACK_ARROWLEFT1_H,DLG_CITY_STACK_ARROWLEFT1_C,DLG_CITY_STACK_ARROWLEFT1_D,"X100TA0132",0
+    BUTTON	BTN_NEXT_LEADER,303,33,323,54,DLG_CITY_STACK_ARROWRIGHT1_N,DLG_CITY_STACK_ARROWRIGHT1_H,DLG_CITY_STACK_ARROWRIGHT1_C,DLG_CITY_STACK_ARROWRIGHT1_D,"X100TA0133",0
+    BUTTON	BTN_WAND_SCROLL,303,525,341,565,DLG_STRATEGIC_WAND_N,DLG_STRATEGIC_WAND_H,DLG_STRATEGIC_WAND_C,DLG_STRATEGIC_WAND_D,"X100TA0064",0
+    ```
   </details>
 - <details>
     <summary>Experience bar on portraits of units, number of spell casts this turn in the spell book;</summary>
@@ -474,7 +515,13 @@
     <summary>Shows life time of summoned units and orders of stacks in descriptions;</summary>
 
     Specify `showSummonLifeTime` and `showStackOrder` in [settings.lua](Scripts/settings.lua), both are disabled by default.<br />
-    Optionally, add text boxes `TXT_LIFE_TIME` and `TXT_ORDER` to the stack description dialog, otherwise the texts are added to the existing ones. Texts are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua).
+    Optionally, add text boxes `TXT_LIFE_TIME` and `TXT_ORDER` to the stack description dialog `DLG_R_C_STACK`, otherwise the texts are added to the existing ones. Texts are in [gameReferenceTexts.lua](Examples/Scripts/gameReferenceTexts.lua).
+
+    Example of their format, choose coordinates that suit the background of your dialog:
+    ```
+    TEXT	TXT_LIFE_TIME,141,549,278,569,\hC;,"",""
+    TEXT	TXT_ORDER,279,549,416,569,\hC;,"",""
+    ```
   </details>
 - <details>
     <summary>Allows thieves to forge orders of stacks with a single unit;</summary>

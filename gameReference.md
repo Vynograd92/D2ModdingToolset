@@ -29,6 +29,10 @@ settings = {
 }
 ```
 - The window can also be opened by the optional `BTN_REFERENCE` button of the map dialogs, see [Interf.dlg](Examples/Interf.dlg).
+  Example for `DLG_ISO_LAND`, the image is a placeholder:
+  ```
+  BUTTON	BTN_REFERENCE,0,131,32,160,DLG_ISO_LAND_TOGGLE_N,DLG_ISO_LAND_TOGGLE_H,DLG_ISO_LAND_TOGGLE_C,DLG_ISO_LAND_TOGGLE_D,"Game reference",0
+  ```
 - Use keys that are not used for typing, `F1` - `F11` for example. `F12` makes a screenshot.
 - Empty key disables the window: `key = ""`.
 
