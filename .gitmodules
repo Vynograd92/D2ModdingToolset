@@ -20,4 +20,4 @@
 [submodule "D2RSG"]
 	path = D2RSG
 	url = https://github.com/Vynograd92/D2RSG.git
-	branch = dev
+	branch = master
