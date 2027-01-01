@@ -105,6 +105,9 @@ protected:
                                         game::IMqNetSystem* netSystem);
     static int __fastcall method8(CNetCustomPlayer* thisptr, int /*%edx*/, int a2);
 
+    // [NET-04] defer onPlayerDisconnected to receiveMessage (the polling/server thread)
+    void queuePlayerDisconnected(std::uint32_t id);
+
 private:
     using NetMessagePtr = std::unique_ptr<unsigned char[]>;
     using IdMessagePair = std::pair<std::uint32_t, NetMessagePtr>;
@@ -115,6 +118,7 @@ private:
     std::string m_name;
     std::uint32_t m_id;
     std::queue<IdMessagePair> m_messages;
+    std::queue<std::uint32_t> m_pendingDisconnects;
     mutable std::mutex m_messagesMutex;
     std::shared_ptr<spdlog::logger> m_logger;
 };

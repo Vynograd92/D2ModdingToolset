@@ -151,4 +151,11 @@ game::CBatLogic* hooks::getBatLogic()
     return batLogic ? batLogic : nullptr;
 }
 
+void hooks::resetBatLogic()
+{
+    // [THREAD-04] drop the pointer when a game is left, so getBattle() in the next
+    // game does not read a CBatLogic that lived on a now-gone stack frame.
+    g_batLogic.store(nullptr, std::memory_order_release);
+}
+
 } // namespace hooks

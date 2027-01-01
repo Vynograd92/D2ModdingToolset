@@ -81,6 +81,21 @@ bool CNetCustomPlayerServer::addClient(const SLNet::RakNetGUID& guid, const SLNe
 
     {
         std::lock_guard lock(m_remoteClientsMutex);
+        const std::uint32_t clientId = getClientId(guid);
+        if (clientId == game::broadcastNetPlayerId || clientId == game::serverNetPlayerId
+            || clientId == game::singleNetPlayerId) {
+            getLogger()->error(__FUNCTION__ ": client '{:s}' rejected, id 0x{:x} is reserved",
+                               name.C_String(), clientId);
+            return false;
+        }
+        for (const auto& c : m_remoteClients) {
+            if (getClientId(c.first) == clientId) {
+                getLogger()->error(
+                    __FUNCTION__ ": client '{:s}' rejected, id 0x{:x} collides with an existing client",
+                    name.C_String(), clientId);
+                return false;
+            }
+        }
         auto result = m_remoteClients.insert({guid, name});
         if (!result.second) {
             getLogger()
@@ -108,9 +123,8 @@ bool CNetCustomPlayerServer::removeClient(const SLNet::RakNetGUID& guid)
         }
     }
 
-    // TODO: this should be called from the server's thread (from ReceiveMessage method)
-    auto system = getSystem();
-    system->vftable->onPlayerDisconnected(system, getClientId(guid));
+    // [NET-04] defer to the server thread (handled in receiveMessage)
+    queuePlayerDisconnected(getClientId(guid));
     return true;
 }
 
@@ -134,9 +148,8 @@ bool CNetCustomPlayerServer::removeClient(const SLNet::RakString& name)
         return false;
     }
 
-    // TODO: this should be called from the server's thread (from ReceiveMessage method)
-    auto system = getSystem();
-    system->vftable->onPlayerDisconnected(system, getClientId(guid));
+    // [NET-04] defer to the server thread (handled in receiveMessage)
+    queuePlayerDisconnected(getClientId(guid));
     return true;
 }
 
@@ -226,6 +239,12 @@ SLNet::RakNetGUID CNetCustomPlayerServer::getRemoteClientGuid(std::uint32_t id) 
     return it->first;
 }
 
+bool CNetCustomPlayerServer::hasRemoteClient(const SLNet::RakNetGUID& guid) const
+{
+    std::lock_guard lock(m_remoteClientsMutex);
+    return m_remoteClients.find(guid) != m_remoteClients.end();
+}
+
 void CNetCustomPlayerServer::PeerCallback::onPacketReceived(DefaultMessageIDTypes type,
                                                             SLNet::RakPeerInterface* peer,
                                                             const SLNet::Packet* packet)
@@ -235,6 +254,13 @@ void CNetCustomPlayerServer::PeerCallback::onPacketReceived(DefaultMessageIDType
         SLNet::RakNetGUID sender;
         auto message = getMessageAndSender(packet, &sender);
         if (!message) {
+            break;
+        }
+        if (!m_player->hasRemoteClient(sender)) {
+            // [NET-03] a game message must come from a client that joined this room
+            m_player->getLogger()->warn(
+                __FUNCTION__ ": game message from 0x{:x} ignored, sender is not a known client",
+                getClientId(sender));
             break;
         }
         m_player->postMessageToReceive(message, getClientId(sender));

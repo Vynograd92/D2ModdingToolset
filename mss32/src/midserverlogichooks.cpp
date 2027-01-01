@@ -92,7 +92,7 @@ static bool __fastcall exchangeResourcesMsgHandler(game::CMidServerLogic* thispt
     auto objectMap{thisptr->coreData->objectMap};
     if (!exchangeResources(objectMap, netMessage->siteId, netMessage->visitorStackId,
                            netMessage->playerCurrency, netMessage->siteCurrency,
-                           netMessage->amount)) {
+                           netMessage->amount, playerInfo->playerId)) {
         return false;
     }
 

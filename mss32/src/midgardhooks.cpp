@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "batlogichooks.h"
 #include "midgardhooks.h"
 #include "interface.h"
 #include "interfmanager.h"
@@ -149,6 +150,7 @@ void __fastcall midgardClearNetworkStateHooked(game::CMidgard* thisptr, int /*%e
     }
 
     resetNetworkIncome(); // [NET-05] second network game in a row
+    resetBatLogic();        // [THREAD-04] battle logic pointer must not outlive the game
     resetCommandSequenceGlobalCounters();
 }
 
@@ -160,6 +162,7 @@ void __fastcall midgardClearNetworkStateAndServiceHooked(game::CMidgard* thisptr
     clearMovementLock(thisptr);
     getOriginalFunctions().midgardClearNetworkStateAndService(thisptr);
     resetNetworkIncome();
+    resetBatLogic(); // [THREAD-04]
 
     resetCommandSequenceGlobalCounters();
 }

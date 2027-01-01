@@ -22,6 +22,7 @@
 #include "bindings/stackview.h"
 #include "campaignstream.h"
 #include "dynamiccast.h"
+#include "game.h"
 #include "gameutils.h"
 #include "mempool.h"
 #include "midgardobjectmap.h"
@@ -167,6 +168,14 @@ static void __fastcall marketStream(CMidSiteResourceMarket* thisptr,
         vftable->streamInt(stream, "CODE_LEN", &length);
 
         if (vftable->readMode(stream)) {
+            // [MEM-02/SAVE-02] CODE_LEN comes from the file; a huge/negative value would
+            // throw from resize or let the game copy past the buffer. Reject bad lengths.
+            if (length < 0 || length > 0x10000) {
+                spdlog::error("Resource market: bad CODE_LEN {:d}, script ignored", length);
+                thisptr->customExchangeRates = false;
+                thisptr->exchangeRatesScript.clear();
+                return;
+            }
             thisptr->exchangeRatesScript.resize(length);
         }
 
@@ -520,7 +529,8 @@ bool exchangeResources(game::IMidgardObjectMap* objectMap,
                        const game::CMidgardID& visitorStackId,
                        game::CurrencyType playerCurrency,
                        game::CurrencyType marketCurrency,
-                       std::uint16_t amount)
+                       std::uint16_t amount,
+                       const game::CMidgardID& senderPlayerId)
 {
     using namespace game;
 
@@ -544,6 +554,27 @@ bool exchangeResources(game::IMidgardObjectMap* objectMap,
     const int playerExchangeAmount = (int)amount * rate.amount1;
 
     const auto* stack{getStack(objectMap, &visitorStackId)};
+    if (!stack) {
+        return false;
+    }
+
+    // [GAME-03] the exchange must use the sender's OWN stack (otherwise a cheater could
+    // change another player's bank) standing at the market entrance (no trading from afar).
+    if (stack->ownerId != senderPlayerId) {
+        return false;
+    }
+    const auto* marketObj{getResourceMarket(objectMap, marketId)};
+    if (!marketObj) {
+        return false;
+    }
+    const CMqPoint stackPos{game::gameFunctions().getStackPositionById(objectMap, &visitorStackId)};
+    const CMqPoint entrance{getObjectEntrance(marketObj->mapElement.position,
+                                              marketObj->mapElement.sizeX,
+                                              marketObj->mapElement.sizeY)};
+    if (!(stackPos == entrance)) {
+        return false;
+    }
+
     const auto* player{getPlayer(objectMap, &stack->ownerId)};
 
     const auto& bankApi{BankApi::get()};

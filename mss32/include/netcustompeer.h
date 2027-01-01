@@ -24,6 +24,10 @@
 #include <atomic>
 #include <cstdint>
 
+namespace game {
+struct CUIManager;
+}
+
 namespace hooks {
 
 /**
@@ -48,6 +52,9 @@ protected:
 private:
     std::uint32_t m_packetNotificationMessageId;
     std::atomic<bool> m_packetNotificationSent;
+    // [THREAD-02] UIManager singleton pointer, taken once on the main thread; the network
+    // thread posts through it without copying the smart pointer (non-atomic refcount).
+    game::CUIManager* m_uiManager{nullptr};
 };
 
 } // namespace hooks

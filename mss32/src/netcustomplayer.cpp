@@ -154,6 +154,17 @@ void CNetCustomPlayer::postMessageToReceive(const game::NetMessageHeader* messag
     m_reception->vftable->notify(m_reception);
 }
 
+void CNetCustomPlayer::queuePlayerDisconnected(std::uint32_t id)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_messagesMutex);
+        m_pendingDisconnects.push(id);
+    }
+    if (m_reception) {
+        m_reception->vftable->notify(m_reception);
+    }
+}
+
 bool CNetCustomPlayer::sendRemoteMessage(const game::NetMessageHeader* message,
                                          const SLNet::RakNetGUID& to) const
 {
@@ -257,6 +268,28 @@ game::ReceiveMessageResult __fastcall CNetCustomPlayer::receiveMessage(
     std::uint32_t* idFrom,
     game::NetMessageHeader* buffer)
 {
+    {
+        // [NET-04] handle a queued disconnect here, on the thread that polls this player
+        // (the server thread for the server player), instead of inside the room callback.
+        std::uint32_t disconnectedId = 0;
+        bool hasDisconnect = false;
+        {
+            std::lock_guard<std::mutex> lock(thisptr->m_messagesMutex);
+            if (!thisptr->m_pendingDisconnects.empty()) {
+                disconnectedId = thisptr->m_pendingDisconnects.front();
+                thisptr->m_pendingDisconnects.pop();
+                hasDisconnect = true;
+            }
+        }
+        if (hasDisconnect) {
+            auto system = thisptr->getSystem();
+            if (system) {
+                system->vftable->onPlayerDisconnected(system, disconnectedId);
+            }
+            return game::ReceiveMessageResult::NoMessages;
+        }
+    }
+
     std::lock_guard<std::mutex> messageGuard(thisptr->m_messagesMutex);
 
     if (thisptr->m_messages.empty()) {

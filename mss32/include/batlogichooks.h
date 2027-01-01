@@ -40,6 +40,7 @@ void __fastcall updateGroupsIfBattleIsOverHooked(game::CBatLogic* thisptr,
                                                  game::CResultSender* resultSender);
 
 game::CBatLogic* getBatLogic();
+void resetBatLogic();
 } // namespace hooks
 
 #endif // CBATLOGICHOOKS_H

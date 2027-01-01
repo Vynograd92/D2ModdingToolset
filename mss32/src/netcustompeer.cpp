@@ -38,6 +38,7 @@ CNetCustomPeer::CNetCustomPeer(const char* packetNotificationMessageName)
     uiManagerApi.get(&uiManager);
     m_packetNotificationMessageId = uiManagerApi.registerMessage(uiManager.data,
                                                                  packetNotificationMessageName);
+    m_uiManager = uiManager.data; // [THREAD-02] cache the singleton pointer (main thread)
     SmartPointerApi::get().createOrFree((SmartPointer*)&uiManager, nullptr);
 }
 
@@ -83,17 +84,17 @@ void CNetCustomPeer::SendPacketNotification()
 {
     using namespace game;
 
-    const auto& uiManagerApi = CUIManagerApi::get();
-
-    UIManagerPtr uiManager{};
-    uiManagerApi.get(&uiManager);
-    m_packetNotificationSent = uiManagerApi.postMessage(uiManager.data,
-                                                        m_packetNotificationMessageId, 0, 0);
+    // [THREAD-02] post through the cached manager pointer; do not copy the UIManager smart
+    // pointer from the network thread (its reference count is not atomic).
+    if (!m_uiManager) {
+        return;
+    }
+    m_packetNotificationSent = CUIManagerApi::get().postMessage(m_uiManager,
+                                                               m_packetNotificationMessageId, 0, 0);
     if (!m_packetNotificationSent) {
         spdlog::debug(__FUNCTION__ ": failed to post notification message, error = {:d}",
                       GetLastError());
     }
-    SmartPointerApi::get().createOrFree((SmartPointer*)&uiManager, nullptr);
 }
 
 } // namespace hooks

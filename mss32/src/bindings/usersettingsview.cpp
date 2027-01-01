@@ -100,7 +100,6 @@ void UserSettingsView::bind(sol::state& lua)
         [](const UserSettings&, const std::string& path, sol::this_state ts) -> sol::object {
             lua_State* L = ts;
 
-            spdlog::info("current lua {:p}", static_cast<void*>(L));
             const auto* env = userSettingsEnvironment();
 
             if (!env || path.empty())

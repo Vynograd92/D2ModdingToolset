@@ -103,7 +103,8 @@ bool exchangeResources(game::IMidgardObjectMap* objectMap,
                        const game::CMidgardID& visitorStackId,
                        game::CurrencyType playerCurrency,
                        game::CurrencyType marketCurrency,
-                       std::uint16_t amount);
+                       std::uint16_t amount,
+                       const game::CMidgardID& senderPlayerId);
 
 } // namespace hooks
 
