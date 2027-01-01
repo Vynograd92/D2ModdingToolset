@@ -57,6 +57,11 @@ bool DbfFile::open(const std::filesystem::path& file)
     }
 
     recordsData.resize(recordsDataLength);
+    if (!recordsDataLength) {
+        // Empty table, there can be nothing after the header
+        valid = true;
+        return true;
+    }
 
     // https://en.wikipedia.org/wiki/.dbf#Database_records
     // Each record begins with a 1-byte "deletion" flag. The byte's value is a space (0x20), if the

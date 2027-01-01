@@ -46,6 +46,7 @@
 #include "textboxinterf.h"
 #include "togglebutton.h"
 #include "turnreplay.h"
+#include "turnsummaryhooks.h"
 #include "usersettings.h"
 
 #include <spdlog/spdlog.h>
@@ -220,6 +221,11 @@ static void __fastcall referenceCallback(game::CMainView2*, int /*%edx*/)
     openGameReference();
 }
 
+static void __fastcall turnSummaryCallback(game::CMainView2* mainView, int /*%edx*/)
+{
+    showTurnSummary(mainView);
+}
+
 void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%edx*/)
 {
     using namespace game;
@@ -231,6 +237,9 @@ void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%e
     updateMapObjects(thisptr->phaseGame);
     setupReplayButton(thisptr, "BTN_REPLAY_OWN", (void*)replayOwnTurnCallback);
     setupReplayButton(thisptr, "BTN_REPLAY_OTHERS", (void*)replayOtherTurnsCallback);
+    if (const auto button{setupMapButton(thisptr, "BTN_TURN_SUMMARY", (void*)turnSummaryCallback)}) {
+        button->vftable->setEnabled(button, userSettings().turnSummary.enabled);
+    }
     if (setupMapButton(thisptr, "BTN_REFERENCE", (void*)referenceCallback)) {
         requestGameReferencePreload();
     }
@@ -372,6 +381,10 @@ void __fastcall mainView2CommandQueueCallbackHooked(game::CMainView2* thisptr, i
     auto message = commandQueueApi.front(commandQueue);
     if (message) {
         auto messageId = message->vftable->getId(message);
+        if (messageId == CommandMsgId::TurnSummary && userSettings().turnSummary.enabled) {
+            captureTurnSummary(thisptr);
+        }
+
         if (messageId == CommandMsgId::MoveStackEnd) {
             thisptr->phaseGame->data->midObjectLock->patched.movingStack = false;
             spdlog::debug(__FUNCTION__ ": CMidObjectLock::movingStack set to false");

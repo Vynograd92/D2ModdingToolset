@@ -75,6 +75,13 @@ settings = {
 		eventTime = 1200,
 	},
 
+	-- Show events of the turn summary window again: spells, attacks, lost cities and so on.
+	-- Use the turnSummary hotkey or the optional BTN_TURN_SUMMARY button of DLG_ISO_LAND.
+	-- Events are not saved, the window is empty after the game is loaded
+	turnSummary = {
+		enabled = false,
+	},
+
 	-- Experience bar on portraits of units in windows of stacks and cities.
 	-- Color components are all in range [0 : 255]
 	unitXpBar = {
@@ -280,6 +287,13 @@ settings = {
 		-- Replay turns of all other players after the own one
 		replayOtherTurns = {
 			key = "E",
+			ctrl = false,
+			shift = false,
+			alt = false,
+		},
+		-- Show the turn summary window again, see turnSummary
+		turnSummary = {
+			key = "Y",
 			ctrl = false,
 			shift = false,
 			alt = false,

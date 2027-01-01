@@ -469,6 +469,20 @@ List of changes of this fork: [CHANGELOG.md](CHANGELOG.md) (in Russian). Example
     ```
   </details>
 - <details>
+    <summary>Shows the turn summary window again;</summary>
+
+    The game shows events that happened since the previous turn (spells, attacks, lost cities and so on) only once, at the start of the turn. This allows to open the same window again during the turn.<br />
+    Enable `turnSummary` in [userSettings.lua](Scripts/userSettings.lua), it is disabled by default.<br />
+    Press Y, the key is changed by `hotkeys.turnSummary`. It works during own turn, even if the game option to show the window at the start of the turn is off.<br />
+    Events are not stored in saves: the window is empty after the game is loaded, or if nothing happened.<br />
+    Optionally, add button `BTN_TURN_SUMMARY` to `DLG_ISO_LAND`, see [Interf.dlg](Examples/Interf.dlg). Images there are placeholders.
+
+    Example of the button in `DLG_ISO_LAND`:
+    ```
+    BUTTON	BTN_TURN_SUMMARY,95,174,127,203,DLG_ISO_LAND_TOGGLE_N,DLG_ISO_LAND_TOGGLE_H,DLG_ISO_LAND_TOGGLE_C,DLG_ISO_LAND_TOGGLE_D,"Turn summary",0
+    ```
+  </details>
+- <details>
     <summary>Shows ground and owner of the tile under the cursor, names of spells near their animation;</summary>
 
     See `strategicMap.tileInfo` and `strategicMap.spellNames` in [userSettings.lua](Scripts/userSettings.lua). Text of the tile is shown near the cursor, or in a fixed place if `TXT_TILE` is added to the optional `DLG_MAP_TEXTS` dialog, see [Interf.dlg](Examples/Interf.dlg).

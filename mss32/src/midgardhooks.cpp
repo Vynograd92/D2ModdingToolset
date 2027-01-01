@@ -31,6 +31,7 @@
 #include "originalfunctions.h"
 #include "phasegame.h"
 #include "playerincomehooks.h"
+#include "turnsummaryhooks.h"
 #include <cstddef>
 #include "waitingmovepathhooks.h"
 #include <spdlog/spdlog.h>
@@ -151,6 +152,7 @@ void __fastcall midgardClearNetworkStateHooked(game::CMidgard* thisptr, int /*%e
 
     resetNetworkIncome(); // [NET-05] second network game in a row
     resetBatLogic();        // [THREAD-04] battle logic pointer must not outlive the game
+    resetTurnSummary();
     resetCommandSequenceGlobalCounters();
 }
 
@@ -163,6 +165,7 @@ void __fastcall midgardClearNetworkStateAndServiceHooked(game::CMidgard* thisptr
     getOriginalFunctions().midgardClearNetworkStateAndService(thisptr);
     resetNetworkIncome();
     resetBatLogic(); // [THREAD-04]
+    resetTurnSummary();
 
     resetCommandSequenceGlobalCounters();
 }

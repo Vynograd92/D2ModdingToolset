@@ -231,6 +231,7 @@ static void readHotkeySettings(const sol::table& table, Hotkeys& value)
     readHotkey(category.value(), "battleOptions", value.battleOptions, def.battleOptions);
     readHotkey(category.value(), "replayOwnTurn", value.replayOwnTurn, def.replayOwnTurn);
     readHotkey(category.value(), "replayOtherTurns", value.replayOtherTurns, def.replayOtherTurns);
+    readHotkey(category.value(), "turnSummary", value.turnSummary, def.turnSummary);
 }
 
 static void readUnitEncyclopediaSettings(const sol::table& table, UnitEncyclopedia& value)
@@ -367,6 +368,19 @@ static void readTurnReplaySettings(const sol::table& table, TurnReplaySettings& 
     value.eventTime = readSetting(replay.value(), "eventTime", def.eventTime, 100, 10000);
 }
 
+static void readTurnSummarySettings(const sol::table& table, TurnSummarySettings& value)
+{
+    const auto& def = defaultUserSettings().turnSummary;
+
+    value = def;
+
+    auto summary = table.get<sol::optional<sol::table>>("turnSummary");
+    if (!summary.has_value())
+        return;
+
+    value.enabled = readSetting(summary.value(), "enabled", def.enabled);
+}
+
 static void readUnitXpBarSettings(const sol::table& table, UnitXpBar& value)
 {
     const auto& def = defaultUserSettings().unitXpBar;
@@ -495,6 +509,7 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
     readStrategicMapSettings(table, settings.map);
     readUnitXpBarSettings(table, settings.unitXpBar);
     readTurnReplaySettings(table, settings.turnReplay);
+    readTurnSummarySettings(table, settings.turnSummary);
     readLobbySettings(table, settings.lobby);
 }
 
@@ -519,6 +534,7 @@ const UserSettings& baseUserSettings()
         settings.stackWindowScrolls = false;
 
         settings.turnReplay = {false, 180, 1200};
+        settings.turnSummary = {false};
 
         settings.unitXpBar.show = false;
         settings.unitXpBar.showInDescriptions = false;
@@ -607,6 +623,7 @@ const UserSettings& baseUserSettings()
 
         settings.hotkeys.replayOwnTurn = {'T'};
         settings.hotkeys.replayOtherTurns = {'E'};
+        settings.hotkeys.turnSummary = {'Y'};
 
         initialized = true;
     }

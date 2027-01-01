@@ -29,6 +29,7 @@
 #include "midmusic.h"
 #include "savefolders.h"
 #include "turnreplay.h"
+#include "turnsummaryhooks.h"
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <settings.h>
@@ -142,6 +143,15 @@ int __fastcall hookedKeyHandler(void* thisPtr, void*, int key, int a3)
             startTurnReplay(TurnReplay::Others);
             return 1;
         }
+    }
+
+    if (userSettings().turnSummary.enabled
+        && isHotkeyPressed(userSettings().hotkeys.turnSummary, key)) {
+        if (canPlayerAct(thisPtr)) {
+            showTurnSummary(static_cast<CMainView2*>(thisPtr));
+        }
+
+        return 1;
     }
 
     // The same key as in the own turn, its button is absent during turns of other players

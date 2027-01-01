@@ -474,6 +474,8 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\battleoptions.cpp" />
     <ClCompile Include="src\spellnamehooks.cpp" />
     <ClCompile Include="src\turnreplay.cpp" />
+    <ClCompile Include="src\turnsummaryhooks.cpp" />
+    <ClCompile Include="src\turnsummaryinterf.cpp" />
     <ClCompile Include="src\unitxpbar.cpp" />
     <ClCompile Include="src\stackinfo.cpp" />
     <ClCompile Include="src\midanim2spell.cpp" />
@@ -1149,6 +1151,8 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\battleoptions.h" />
     <ClInclude Include="include\spellnamehooks.h" />
     <ClInclude Include="include\turnreplay.h" />
+    <ClInclude Include="include\turnsummaryhooks.h" />
+    <ClInclude Include="include\turnsummaryinterf.h" />
     <ClInclude Include="include\unitxpbar.h" />
     <ClInclude Include="include\stackinfo.h" />
     <ClInclude Include="include\ussummon.h" />

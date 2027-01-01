@@ -1699,6 +1699,12 @@
     <ClCompile Include="src\turnreplay.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\turnsummaryhooks.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="src\turnsummaryinterf.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\battleoptions.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4269,6 +4275,12 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\turnreplay.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\turnsummaryhooks.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\turnsummaryinterf.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\battleoptions.h">

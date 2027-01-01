@@ -53,6 +53,7 @@ struct Hotkeys
     Hotkey battleOptions;
     Hotkey replayOwnTurn;
     Hotkey replayOtherTurns;
+    Hotkey turnSummary;
 };
 
 struct UnitEncyclopedia
@@ -126,6 +127,12 @@ struct TurnReplaySettings
     int tileTime;
     /** Time in milliseconds to show everything except movement. */
     int eventTime;
+};
+
+/** Allows to show the turn summary window again. */
+struct TurnSummarySettings
+{
+    bool enabled;
 };
 
 /** Controls experience bar on portraits of units in stack and city windows. */
@@ -221,6 +228,7 @@ struct UserSettings
 
     UnitXpBar unitXpBar;
     TurnReplaySettings turnReplay;
+    TurnSummarySettings turnSummary;
 
     Lobby lobby;
 };
