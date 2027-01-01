@@ -68,7 +68,7 @@ namespace bindings {
             int attackCount = 0;
 
             // BestowWard
-            std::vector<const game::CMidgardID*> modifierIds;
+            std::vector<game::CMidgardID> modifierIds;
 
             // Retreat
             bool fastRetreat = false;

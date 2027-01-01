@@ -48,8 +48,10 @@ static bool __fastcall effectStealApply(CEffectStealMarket* thisptr,
 {
     using namespace game;
 
-    auto constMarket{(const CMidSiteResourceMarket*)
-                         objectMap->vftable->findScenarioObjectById(objectMap, &thisptr->marketId)};
+    auto constMarket{getResourceMarket(objectMap, thisptr->marketId)};
+    if (!constMarket) {
+        return true;
+    }
 
     if (isMarketStockInfinite(constMarket->infiniteStock, thisptr->resource)) {
         return true;

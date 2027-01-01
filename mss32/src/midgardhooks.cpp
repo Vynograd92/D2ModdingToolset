@@ -148,6 +148,7 @@ void __fastcall midgardClearNetworkStateHooked(game::CMidgard* thisptr, int /*%e
         service->processPeerMessages();
     }
 
+    resetNetworkIncome(); // [NET-05] second network game in a row
     resetCommandSequenceGlobalCounters();
 }
 

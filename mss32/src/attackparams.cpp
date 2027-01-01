@@ -252,19 +252,19 @@ void AttackHitParamsView::addModifier(const std::string& modifierId)
 {
     IdView idView{modifierId};
     for (const auto& id : modifierIds) {
-        if (*id == idView.id) {
+        if (id == idView.id) {
             return;
         }
     }
-    modifierIds.push_back(&idView.id);
+    modifierIds.push_back(idView.id);
 }
 
 void AttackHitParamsView::removeModifier(const std::string& modifierId)
 {
     IdView idView{modifierId};
     modifierIds.erase(std::remove_if(modifierIds.begin(), modifierIds.end(),
-                                     [&idView](const game::CMidgardID* id) {
-                                         return *id == idView.id;
+                                     [&idView](const game::CMidgardID& id) {
+                                         return id == idView.id;
                                      }),
                       modifierIds.end());
 }

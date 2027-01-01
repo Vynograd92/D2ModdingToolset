@@ -244,6 +244,10 @@ static void readExchangeRates(const sol::table& table, MarketExchangeRates& exch
         ResourceExchange exchange;
         exchange.resource1 = exchangeTable[1];
 
+        if ((int)exchange.resource1 < 0 || (int)exchange.resource1 >= 6) {
+            throw std::runtime_error("Resource exchange index out of range");
+        }
+
         if (resourceExchangeExists[(int)exchange.resource1]) {
             throw std::runtime_error("Duplicate resource exchange found!");
         }
@@ -261,6 +265,10 @@ static void readExchangeRates(const sol::table& table, MarketExchangeRates& exch
 
             ExchangeRates rates;
             rates.resource2 = ratesTable[1];
+
+            if ((int)rates.resource2 < 0 || (int)rates.resource2 >= 6) {
+                throw std::runtime_error("Exchange rate index out of range");
+            }
 
             if (exchangeRateExists[(int)rates.resource2]) {
                 throw std::runtime_error("Duplicate exchange rate found!");
@@ -393,6 +401,28 @@ bool isMarketStockInfinite(const InfiniteStock& stock, game::CurrencyType curren
     return false;
 }
 
+const CMidSiteResourceMarket* getResourceMarket(const game::IMidgardObjectMap* objectMap,
+                                                const game::CMidgardID& marketId)
+{
+    using namespace game;
+
+    auto obj{objectMap->vftable->findScenarioObjectById(objectMap, &marketId)};
+    if (!obj) {
+        return nullptr;
+    }
+    const auto& rtti{RttiApi::rtti()};
+    auto site{(const CMidSite*)RttiApi::get().dynamicCast(obj, 0, rtti.IMidScenarioObjectType,
+                                                          rtti.CMidSiteType, 0)};
+    if (!site) {
+        return nullptr;
+    }
+    const auto& customSites{customSiteCategories()};
+    if (!customSites.exists || site->siteCategory.id != customSites.resourceMarket.id) {
+        return nullptr;
+    }
+    return (const CMidSiteResourceMarket*)site;
+}
+
 bool getExchangeRates(const game::IMidgardObjectMap* objectMap,
                       const game::CMidgardID& marketId,
                       const game::CMidgardID& visitorStackId,
@@ -401,8 +431,7 @@ bool getExchangeRates(const game::IMidgardObjectMap* objectMap,
 {
     using namespace game;
 
-    auto obj{objectMap->vftable->findScenarioObjectById(objectMap, &marketId)};
-    auto market{(const CMidSiteResourceMarket*)obj};
+    auto market{getResourceMarket(objectMap, marketId)};
     if (!market) {
         return false;
     }
@@ -508,7 +537,11 @@ bool exchangeResources(game::IMidgardObjectMap* objectMap,
 
     const ExchangeRates& rate{*foundRate};
 
-    const std::uint16_t playerExchangeAmount = amount * rate.amount1;
+    if (amount == 0 || rate.amount1 <= 0 || rate.amount2 <= 0) {
+        // [GAME-02] reject degenerate rate/amount; compute in int to avoid a 16-bit wrap
+        return false;
+    }
+    const int playerExchangeAmount = (int)amount * rate.amount1;
 
     const auto* stack{getStack(objectMap, &visitorStackId)};
     const auto* player{getPlayer(objectMap, &stack->ownerId)};
@@ -528,7 +561,11 @@ bool exchangeResources(game::IMidgardObjectMap* objectMap,
     auto site{objectMap->vftable->findScenarioObjectById(objectMap, &marketId)};
     auto market{static_cast<const CMidSiteResourceMarket*>(site)};
 
-    const std::uint16_t marketExchangeAmount = amount * rate.amount2;
+    const int marketExchangeAmount = (int)amount * rate.amount2;
+    if (playerExchangeAmount > 9999 || marketExchangeAmount > 9999) {
+        // [GAME-02] a single exchange can never move more than the resource cap
+        return false;
+    }
 
     const bool infiniteResource{isMarketStockInfinite(market->infiniteStock, marketCurrency)};
 

@@ -234,6 +234,9 @@ void CNetCustomPlayerServer::PeerCallback::onPacketReceived(DefaultMessageIDType
     case ID_GAME_MESSAGE: {
         SLNet::RakNetGUID sender;
         auto message = getMessageAndSender(packet, &sender);
+        if (!message) {
+            break;
+        }
         m_player->postMessageToReceive(message, getClientId(sender));
         break;
     }

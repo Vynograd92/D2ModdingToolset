@@ -3958,7 +3958,7 @@ void __fastcall usePotionAttackOnHitHooked(game::CBatAttackUsePotion* thisptr,
     params.isRevive = isRevive;
     params.isTemp = isTemp;
     params.miss = false;
-    params.modifierIds.push_back(&modPotion);
+    params.modifierIds.push_back(modPotion);
 
     callLuaAttackHook(objectMap, battleMsgData, params);
 
@@ -3974,13 +3974,13 @@ void __fastcall usePotionAttackOnHitHooked(game::CBatAttackUsePotion* thisptr,
 
     if (params.isTemp) {
         auto* info = getScenarioInfo(objectMap);
-        for (const CMidgardID* modifierId : params.modifierIds) {
-            visitor.addSpellEffect(targetUnitId, &item->globalItemId, &stack->ownerId, modifierId,
+        for (const CMidgardID& modifierId : params.modifierIds) {
+            visitor.addSpellEffect(targetUnitId, &item->globalItemId, &stack->ownerId, &modifierId,
                                    &info->currentTurn, objectMap, 1);
         }
     } else {
-        for (const CMidgardID* modifierId : params.modifierIds) {
-            hooks::addModifier(targetUnit, modifierId, true);
+        for (const CMidgardID& modifierId : params.modifierIds) {
+            hooks::addModifier(targetUnit, &modifierId, true);
         }
     }
 

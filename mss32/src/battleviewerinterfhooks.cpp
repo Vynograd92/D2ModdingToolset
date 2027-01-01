@@ -43,8 +43,10 @@
 #include "unitpositionlist.h"
 #include "unitslotview.h"
 #include "unitutils.h"
+#include <mutex>
 
 static std::vector<game::CMidgardID> g_unitsNeedsVisualUpdate;
+static std::mutex g_unitsNeedsVisualUpdateMutex;
 
 namespace hooks {
 
@@ -540,14 +542,16 @@ void __fastcall battleViewerInterfUpdateHooked(game::IBatViewer* thisptr,
     viewer->data->unitId = *unitId;
     battle.copyAssignment(&viewer->data->battleMsgData, battleMsgData);
 
-    if (!g_unitsNeedsVisualUpdate.empty()) {
-        for (const auto& unitId : g_unitsNeedsVisualUpdate) {
-            auto** anim = viewerApi.getUnitAnimation(viewer, &unitId);
-            if (anim && *anim) {
-                animApi.update(*anim, &viewer->data->battleMsgData, false);
-            }
+    std::vector<game::CMidgardID> unitsToUpdate;
+    {
+        std::lock_guard<std::mutex> lock{g_unitsNeedsVisualUpdateMutex};
+        unitsToUpdate.swap(g_unitsNeedsVisualUpdate);
+    }
+    for (const auto& unitId : unitsToUpdate) {
+        auto** anim = viewerApi.getUnitAnimation(viewer, &unitId);
+        if (anim && *anim) {
+            animApi.update(*anim, &viewer->data->battleMsgData, false);
         }
-        g_unitsNeedsVisualUpdate.clear();
     }
 
     CMidgardID attackerGroupId{};
@@ -868,6 +872,7 @@ void __fastcall batBigFaceUpdateHooked(game::CBatBigFace* thisptr,
 
 void hooks::requestUnitVisualUpdate(const game::CMidgardID& unitId)
 {
+    std::lock_guard<std::mutex> lock{g_unitsNeedsVisualUpdateMutex};
     g_unitsNeedsVisualUpdate.push_back(unitId);
 }
 

@@ -162,7 +162,7 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
 
         for (const CMidgardID* modifierId = wards->bgn; modifierId != wards->end; ++modifierId) {
             if (canApplyModifier(battleMsgData, targetUnit, modifierId)) {
-                params.modifierIds.push_back(modifierId);
+                params.modifierIds.push_back(*modifierId);
             }
         }
     }
@@ -194,8 +194,8 @@ void __fastcall bestowWardsAttackOnHitHooked(game::CBatAttackBestowWards* thispt
         return;
     }
 
-    for (const CMidgardID* modifierId : params.modifierIds) {
-        if (!applyModifier(&thisptr->unitId, battleMsgData, targetUnit, modifierId)) {
+    for (const CMidgardID& modifierId : params.modifierIds) {
+        if (!applyModifier(&thisptr->unitId, battleMsgData, targetUnit, &modifierId)) {
             break;
         }
     }

@@ -341,6 +341,10 @@ std::vector<CNetCustomService::UserInfo> CNetCustomService::readOnlineUsers(
         return {};
     }
 
+    if (count > 10000) {
+        spdlog::debug(__FUNCTION__ ": online users count {:d} too large, ignored", count);
+        return {};
+    }
     std::vector<UserInfo> result;
     result.reserve(count);
     for (unsigned int i = 0; i < count; ++i) {
@@ -387,6 +391,10 @@ std::vector<CNetCustomService::ChatMessage> CNetCustomService::readChatMessages(
         return {};
     }
 
+    if (count > 1000) {
+        spdlog::debug(__FUNCTION__ ": chat message count {:d} too large, ignored", count);
+        return {};
+    }
     std::vector<ChatMessage> result;
     result.reserve(count);
     for (unsigned int i = 0; i < count; ++i) {

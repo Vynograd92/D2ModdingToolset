@@ -84,6 +84,10 @@ void addResourceMarketStreamRegister();
 
 bool isMarketStockInfinite(const InfiniteStock& stock, game::CurrencyType currency);
 
+/** Returns the object as a resource market, or null if the id is not one. */
+const CMidSiteResourceMarket* getResourceMarket(const game::IMidgardObjectMap* objectMap,
+                                                const game::CMidgardID& marketId);
+
 bool getExchangeRates(const game::IMidgardObjectMap* objectMap,
                       const game::CMidgardID& marketId,
                       const game::CMidgardID& visitorStackId,

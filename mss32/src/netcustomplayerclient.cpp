@@ -131,6 +131,9 @@ void CNetCustomPlayerClient::PeerCallback::onPacketReceived(DefaultMessageIDType
     case ID_GAME_MESSAGE: {
         SLNet::RakNetGUID sender;
         auto message = getMessageAndSender(packet, &sender);
+        if (!message) {
+            break;
+        }
         if (sender != m_player->m_serverGuid) {
             // Should only be a message to the server if we are hosting
             // (since both server and client players share the same peer)

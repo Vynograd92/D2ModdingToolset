@@ -26,6 +26,7 @@
 #include "netcustomservice.h"
 #include "netcustomsession.h"
 #include "netmsg.h"
+#include <cstring>
 #include <mutex>
 #include <slikenet/types.h>
 #include <spdlog/spdlog.h>
@@ -78,8 +79,29 @@ const game::NetMessageHeader* CNetCustomPlayer::getMessageAndSender(const SLNet:
         return nullptr;
     }
 
-    auto messageData = input.GetData() + input.GetReadOffset() / 8;
-    return reinterpret_cast<const game::NetMessageHeader*>(messageData);
+    const auto readBytes = input.GetReadOffset() / 8;
+    if (packet->length < readBytes + sizeof(game::NetMessageHeader)) {
+        spdlog::debug(__FUNCTION__ ": packet too short for message header");
+        return nullptr;
+    }
+
+    auto messageData = input.GetData() + readBytes;
+    auto header = reinterpret_cast<const game::NetMessageHeader*>(messageData);
+
+    // [NET-01] trust nothing in the packet until length and the class name are validated
+    const std::uint32_t remaining = packet->length - static_cast<std::uint32_t>(readBytes);
+    if (header->length < sizeof(game::NetMessageHeader) || header->length > remaining
+        || header->length >= game::netMessageMaxLength) {
+        spdlog::debug(__FUNCTION__ ": message length {:d} out of bounds (remaining {:d})",
+                      header->length, remaining);
+        return nullptr;
+    }
+    if (std::memchr(header->messageClassName, 0, sizeof(header->messageClassName)) == nullptr) {
+        spdlog::debug(__FUNCTION__ ": message class name is not terminated");
+        return nullptr;
+    }
+
+    return header;
 }
 
 CNetCustomService* CNetCustomPlayer::getService() const
@@ -248,6 +270,7 @@ game::ReceiveMessageResult __fastcall CNetCustomPlayer::receiveMessage(
         thisptr->getLogger()
             ->debug(__FUNCTION__ ": message from 0x{:x} with unexpected type 0x{:x}", *idFrom,
                     message->messageType);
+        thisptr->m_messages.pop();
         return game::ReceiveMessageResult::Failure;
     }
 
@@ -255,6 +278,7 @@ game::ReceiveMessageResult __fastcall CNetCustomPlayer::receiveMessage(
         thisptr->getLogger()->debug(
             __FUNCTION__ ": message from 0x{:x} with length {:d} that exeeds maximum of {:d}",
             *idFrom, message->length, game::netMessageMaxLength);
+        thisptr->m_messages.pop();
         return game::ReceiveMessageResult::Failure;
     }
 

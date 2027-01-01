@@ -63,7 +63,8 @@ game::INobleActionResult* __stdcall createNobleActionResultHooked(
     const auto& customActions{getCustomNobleActionCategories()};
 
     if (customActions.stealMarket.second
-        && customActions.stealMarket.first.id == actionCategory->id) {
+        && customActions.stealMarket.first.id == actionCategory->id
+        && getResourceMarket(objectMap, *targetObjectId)) {
         return createStealMarketActionResult(objectMap, *targetObjectId);
     }
 

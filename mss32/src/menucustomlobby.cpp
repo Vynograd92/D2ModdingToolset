@@ -694,6 +694,18 @@ void __fastcall CMenuCustomLobby::joinBtnHandler(CMenuCustomLobby* thisptr, int 
     }
 
     if (!room->templateHash.empty()) {
+        const std::string& templateName = room->templateName;
+        if (templateName.empty() || templateName.find('/') != std::string::npos
+            || templateName.find('\\') != std::string::npos
+            || templateName.find(':') != std::string::npos
+            || templateName.find("..") != std::string::npos
+            || std::filesystem::path(templateName).filename().string() != templateName) {
+            // [NET-06] template name comes from room properties; accept a bare file name only
+            thisptr->hideWaitDialog();
+            showMessageBox(fmt::format("Rejected unsafe map template name:\n{}", templateName));
+            return;
+        }
+
         auto templatePath = templatesFolder() / room->templateName;
 
         if (!std::filesystem::exists(templatePath)) {
