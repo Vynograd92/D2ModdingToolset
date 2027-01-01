@@ -107,9 +107,8 @@ bool __stdcall getPossibleNobleActionsHooked(const game::IMidgardObjectMap* obje
     const auto& customActions{getCustomNobleActionCategories()};
 
     if (customSites.exists && customActions.stealMarket.second) {
-        auto site{(const CMidSite*)objectMap->vftable->findScenarioObjectById(objectMap, objectId)};
-
-        if (site->siteCategory.id == customSites.resourceMarket.id) {
+        // [GAME-C10] verify the object really is a resource market before acting
+        if (getResourceMarket(objectMap, *objectId)) {
             NobleActionCatSetInsertIterator it{};
             NobleActionCatSetApi::get().insert(nobleActions, &it, &customActions.stealMarket.first);
             return true;

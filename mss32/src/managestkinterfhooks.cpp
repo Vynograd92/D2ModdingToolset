@@ -85,7 +85,11 @@ static std::vector<game::CMidgardID> getOwnStacks(const game::CManageStkInterf* 
 
     const auto phase{&window->manageStkInterfData->phaseGame->phase};
     const IMidgardObjectMap* objectMap{CPhaseApi::get().getDataCache(phase)};
-    const auto playerId{*CPhaseApi::get().getCurrentPlayerId(phase)};
+    const auto* currentPlayerId{CPhaseApi::get().getCurrentPlayerId(phase)};
+    if (!currentPlayerId) { // [UI-06]
+        return {};
+    }
+    const auto playerId{*currentPlayerId};
 
     std::vector<CMidgardID> stacks;
     forEachScenarioObject(objectMap, IdType::Stack,

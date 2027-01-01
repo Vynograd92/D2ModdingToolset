@@ -1482,15 +1482,30 @@ void CMenuCustomLobby::joinServer(SLNet::RoomDescriptor* roomDescriptor)
     const auto& midgardApi = CMidgardApi::get();
 
     auto service = CNetCustomService::get();
+    if (!service) {
+        return;
+    }
+
+    // [NET-13] moderator and room properties come from the lobby; do not dereference blindly
+    auto* moderator = getRoomModerator(roomDescriptor->roomMemberList);
+    auto* roomNameProp = roomDescriptor->GetProperty(DefaultRoomColumns::TC_ROOM_NAME);
+    auto* totalSlotsProp = roomDescriptor->GetProperty(DefaultRoomColumns::TC_TOTAL_PUBLIC_SLOTS);
+    if (!moderator || !roomNameProp || !roomNameProp->c || !totalSlotsProp) {
+        showMessageBox(getInterfaceText("X003TA0001"));
+        return;
+    }
+
     CNetCustomSession* session = nullptr;
-    CNetCustomSessEnum sessEnum{getRoomModerator(roomDescriptor->roomMemberList)->guid,
-                                roomDescriptor->GetProperty(DefaultRoomColumns::TC_ROOM_NAME)->c};
+    CNetCustomSessEnum sessEnum{moderator->guid, roomNameProp->c};
     service->vftable->joinSession(service, (IMqNetSession**)&session, (IMqNetSessEnum*)&sessEnum,
                                   nullptr);
+    if (!session) {
+        showMessageBox(getInterfaceText("X003TA0001"));
+        return;
+    }
 
     // Add 1 to total slots because they are not counting room moderator
-    auto maxPlayers = (int)roomDescriptor->GetProperty(DefaultRoomColumns::TC_TOTAL_PUBLIC_SLOTS)->i
-                      + 1;
+    auto maxPlayers = (int)totalSlotsProp->i + 1;
     session->setMaxPlayers(maxPlayers);
 
     auto menuPhase = menuBaseData->menuPhase;

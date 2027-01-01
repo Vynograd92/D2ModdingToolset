@@ -123,6 +123,9 @@ bool MercsView::addUnit(const IdView& unitImplId, int level, bool unique)
     auto* obj = const_cast<IMidgardObjectMap*>(objectMap);
     CMidSiteMercs* merc = static_cast<CMidSiteMercs*>(
         obj->vftable->findScenarioObjectByIdForChange(obj, &site->id));
+    if (!merc) { // [MEM-09]
+        return false;
+    }
 
     CMidgardID implId = unitImplId.id;
     if (level > 0) {
@@ -147,14 +150,9 @@ bool MercsView::addUnit(const IdView& unitImplId, int level, bool unique)
         return false;
     }
 
-    void* raw = nullptr;
+    // [MEM-09] always use the game heap; the std::malloc fallback is incompatible with it
     const size_t nodeSize = sizeof(ListNode<MercenaryUnit>);
-
-    if (auto allocFn = game::Memory::get().allocate) {
-        raw = allocFn(static_cast<int>(nodeSize));
-    } else {
-        raw = std::malloc(nodeSize);
-    }
+    void* raw = game::Memory::get().allocate(static_cast<int>(nodeSize));
 
     auto* newNode = static_cast<ListNode<MercenaryUnit>*>(raw);
     if (!newNode)

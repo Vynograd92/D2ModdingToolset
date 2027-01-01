@@ -238,6 +238,23 @@ std::string getSafeFolderName(const std::string& name)
     result.resize(last == std::string::npos ? 0 : last + 1);
     result.erase(0, result.find_first_not_of(' '));
 
+    // [SAVE-09] avoid Windows reserved device names (CON, AUX, NUL, COM1..9, LPT1..9, PRN)
+    static const char* const devices[]{"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3",
+                                       "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1",
+                                       "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8",
+                                       "LPT9"};
+    std::string base{result.substr(0, result.find('.'))};
+    for (auto& ch : base) {
+        if (ch >= 'a' && ch <= 'z')
+            ch = static_cast<char>(ch - 32);
+    }
+    for (const auto* d : devices) {
+        if (base == d) {
+            result = "_" + result;
+            break;
+        }
+    }
+
     return result.empty() ? "_" : result;
 }
 

@@ -393,12 +393,17 @@ static void setupDefaultLogger()
     // Original mss32.dll has no log file so we are free to use short name "mss32.log"
     // (instead of the old "mss32Proxy.log")
     auto fileName = hooks::gameFolder() / "mss32.log";
-    auto fileSink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(fileName.string(),
-                                                                           5u << 20, 3);
-    // TODO: setting for all available trace levels (not only debug vs non-debug)
-    fileSink->set_level(hooks::gameSettings().debugMode ? spdlog::level::trace
-                                                        : spdlog::level::info);
-    sinks.push_back(std::move(fileSink));
+    try {
+        auto fileSink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
+            fileName.string(), 5u << 20, 3);
+        // TODO: setting for all available trace levels (not only debug vs non-debug)
+        fileSink->set_level(hooks::gameSettings().debugMode ? spdlog::level::trace
+                                                            : spdlog::level::info);
+        sinks.push_back(std::move(fileSink));
+    } catch (const std::exception&) {
+        // [SAVE-07] cannot open the log file (disk full / permissions): run without a file
+        // sink rather than throwing out of startup.
+    }
 
     if (IsDebuggerPresent()) {
         auto msvcSink = std::make_shared<spdlog::sinks::msvc_sink_mt>(false);

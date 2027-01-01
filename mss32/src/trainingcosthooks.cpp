@@ -492,8 +492,8 @@ void __fastcall textBoxSetStringHooked(game::CTextBoxInterf* thisptr,
     if (g_textDiag < 40) {
         ++g_textDiag;
         const size_t len = std::strlen(value);
-        spdlog::info("trainer text[{}] {}", g_textDiag,
-                     std::string{value, value + std::min<size_t>(len, 160)});
+        spdlog::debug("trainer text[{}] {}", g_textDiag, // [MEM-14] was info (log spam)
+                      std::string{value, value + std::min<size_t>(len, 160)});
     }
 
     const char* ruGold = std::strstr(value, "\xE7\xEE\xEB\xEE\xF2\xFB\xF5");
@@ -502,7 +502,7 @@ void __fastcall textBoxSetStringHooked(game::CTextBoxInterf* thisptr,
     }
 
     const auto goldRun = TrainerLabelText::goldRunBefore(value, ruGold);
-    if (goldRun.len == 0) {
+    if (goldRun.len == 0 || goldRun.len > 9) { // [MEM-14] bound digits to avoid int overflow
         return getOriginalFunctions().textBoxSetString(thisptr, value);
     }
 
