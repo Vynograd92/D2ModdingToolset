@@ -412,8 +412,16 @@ static void setupDefaultLogger()
         sinks.push_back(std::move(msvcSink));
     }
 
-    // Setting maximum log level for the logger so only the sinks levels will matter
-    logger->set_level(spdlog::level::trace);
+    // [NET-15] set the logger to the most verbose sink level, so a message below every sink's
+    // level is dropped before formatting (a debug line with untrusted args is not formatted for
+    // ordinary players whose file sink sits at info).
+    auto minLevel = spdlog::level::off;
+    for (const auto& sink : sinks) {
+        if (sink->level() < minLevel) {
+            minLevel = sink->level();
+        }
+    }
+    logger->set_level(minLevel);
     // Using UTC helps to match logs from different users (with different timezones).
     // It also helps to match client logs with lobby server logs.
     logger->set_pattern("%D %H:%M:%S.%e %5t [%=8!n] [%L] %v", spdlog::pattern_time_type::utc);

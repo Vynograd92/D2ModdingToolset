@@ -888,7 +888,7 @@ void CNetCustomService::LobbyCallback::ExecuteDefaultResult(SLNet::Lobby2Message
     SLNet::RakString str;
     msg->DebugMsg(str);
 
-    spdlog::debug(str.C_String());
+    spdlog::debug("{:s}", str.C_String()); // [NET-15] str is data, not a format string
 }
 
 void CNetCustomService::RoomsCallback::CreateRoom_Callback(

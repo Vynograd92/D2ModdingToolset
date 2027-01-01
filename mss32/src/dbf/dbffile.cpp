@@ -72,6 +72,11 @@ bool DbfFile::open(const std::filesystem::path& file)
         stream.read(reinterpret_cast<char*>(&recordsData[1]), recordsDataLength - 1);
     }
 
+    if (!stream) {
+        // [SAVE-06] the file is shorter than the header's record count claims
+        return false;
+    }
+
     valid = true;
     return true;
 }

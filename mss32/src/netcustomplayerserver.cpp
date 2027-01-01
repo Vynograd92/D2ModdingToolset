@@ -183,7 +183,13 @@ bool __fastcall CNetCustomPlayerServer::sendMessage(CNetCustomPlayerServer* this
         }
         return thisptr->sendRemoteMessage(message, clients);
     } else {
-        return thisptr->sendRemoteMessage(message, thisptr->getRemoteClientGuid(idTo));
+        const auto guid = thisptr->getRemoteClientGuid(idTo);
+        if (guid == SLNet::UNASSIGNED_RAKNET_GUID) {
+            // [NET-18] do not report success for an unknown recipient
+            thisptr->getLogger()->warn(__FUNCTION__ ": no client with id 0x{:x}", idTo);
+            return false;
+        }
+        return thisptr->sendRemoteMessage(message, guid);
     }
 }
 
