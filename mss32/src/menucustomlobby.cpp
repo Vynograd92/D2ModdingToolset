@@ -841,9 +841,18 @@ void __fastcall CMenuCustomLobby::listBoxChatDisplayHandler(CMenuCustomLobby* th
         messageText = "\\fMedBold;%SENDER%:\\fNormal; %MSG%";
     }
 
+    // [NET-11] sender/text come from the network; bound length and neutralize the text
+    // formatting escape '\\' so a client cannot inject control codes or a huge string.
+    auto sanitize = [](const char* src, std::size_t maxLen) {
+        std::string out;
+        for (const char* p = src; p && *p && out.size() < maxLen; ++p) {
+            out += (*p == '\\') ? '/' : *p;
+        }
+        return out;
+    };
     const auto& message = messages[index];
-    replace(messageText, "%SENDER%", message.sender.C_String());
-    replace(messageText, "%MSG%", message.text.C_String());
+    replace(messageText, "%SENDER%", sanitize(message.sender.C_String(), 40));
+    replace(messageText, "%MSG%", sanitize(message.text.C_String(), chatMessageMaxLength));
     game::StringApi::get().initFromString(string, messageText.c_str());
 }
 
