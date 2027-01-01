@@ -200,7 +200,7 @@ game::Bank* __fastcall bankCopyHooked(game::Bank* thisptr, int , const game::Ban
         return result;
     }
 
-    spdlog::info("trainer bankCopy depth={} percent={} gold={} ret={:#x}", g_scopeDepth,
+    spdlog::debug("trainer bankCopy depth={} percent={} gold={} ret={:#x}", g_scopeDepth,
                  g_lowerCostPercent, thisptr ? thisptr->gold : -1,
                  reinterpret_cast<std::uintptr_t>(*static_cast<void**>(_AddressOfReturnAddress())));
     return result;
@@ -232,7 +232,7 @@ game::Bank* __fastcall bankCopyCtorHooked(game::Bank* thisptr, int ,
         g_count.left = counting;
         if (counting > gold) {
             bankApi.set(thisptr, game::CurrencyType::Gold, static_cast<std::int16_t>(counting));
-            spdlog::info("trainer countBank {} -> {} percent={} scope={}", gold, counting,
+            spdlog::debug("trainer countBank {} -> {} percent={} scope={}", gold, counting,
                          percent, g_scopeDepth);
         }
         return result;
@@ -251,7 +251,7 @@ game::Bank* __fastcall bankCopyCtorHooked(game::Bank* thisptr, int ,
         return result;
     }
 
-    spdlog::info("trainer costCopy site={} gold={}", site, thisptr->gold);
+    spdlog::debug("trainer costCopy site={} gold={}", site, thisptr->gold);
     return result;
 }
 
@@ -313,11 +313,11 @@ game::Bank* __fastcall bankSubtractHooked(game::Bank* thisptr, int ,
         }
     }
     if (refundedTotal > 0) {
-        spdlog::info("trainer priceRefund paid={} refund={} percent={}", paidGold,
+        spdlog::debug("trainer priceRefund paid={} refund={} percent={}", paidGold,
                      refundedGold, percent);
     }
     if (ranOut) {
-        spdlog::info("trainer wholeTreasury paid={} left={} percent={}", paidGold - refundedGold,
+        spdlog::debug("trainer wholeTreasury paid={} left={} percent={}", paidGold - refundedGold,
                      bankApi.get(thisptr, game::CurrencyType::Gold), percent);
     }
     g_count = CampCount{};
@@ -333,7 +333,7 @@ bool __stdcall addExperienceHooked(game::CMidgardID* unitId,
         return getOriginalFunctions().addExperience(unitId, experience, objectMap, a4);
     }
 
-    spdlog::info("trainer exp vanilla {} percent={}", experience, g_lowerCostPercent);
+    spdlog::debug("trainer exp vanilla {} percent={}", experience, g_lowerCostPercent);
     return getOriginalFunctions().addExperience(unitId, experience, objectMap, a4);
 }
 
@@ -346,10 +346,10 @@ bool __stdcall trainUnitAtTrainerHooked(game::IMidgardObjectMap* objectMap,
         return getOriginalFunctions().trainUnitAtTrainer(objectMap, playerId, unitId, apply);
     }
 
-    spdlog::info("trainer trainUnit enter");
+    spdlog::debug("trainer trainUnit enter");
 
     const int percent = lowerCostPercentForUnit(objectMap, unitId);
-    spdlog::info("trainer trainUnit percent={}", percent);
+    spdlog::debug("trainer trainUnit percent={}", percent);
     TrainingDiscountScope scope{percent};
     return getOriginalFunctions().trainUnitAtTrainer(objectMap, playerId, unitId, apply);
 }
@@ -370,7 +370,7 @@ void __fastcall trainUiActionHooked(game::CDDStackGroup* thisptr,
         return;
     }
 
-    spdlog::info("trainer uiAction enter");
+    spdlog::debug("trainer uiAction enter");
 
     auto* data = thisptr->data;
     const game::IMidgardObjectMap* objectMap = nullptr;
@@ -391,7 +391,7 @@ void __fastcall trainUiActionHooked(game::CDDStackGroup* thisptr,
         source = "camp";
     }
 
-    spdlog::info("trainer ui percent={} from=action src={}", percent, source);
+    spdlog::debug("trainer ui percent={} from=action src={}", percent, source);
     g_campPercent = percent;
     g_campUiAtMs = GetTickCount();
     TrainingDiscountScope scope{percent};
@@ -405,7 +405,7 @@ void __fastcall trainUiTextHooked(game::CSiteTrainingCampInterf* thisptr, int )
         return;
     }
 
-    spdlog::info("trainer uiText enter");
+    spdlog::debug("trainer uiText enter");
 
     resetDiscountScope();
     g_campUiAtMs = GetTickCount();
@@ -420,8 +420,8 @@ void __fastcall trainUiTextHooked(game::CSiteTrainingCampInterf* thisptr, int )
             objectMap = game::CPhaseApi::get().getDataCache(&data->phaseGame->phase);
         }
         percent = lowerCostPercentForStack(objectMap, &data->stackId);
-        spdlog::info("trainer ui percent={} from=text", percent);
-        spdlog::info("trainer camp idcheck={}", lowerCostPercentForId(objectMap, &data->stackId));
+        spdlog::debug("trainer ui percent={} from=text", percent);
+        spdlog::debug("trainer camp idcheck={}", lowerCostPercentForId(objectMap, &data->stackId));
     }
     TrainingDiscountScope scope{percent};
     g_campPercent = percent;
@@ -441,14 +441,14 @@ bool __stdcall canAffordTrainCheckHooked(game::IMidgardObjectMap* objectMap,
         return getOriginalFunctions().canAffordTrainCheck(objectMap, a2, a3);
     }
 
-    spdlog::info("trainer canAfford enter");
+    spdlog::debug("trainer canAfford enter");
 
     int percent = lowerCostPercentForId(objectMap, a3);
     if (percent <= 0) {
         percent = lowerCostPercentForId(objectMap, a2);
     }
 
-    spdlog::info("trainer canAfford percent={}", percent);
+    spdlog::debug("trainer canAfford percent={}", percent);
     TrainingDiscountScope scope{percent};
     return getOriginalFunctions().canAffordTrainCheck(objectMap, a2, a3);
 }
@@ -464,7 +464,7 @@ bool __stdcall applyTrainActionHooked(game::IMidgardObjectMap* objectMap,
         return getOriginalFunctions().applyTrainAction(objectMap, a2, a3, a4, a5, a6);
     }
 
-    spdlog::info("trainer applyTrain enter");
+    spdlog::debug("trainer applyTrain enter");
 
     int percent = lowerCostPercentForId(objectMap, a4);
     if (percent <= 0) {
@@ -474,7 +474,7 @@ bool __stdcall applyTrainActionHooked(game::IMidgardObjectMap* objectMap,
         percent = lowerCostPercentForId(objectMap, a2);
     }
 
-    spdlog::info("trainer applyTrain percent={}", percent);
+    spdlog::debug("trainer applyTrain percent={}", percent);
     TrainingDiscountScope scope{percent};
     return getOriginalFunctions().applyTrainAction(objectMap, a2, a3, a4, a5, a6);
 }
@@ -523,7 +523,7 @@ void __fastcall textBoxSetStringHooked(game::CTextBoxInterf* thisptr,
     std::string text{value, static_cast<size_t>(goldRun.begin - value)};
     text += std::to_string(discounted);
     text += goldRun.begin + goldRun.len;
-    spdlog::info("trainer dialog price {} -> {} percent={}", gold, discounted, g_campPercent);
+    spdlog::debug("trainer dialog price {} -> {} percent={}", gold, discounted, g_campPercent);
     return getOriginalFunctions().textBoxSetString(thisptr, text.c_str());
 }
 

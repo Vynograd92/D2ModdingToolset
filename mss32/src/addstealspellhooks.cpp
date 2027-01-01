@@ -126,7 +126,7 @@ static bool getScenarioVariable(const game::IMidgardObjectMap* objectMap,
 
             spdlog::info("[STEAL_SPELL] scenario variable found");
             spdlog::info(pair.second.name);
-            spdlog::info(value);
+            spdlog::info("{:s}", value); // [MEM-06] value is data, not a format string
 
             return true;
         }

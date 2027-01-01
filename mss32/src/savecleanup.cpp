@@ -53,7 +53,12 @@ static bool isDisposableSave(const fs::path& path)
     // Campaign/<campaign>/<scenario>/, old versions used <opponents>/
     const bool network = _wcsicmp(path.begin()->c_str(), L"Network") == 0;
     const bool campaign = _wcsicmp(path.begin()->c_str(), L"Campaign") == 0;
-    if ((depth == 2 || (network && depth <= 4) || (campaign && depth == 4)) && std::regex_match(name, folderAutosave)) {
+    // [SAVE-08] only the known mode folders may hold disposable autosaves; otherwise a user
+    // folder that happens to contain a TurnEnd_xxx.sg at depth 2 would be deleted.
+    const bool single = _wcsicmp(path.begin()->c_str(), L"Single") == 0;
+    const bool hotseat = _wcsicmp(path.begin()->c_str(), L"Hotseat") == 0;
+    if ((((single || hotseat) && depth == 2) || (network && depth <= 4) || (campaign && depth == 4))
+        && std::regex_match(name, folderAutosave)) {
         return true;
     }
 

@@ -514,6 +514,11 @@ namespace hooks {
         static const int maxDotDamage = gameSettings().extendedBattle.maxDotDamage;
 
         UnitInfo* targetInfo = battleApi.getUnitInfoById(battleMsgData, targetUnitId);
+        if (!targetInfo) { // [MEM-10]
+            getOriginalFunctions().blisterEffectOnHit(thisptr, objectMap, battleMsgData,
+                                                      targetUnitId, attackInfo);
+            return;
+        }
         if (isDotAppliedByGame(targetInfo->blisterAppliedDamage)) {
             getOriginalFunctions().blisterEffectOnHit(thisptr, objectMap, battleMsgData, targetUnitId,
                                                  attackInfo);
