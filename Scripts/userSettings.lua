@@ -29,6 +29,13 @@ settings = {
 
 	hideBuildingPopup = false,
 
+	-- Do not play videos at the start of the game (sf.bik and intro.bik).
+	-- The intro can still be watched from the main menu
+	skipIntroVideos = false,
+
+	-- Switch between menus at once, without transition animations
+	skipMenuAnimations = false,
+
 	-- Show all received items (from a chest, ruin, etc.) in a single window, up to 25 at once.
 	-- Items are shown one by one if disabled
 	showItemsTogether = false,

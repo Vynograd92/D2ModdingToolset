@@ -111,7 +111,7 @@ static std::array<Api, 4> functions = {{
     // Gog
     Api{
         (Api::Constructor)0x57eb99,
-        (Api::Init)0x57e2de,
+        (Api::Init)0x57ed2e,
         (Api::ReadCategory)0x57eda6,
         (Api::InitDone)0x57ece9,
         (Api::FindCategoryById)0x40a936,

@@ -71,7 +71,7 @@ static std::array<Api, 3> functions = {{
     Api{
         (Api::Create)0x441f1c,
         (ITestConditionVftable::Test)0x444993, // frequency
-        (ITestConditionVftable::Test)0x6fd6b8, // location
+        (ITestConditionVftable::Test)0x444a26, // location
         (ITestConditionVftable::Test)0x444e23, // enter city
         (ITestConditionVftable::Test)0x444fd5, // own city
         (ITestConditionVftable::Test)0x4450d1, // kill stack

@@ -469,6 +469,10 @@ static void readUserSettings(const sol::table& table, UserSettings& settings)
                                              defaultUserSettings().showLandConverted);
     settings.hideBuildingPopup = readSetting(table, "hideBuildingPopup",
                                               defaultUserSettings().hideBuildingPopup);
+    settings.skipIntroVideos = readSetting(table, "skipIntroVideos",
+                                           defaultUserSettings().skipIntroVideos);
+    settings.skipMenuAnimations = readSetting(table, "skipMenuAnimations",
+                                              defaultUserSettings().skipMenuAnimations);
     settings.showItemsTogether = readSetting(table, "showItemsTogether",
                                              defaultUserSettings().showItemsTogether);
     settings.spellCostIcons = readSetting(table, "spellCostIcons",
@@ -505,6 +509,8 @@ const UserSettings& baseUserSettings()
         settings.showResources = false;
         settings.showLandConverted = false;
         settings.hideBuildingPopup = false;
+        settings.skipIntroVideos = false;
+        settings.skipMenuAnimations = false;
         settings.showItemsTogether = false;
         settings.spellCostIcons = false;
         settings.spellUses = false;

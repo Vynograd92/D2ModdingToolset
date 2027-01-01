@@ -65,7 +65,7 @@ static std::array<Api, 4> functions = {{
     Api{
         (Api::GetMapGraphics)0x49aac3,
         (Api::SetMapGraphics)0x4044be,
-        (Api::ConvertMouseToMap)0x4b94e4,
+        (Api::ConvertMouseToMap)0x49b4e4,
         (Api::GetTileIndex)0x49ba3f,
         (Api::SetOutOfBordersTileIndex)0x49ba8f,
         (Api::ShowImageOnMap)0x554042,

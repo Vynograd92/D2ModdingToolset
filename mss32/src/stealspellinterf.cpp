@@ -49,7 +49,7 @@ static std::array<Api, 4> functions = {{
     // Gog
     Api{
         (Api::Constructor)0x4A577F,
-        (Api::GetListBox)0x4A5C01,
+        (Api::GetListBox)0x4a5bef,
         (Api::BuildSpellList)0x5CDFA5,
     },
 

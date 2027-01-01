@@ -1702,6 +1702,9 @@
     <ClCompile Include="src\battleoptions.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
+    <ClCompile Include="src\maptexts.cpp">
+      <Filter>hooks</Filter>
+    </ClCompile>
     <ClCompile Include="src\tileinfo.cpp">
       <Filter>hooks</Filter>
     </ClCompile>
@@ -4269,6 +4272,9 @@
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\battleoptions.h">
+      <Filter>hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\maptexts.h">
       <Filter>hooks</Filter>
     </ClInclude>
     <ClInclude Include="include\tileinfo.h">

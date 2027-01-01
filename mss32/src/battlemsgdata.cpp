@@ -277,7 +277,7 @@ static std::array<Api, 3> functions = {{
         (Api::UpdatePoisonLongEffect)0x62832B,
         (Api::UpdateFrostbiteLongEffect)0x6284DD,
         (Api::UpdateBlisterLongEffect)0x62868F,
-        (Api::UpdateTransformLongEffect)0x626413,
+        (Api::UpdateTransformLongEffect)0x628821,
         (Api::CheckLongEffectDuration)0x626413,
     },
 }};

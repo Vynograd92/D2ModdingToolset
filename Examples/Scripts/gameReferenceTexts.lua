@@ -9,7 +9,7 @@ Change only texts in quotes, names on the left side must stay the same.
 'en' texts are used in all other cases: to translate the window to another language, edit them.
 
 - Save the file in UTF-8 without BOM.
-- Text can be an id from TApp.dbf, for example "X005TA0200".
+- Texts can be taken from TApp.dbf: write their ids in the ids table, they are preferred for all languages.
 - The window shows built-in English text if a line or the whole file is absent.
 - costResearchAndCast, foundItems, lifeTime, order*, tile* and replay* are used in other windows of the game.
   Title of the game is shown if foundItems is absent.
@@ -19,6 +19,225 @@ The file does not affect game mechanics and is not checked in network games.
 --]]
 
 gameReferenceTexts = {
+	-- Ids of texts from TApp.dbf, for example replay = "X005TA0200".
+	-- The text below is used if the id is empty or is absent in TApp.dbf.
+	ids = {
+		-- Tabs
+		units = "",
+		items = "",
+		spells = "",
+		buildings = "",
+		modifiers = "",
+		lords = "",
+		evolution = "",
+		spellBook = "",
+
+		-- Search, filters and footer
+		search = "",
+		all = "",
+		race = "",
+		category = "",
+		level = "",
+		sortByName = "",
+		sortById = "",
+		sortByLevel = "",
+		shown = "",
+		hint = "",
+		copied = "",
+		back = "",
+		nothing = "",
+		noName = "",
+
+		-- Unit
+		health = "",
+		armor = "",
+		regeneration = "",
+		xpNext = "",
+		xpKilled = "",
+		large = "",
+
+		-- Leader
+		move = "",
+		scout = "",
+		leadership = "",
+		negotiate = "",
+
+		-- Attack
+		attack = "",
+		attackSecond = "",
+		attackAlternative = "",
+		attackTwice = "",
+		source = "",
+		accuracy = "",
+		damage = "",
+		heal = "",
+		initiative = "",
+		targets = "",
+		infinite = "",
+		critDamage = "",
+		critChance = "",
+		shatterDamage = "",
+		shatterMax = "",
+		perHit = "",
+		inTotal = "",
+		drain = "",
+		splitDamage = "",
+
+		-- Protection
+		wards = "",
+		immunity = "",
+		resistance = "",
+		noProtection = "",
+
+		-- Costs
+		costEnroll = "",
+		costRevive = "",
+		costHeal = "",
+		costTraining = "",
+		costBuild = "",
+		costCast = "",
+		costResearch = "",
+		costTotal = "",
+		-- Spell book of the capital
+		costResearchAndCast = "",
+		-- Title of the window with received items when there are several of them
+		foundItems = "",
+		value = "",
+
+		-- Links to other objects
+		hiredIn = "",
+		upgradedIn = "",
+		upgradedFrom = "",
+		upgradesTo = "",
+		requires = "",
+		unlocks = "",
+		unitsOfBuilding = "",
+		unit = "",
+		spell = "",
+		modifier = "",
+
+		-- Spell
+		area = "",
+		restoreMove = "",
+
+		-- Resources, used where icons can not be shown
+		gold = "",
+		manaInfernal = "",
+		manaLife = "",
+		manaDeath = "",
+		manaRunic = "",
+		manaGrove = "",
+
+		-- Other
+		script = "",
+		levelShort = "",
+		baseLevel = "",
+
+		-- Lord
+		perks = "",
+		perkFormat = "",
+		spellCount = "",
+		ownBuildings = "",
+
+		-- Unit, additional
+		levelThreshold = "",
+		xpRequired = "",
+		ability = "",
+		usedByUnits = "",
+
+		-- Units created by attacks
+		summons = "",
+		transformsInto = "",
+
+		-- Types of items
+		itemArmor = "",
+		itemJewel = "",
+		itemWeapon = "",
+		itemBanner = "",
+		itemPotionBoost = "",
+		itemPotionHeal = "",
+		itemPotionRevive = "",
+		itemPotionPermanent = "",
+		itemScroll = "",
+		itemWand = "",
+		itemValuable = "",
+		itemOrb = "",
+		itemTalisman = "",
+		itemTravelItem = "",
+		itemSpecial = "",
+
+		-- Types of spells
+		spellAttack = "",
+		spellLower = "",
+		spellHeal = "",
+		spellBoost = "",
+		spellSummon = "",
+		spellFog = "",
+		spellUnfog = "",
+		spellRestoreMove = "",
+		spellInvisibility = "",
+		spellRemoveRod = "",
+		spellChangeTerrain = "",
+		spellGiveWards = "",
+
+		-- Types of buildings
+		buildingGuild = "",
+		buildingHeal = "",
+		buildingMagic = "",
+		buildingUnit = "",
+
+		-- Types of units
+		unitSoldier = "",
+		unitNoble = "",
+		unitLeader = "",
+		unitSummon = "",
+		unitIllusion = "",
+		unitGuardian = "",
+
+		-- Types of lords
+		lordMage = "",
+		lordWarrior = "",
+		lordDiplomat = "",
+
+		-- Descriptions of stacks and summoned units
+		lifeTime = "",
+		order = "",
+		orderNormal = "",
+		orderStand = "",
+		orderGuard = "",
+		orderAttackStack = "",
+		orderDefendStack = "",
+		orderSecureCity = "",
+		orderRoam = "",
+		orderMoveToLocation = "",
+		orderDefendLocation = "",
+		orderBezerk = "",
+		orderAssist = "",
+		orderSteal = "",
+		orderDefendCity = "",
+
+		-- Tile under the cursor on the strategic map
+		tilePlain = "",
+		tileForest = "",
+		tileWater = "",
+		tileMountain = "",
+		tileNeutral = "",
+
+		-- Replay of turns
+		replay = "",
+		replayEmpty = "",
+		replayBattle = "",
+		replayNewStack = "",
+		replayItems = "",
+		replayRuin = "",
+		replayCapture = "",
+		replayMerchant = "",
+		replayMageTower = "",
+		replayMercenaries = "",
+		replayTrainer = "",
+		replayResourceMarket = "",
+	},
+
 	ru = {
 		-- Tabs
 		units = "Юниты",

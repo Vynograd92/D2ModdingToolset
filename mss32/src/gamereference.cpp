@@ -2970,6 +2970,27 @@ static void updateReferenceWindow(const game::CInterfManagerImpl* manager)
     }
 }
 
+void openGameReference()
+{
+    using namespace game;
+
+    if (referenceWindow) {
+        return;
+    }
+
+    InterfManagerImplPtr manager{};
+    CInterfManagerImplApi::get().get(&manager);
+    openReferenceWindow(&lastMousePosition, manager.data);
+    SmartPointerApi::get().createOrFree((SmartPointer*)&manager, nullptr);
+}
+
+static bool preloadRequested{};
+
+void requestGameReferencePreload()
+{
+    preloadRequested = true;
+}
+
 /**
  * Creates images before the window is opened for the first time.
  * They can not be created while a frame is drawn, input events are used instead.
@@ -2981,7 +3002,8 @@ static void preloadReferenceImages(const game::CInterfManagerImpl* manager)
     const auto screen = getVisibleArea(manager);
     const CMqPoint size{screen.right - screen.left, screen.bottom - screen.top};
     if ((size.x == preloadedSize.x && size.y == preloadedSize.y)
-        || !userSettings().hotkeys.gameReference.key || !isReferenceDataReady()) {
+        || (!userSettings().hotkeys.gameReference.key && !preloadRequested)
+        || !isReferenceDataReady()) {
         return;
     }
 

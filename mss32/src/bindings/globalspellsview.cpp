@@ -19,6 +19,7 @@
 
 #include "globalspellsview.h"
 
+#include "globaldata.h"
 #include "idview.h"
 #include "spellutils.h"
 #include "spellview.h"
@@ -40,7 +41,15 @@ std::optional<SpellView> GlobalSpellsView::get(const std::string& idStr) const
 
     IdView idView(idStr);
 
-    auto spell = SpellUtilsApi::get().findSpellById(&idView.id);
+    const TStrategicSpell* spell{};
+    if (const auto findSpellById = SpellUtilsApi::get().findSpellById) {
+        spell = findSpellById(&idView.id);
+    } else {
+        // Scenario Editor has no such function, do the same steps here
+        const auto& globalApi = GlobalDataApi::get();
+        spell = static_cast<const TStrategicSpell*>(
+            globalApi.findById((*globalApi.getGlobalData())->spells, &idView.id));
+    }
 
     if (!spell) {
         return std::nullopt;

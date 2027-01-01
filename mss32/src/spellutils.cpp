@@ -49,7 +49,7 @@ static std::array<Api, 4> functions = {{
 
     // Scenario Editor
     Api{
-        (Api::FindSpellById)0x005dbef3
+        (Api::FindSpellById)nullptr
     }
 }};
 

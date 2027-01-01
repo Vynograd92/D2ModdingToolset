@@ -259,6 +259,13 @@
     Coordinates of the tile under the cursor are shown when the grid is enabled, enable `strategicMap.gridCoordinates` in [userSettings.lua](Scripts/userSettings.lua) to show them.
   </details>
 - <details>
+    <summary>Allows to skip videos at the start of the game and animations between menus;</summary>
+
+    `skipIntroVideos` skips `sf.bik` and `intro.bik`, the intro can still be watched from the main menu.<br />
+    `skipMenuAnimations` opens menus at once, without transition animations.<br />
+    Both are in [userSettings.lua](Scripts/userSettings.lua) and disabled by default.
+  </details>
+- <details>
     <summary>Shows all received items in a single window;</summary>
 
     Different items with their quantities are shown in a 5x5 grid instead of a separate window for each item. Use mouse wheel, arrow keys or the scroll bar if there are more of them.<br />
@@ -428,7 +435,7 @@
 
     Set `hotkeys.toggleMapObjects`, to `H` for example, and press the key on the strategic map. It is disabled by default, objects to hide are specified in `strategicMap.hiddenObjects` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Impassable tiles are highlighted while objects are hidden: mountains and landmarks, cities, other objects. Colors are specified in `strategicMap.blockedTiles`.<br />
-    Optionally, add toggle button with name `TOG_OBJECTS` to `DLG_ISO_LAND` in Interf.dlg.
+    Optionally, add toggle button with name `TOG_OBJECTS` to `DLG_ISO_LAND` in Interf.dlg, see [Interf.dlg](Examples/Interf.dlg).
   </details>
 - <details>
     <summary>Replays turns on the strategic map;</summary>
@@ -436,12 +443,13 @@
     Press T to replay the latest own turn and E to replay turns of other players after it. The keys are changed by `hotkeys.replayOwnTurn` and `hotkeys.replayOtherTurns`, speed is specified in `turnReplay` in [userSettings.lua](Scripts/userSettings.lua).<br />
     Only actions that the player could see are shown. Battles are shown as a mark on the map, own visits of merchants, mage towers, mercenary camps, trainers and resource markets as a text. Any key or mouse button stops the replay.<br />
     Turns are not stored in saves, only the ones played after the game was started or loaded are available.<br />
-    Optionally, add buttons `BTN_REPLAY_OWN` and `BTN_REPLAY_OTHERS` to `DLG_ISO_LAND`, see [Interf.dlg](Examples/Interf.dlg). Images there are placeholders.
+    Optionally, add buttons `BTN_REPLAY_OWN` and `BTN_REPLAY_OTHERS` to `DLG_ISO_LAND`, see [Interf.dlg](Examples/Interf.dlg). Images there are placeholders.<br />
+    Place and style of the title can be changed by `TXT_REPLAY` in the optional `DLG_MAP_TEXTS` dialog, see [Interf.dlg](Examples/Interf.dlg).
   </details>
 - <details>
     <summary>Shows ground and owner of the tile under the cursor, names of spells near their animation;</summary>
 
-    See `strategicMap.tileInfo` and `strategicMap.spellNames` in [userSettings.lua](Scripts/userSettings.lua).
+    See `strategicMap.tileInfo` and `strategicMap.spellNames` in [userSettings.lua](Scripts/userSettings.lua). Text of the tile is shown near the cursor, or in a fixed place if `TXT_TILE` is added to the optional `DLG_MAP_TEXTS` dialog, see [Interf.dlg](Examples/Interf.dlg).
   </details>
 - <details>
     <summary>Allows to open options in battle;</summary>

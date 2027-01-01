@@ -44,7 +44,7 @@ struct TStrategicSpellData
     Bank buyCost;
     CMidgardID unitId;
     CMidgardID modifierId;
-    int restoreMovePoints;
+    int* restoreMovePoints; /**< RESTORE_M, nullptr if the field is empty. */
     int area;
     int damageQty;
     LAttackSource* damageSource;

@@ -53,6 +53,12 @@ void __fastcall interfManagerDrawHooked(game::CMqPresentationManager::IPresentat
                                         int /*%edx*/,
                                         game::IMqRenderer2* renderer);
 
+/** Opens the window, must be called while an input event is processed. */
+void openGameReference();
+
+/** Images are created in advance if there is a button of the window. */
+void requestGameReferencePreload();
+
 /** Returns position of the mouse in the coordinates of the interface. */
 const game::CMqPoint& getLastMousePosition();
 

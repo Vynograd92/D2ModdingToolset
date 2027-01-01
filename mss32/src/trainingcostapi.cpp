@@ -32,15 +32,15 @@ static std::array<Api, 4> functions = {{
     },
     Api{
         (Api::TrainUnitAtTrainer)0x5d7c6b,
-        (Api::TrainUiAction)0x4ffcb8,
-        (Api::CanAffordTrainCheck)0x46cda4,
-        (Api::ApplyTrainAction)0x46d299,
-        (Api::AddExperience)0x5e7650,
+        (Api::TrainUiAction)0x4ffcca,
+        (Api::CanAffordTrainCheck)0x46ce2d,
+        (Api::ApplyTrainAction)0x46d322,
+        (Api::AddExperience)0x5e7641,
         (const void*)0x5d7d17,
-        (const void*)0x46ce54,
+        (const void*)0x46cedd,
         (const void*)0x5d7d92,
-        (const void*)0,
-        (const void*)0,
+        (const void*)0x5e0403,
+        (const void*)0x5e0474,
     },
     Api{
         (Api::TrainUnitAtTrainer)0,
@@ -68,7 +68,7 @@ namespace game::TrainCampTextApi {
 static std::array<Api, 4> textFunctions = {{
     Api{reinterpret_cast<Api::SetPartyTrainingText>(0x4a6e68)},
     Api{reinterpret_cast<Api::SetPartyTrainingText>(0x4a6e68)},
-    Api{reinterpret_cast<Api::SetPartyTrainingText>(0x4a67d5)},
+    Api{reinterpret_cast<Api::SetPartyTrainingText>(0x4a6679)},
     Api{reinterpret_cast<Api::SetPartyTrainingText>(0)},
 }};
 

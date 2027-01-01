@@ -28,6 +28,7 @@ settings = {
 	},
 }
 ```
+- The window can also be opened by the optional `BTN_REFERENCE` button of the map dialogs, see [Interf.dlg](Examples/Interf.dlg).
 - Use keys that are not used for typing, `F1` - `F11` for example. `F12` makes a screenshot.
 - Empty key disables the window: `key = ""`.
 
@@ -94,7 +95,7 @@ gameReferenceTexts = {
 ```
 - `ru` texts are used when names of units in the game are in Russian, `en` texts are used in all other cases. To translate the window to another language, edit the `en` texts.
 - Save the file in UTF-8 without BOM. Characters must be supported by the code page of the game: 1251 for Russian, code page of the system for other languages.
-- Text can be an id from `TApp.dbf`, for example `units = "X005TA0200"`.
+- Texts can be taken from `TApp.dbf`: write their ids in the `ids` table, for example `units = "X005TA0200"`. They are used for all languages. If the id is empty or is absent in `TApp.dbf`, the text from the file is used.
 - Built-in English text is used if a line is absent or empty, it is not possible to hide a field this way. The only exception is `foundItems`.
 - A few texts are used in other windows of the game, see **Other windows of the game** in the list below.
 - Keep texts short, long ones do not fit the window.

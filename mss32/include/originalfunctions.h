@@ -159,6 +159,7 @@ struct OriginalFunctions
     game::IEffectResultApi::Api::Create createEffectResult;
 
     game::CMenuPhaseApi::Api::Constructor menuPhaseCtor;
+    game::CMenuPhaseApi::Api::ShowFullScreenAnimation menuPhaseShowFullScreenAnimation;
     game::IMqNetSystemVftable::Destructor menuPhaseDtor;
     game::CMenuPhaseApi::Api::ShowTransitionToMainOrCloseGame menuPhaseTransitionToMainOrCloseGame;
 

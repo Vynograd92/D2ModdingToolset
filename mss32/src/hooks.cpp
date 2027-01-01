@@ -198,6 +198,7 @@
 #include "midserverlogic.h"
 #include "midserverlogichooks.h"
 #include "midsite.h"
+#include "midstart.h"
 #include "midstack.h"
 #include "midunitdescriptor.h"
 #include "midunitdescriptorhooks.h"
@@ -988,6 +989,16 @@ static Hooks getGameHooks()
         hooks.emplace_back(HookInfo{CManageStkInterfApi::get().constructor,
                                     manageStkInterfCtorHooked,
                                     (void**)&orig.manageStkInterfCtor});
+    }
+
+    if (userSettings().skipIntroVideos) {
+        hooks.emplace_back(HookInfo{CMidStartApi::get().showIntro, midStartShowIntroHooked});
+    }
+
+    if (userSettings().skipMenuAnimations) {
+        hooks.emplace_back(HookInfo{CMenuPhaseApi::get().showFullScreenAnimation,
+                                    menuPhaseShowFullScreenAnimationHooked,
+                                    (void**)&orig.menuPhaseShowFullScreenAnimation});
     }
 
     if (userSettings().showItemsTogether) {

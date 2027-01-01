@@ -169,7 +169,7 @@ std::array<Api, 4> functions = {{
         (Api::CreateStackDestroyed)0, //?
         (Api::OverlayUnit)0, //?
         (Api::EquipItem)0, //?
-        (Api::UnEquipItem)0x5DBCF4,
+        (Api::UnEquipItem)0x4ea88a,
         (Api::AddSpellEffect)0,
         (Api::PlayerSetAttitude)0x4e9baa,
         (Api::SetStackSrcTemplate)0,
@@ -178,7 +178,7 @@ std::array<Api, 4> functions = {{
         (Api::ChangeSiteInfo)0x4eadb9,
         (Api::ChangeSiteImage)0x4eae6a,
         (Api::ChangeSiteAiPriority)0x4eaeb8,
-        (Api::EraseStack)0x4e9987,
+        (Api::EraseStack)0x4eac24,
         (Api::ChangeStackLeader)0x4eaa5c,
     },
 }};

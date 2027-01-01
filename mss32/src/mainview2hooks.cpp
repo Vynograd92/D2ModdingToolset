@@ -23,6 +23,7 @@
 #include "dialoginterf.h"
 #include "dynamiccast.h"
 #include "gameimages.h"
+#include "gamereference.h"
 #include "gameutils.h"
 #include "interfaceutils.h"
 #include "isolayers.h"
@@ -30,6 +31,7 @@
 #include "mainview2hooks.h"
 #include "mapgraphics.h"
 #include "maplayers.h"
+#include "maptexts.h"
 #include "midclient.h"
 #include "midclientcore.h"
 #include "midcommandqueue2.h"
@@ -185,23 +187,37 @@ static void __fastcall replayOtherTurnsCallback(game::CMainView2*, int /*%edx*/)
 }
 
 /** Buttons can be missing in Interf.dlg, there are hotkeys for them. */
-static void setupReplayButton(game::CMainView2* mainView, const char* name, void* callback)
+static game::CButtonInterf* setupMapButton(game::CMainView2* mainView,
+                                           const char* name,
+                                           void* callback)
 {
     using namespace game;
 
     const auto dialog{mainView->dialogInterf};
     if (!CDialogInterfApi::get().findControl(dialog, name)) {
-        return;
+        return nullptr;
     }
 
     const auto button{CDialogInterfApi::get().findButton(dialog, name)};
     if (!button) {
         spdlog::error("{:s} in {:s} must be a button", name, dialog->data->dialogName);
-        return;
+        return nullptr;
     }
 
     setButtonCallback(dialog, name, callback, mainView);
-    button->vftable->setEnabled(button, userSettings().turnReplay.enabled);
+    return button;
+}
+
+static void setupReplayButton(game::CMainView2* mainView, const char* name, void* callback)
+{
+    if (const auto button{setupMapButton(mainView, name, callback)}) {
+        button->vftable->setEnabled(button, userSettings().turnReplay.enabled);
+    }
+}
+
+static void __fastcall referenceCallback(game::CMainView2*, int /*%edx*/)
+{
+    openGameReference();
 }
 
 void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%edx*/)
@@ -215,6 +231,11 @@ void __fastcall mainView2ShowIsoDialogHooked(game::CMainView2* thisptr, int /*%e
     updateMapObjects(thisptr->phaseGame);
     setupReplayButton(thisptr, "BTN_REPLAY_OWN", (void*)replayOwnTurnCallback);
     setupReplayButton(thisptr, "BTN_REPLAY_OTHERS", (void*)replayOtherTurnsCallback);
+    if (setupMapButton(thisptr, "BTN_REFERENCE", (void*)referenceCallback)) {
+        requestGameReferencePreload();
+    }
+
+    loadMapTexts(thisptr->dialogInterf);
 
     static const char buttonName[]{"TOG_GRID"};
 

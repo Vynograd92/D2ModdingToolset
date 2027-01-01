@@ -469,6 +469,7 @@ call ..\buildDetours.bat ..\Detours
     <ClCompile Include="src\strategicindicators.cpp" />
     <ClCompile Include="src\capitalinterf.cpp" />
     <ClCompile Include="src\inventoryview.cpp" />
+    <ClCompile Include="src\maptexts.cpp" />
     <ClCompile Include="src\tileinfo.cpp" />
     <ClCompile Include="src\battleoptions.cpp" />
     <ClCompile Include="src\spellnamehooks.cpp" />
@@ -1143,6 +1144,7 @@ call ..\buildDetours.bat ..\Detours
     <ClInclude Include="include\strategicindicators.h" />
     <ClInclude Include="include\capitalinterf.h" />
     <ClInclude Include="include\inventoryview.h" />
+    <ClInclude Include="include\maptexts.h" />
     <ClInclude Include="include\tileinfo.h" />
     <ClInclude Include="include\battleoptions.h" />
     <ClInclude Include="include\spellnamehooks.h" />

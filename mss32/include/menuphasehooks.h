@@ -20,9 +20,10 @@
 #ifndef MENUPHASEHOOKS_H
 #define MENUPHASEHOOKS_H
 
+#include "menuphase.h"
+
 namespace game {
-struct CMenuPhase;
-enum class MenuTransition : int;
+struct CMidStart;
 } // namespace game
 
 namespace hooks {
@@ -41,6 +42,18 @@ void __fastcall menuPhaseSwitchPhaseHooked(game::CMenuPhase* thisptr,
 void __fastcall menuPhaseTransitionToMainOrCloseGameHooked(game::CMenuPhase* thisptr,
                                                            int /*%edx*/,
                                                            bool showIntroTransition);
+
+/** Opens the next menu at once, without transition animation. */
+void __stdcall menuPhaseShowFullScreenAnimationHooked(
+    game::CMenuPhase* menuPhase,
+    game::MenuPhase* currentPhase,
+    game::SmartPtr<game::CInterfManagerImpl>* interfManager,
+    game::CInterface** currentMenu,
+    game::MenuPhase newPhase,
+    const char* animationName);
+
+/** Starts loading of the game without videos. */
+void __fastcall midStartShowIntroHooked(game::CMidStart* thisptr, int /*%edx*/);
 
 } // namespace hooks
 

@@ -27,6 +27,7 @@
 #include "menurandomscenariomulti.h"
 #include "menurandomscenariosingle.h"
 #include "midgard.h"
+#include "midstart.h"
 #include "netcustomservice.h"
 #include "originalfunctions.h"
 #include "scenariotemplates.h"
@@ -197,7 +198,7 @@ void __fastcall menuPhaseSwitchPhaseHooked(game::CMenuPhase* thisptr,
             break;
         case MenuPhase::CustomCampaign:
             spdlog::debug("Current is CustomCampaign");
-            menuPhase.transitionNewQuestToGod(thisptr, transition);
+            menuPhase.transitionNewQuestToGod(thisptr);
             break;
         case MenuPhase::Single2NewSkirmish:
             spdlog::debug("Current is Single2NewSkirmish");
@@ -432,6 +433,24 @@ void __fastcall menuPhaseTransitionToMainOrCloseGameHooked(game::CMenuPhase* thi
     menuPhaseApi.showFullScreenAnimation(thisptr, &data->currentPhase, &data->interfManager,
                                          &data->currentMenu, MenuPhase::Back2CustomLobby,
                                          CMenuCustomLobby::transitionFromBlackName);
+}
+
+void __stdcall menuPhaseShowFullScreenAnimationHooked(
+    game::CMenuPhase* menuPhase,
+    game::MenuPhase* currentPhase,
+    game::SmartPtr<game::CInterfManagerImpl>* interfManager,
+    game::CInterface** currentMenu,
+    game::MenuPhase newPhase,
+    const char* /*animationName*/)
+{
+    // The game switches to the next menu at once when there is no animation
+    getOriginalFunctions().menuPhaseShowFullScreenAnimation(menuPhase, currentPhase, interfManager,
+                                                            currentMenu, newPhase, nullptr);
+}
+
+void __fastcall midStartShowIntroHooked(game::CMidStart* thisptr, int /*%edx*/)
+{
+    game::CMidStartApi::get().startLoading(thisptr);
 }
 
 } // namespace hooks

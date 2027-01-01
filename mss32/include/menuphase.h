@@ -370,7 +370,7 @@ struct Api
     // 29
     SwitchToMenu switchToCustomCampaign;
     // 8
-    ShowTransition transitionNewQuestToGod;
+    SwitchToMenu transitionNewQuestToGod;
     // 27
     SwitchToMenu switchToNewSkirmish;
     // 6

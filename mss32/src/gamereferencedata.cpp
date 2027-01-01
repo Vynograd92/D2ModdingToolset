@@ -68,7 +68,7 @@
 #include <cctype>
 #include <cmath>
 #include <filesystem>
-#include <fmt/format.h>
+#include <spdlog/spdlog.h>
 #include <map>
 #include <set>
 
@@ -432,11 +432,7 @@ static std::map<std::string, std::string> readTexts()
         }
 
         const sol::optional<sol::table> language = (*texts)[isRussian() ? "ru" : "en"];
-        if (!language) {
-            return result;
-        }
-
-        for (const auto& [key, value] : *language) {
+        for (const auto& [key, value] : language.value_or(lua.create_table())) {
             if (!key.is<std::string>() || !value.is<std::string>()) {
                 continue;
             }
@@ -444,6 +440,28 @@ static std::map<std::string, std::string> readTexts()
             const auto text = value.as<std::string>();
             result[key.as<std::string>()] = isInterfaceTextId(text) ? getInterfaceText(text.c_str())
                                                                     : textToGameCodePage(text);
+        }
+
+        // Texts from TApp.dbf are preferred, texts of the script are used when there are no such ids
+        const sol::optional<sol::table> ids = (*texts)["ids"];
+        for (const auto& [key, value] : ids.value_or(lua.create_table())) {
+            if (!key.is<std::string>() || !value.is<std::string>()) {
+                continue;
+            }
+
+            const auto id = value.as<std::string>();
+            if (id.empty()) {
+                continue;
+            }
+
+            const auto text = isInterfaceTextId(id) ? getInterfaceText(id.c_str()) : "";
+            if (text.empty()) {
+                spdlog::warn("Text '{:s}' of '{:s}' in gameReferenceTexts.lua is not found", id,
+                             key.as<std::string>());
+                continue;
+            }
+
+            result[key.as<std::string>()] = text;
         }
     } catch (const std::exception& e) {
         showErrorMessageBox(fmt::format("Failed to read script '{:s}'.\n"
@@ -2025,7 +2043,7 @@ static void fillSpell(CardBuilder& builder, const game::CMidgardID& id)
     }
 
     builder.optionalField(Text::Heal, data->healQty);
-    builder.optionalField(Text::RestoreMove, data->restoreMovePoints);
+    builder.optionalField(Text::RestoreMove, data->restoreMovePoints ? *data->restoreMovePoints : 0);
     builder.field(Text::Area, data->area);
     builder.pictures(Text::Unit, {data->unitId});
     builder.link(Text::Modifier, data->modifierId);

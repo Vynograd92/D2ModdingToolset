@@ -33,6 +33,7 @@
 #include "image2text.h"
 #include "interfmanager.h"
 #include "mapgraphics.h"
+#include "maptexts.h"
 #include "mempool.h"
 #include "midanim2.h"
 #include "middatacache.h"
@@ -123,6 +124,7 @@ constexpr std::uint32_t timerInterval{15};
 constexpr int frameTime{66};
 constexpr int pathEndTime{300};
 constexpr CMqPoint textSize{420, 48};
+constexpr char textFormat[]{"\\fMedBold;\\hC;\\vT;\\c255;240;160;\\o000;000;000;"};
 
 struct Replay
 {
@@ -621,15 +623,15 @@ void recordCommand(const CMidgardID& playerId,
     }
 }
 
-ImagePtr createText(const std::string& text)
+ImagePtr createText(const std::string& text,
+                    const CMqPoint& size = textSize,
+                    const std::string& format = textFormat)
 {
     using namespace game;
 
     const auto image{static_cast<CImage2Text*>(Memory::get().allocate(sizeof(CImage2Text)))};
-    CImage2TextApi::get().constructor(image, textSize.x, textSize.y);
-    CImage2TextApi::get().setText(
-        image,
-        fmt::format("\\fMedBold;\\hC;\\vT;\\c255;240;160;\\o000;000;000;{:s}", text).c_str());
+    CImage2TextApi::get().constructor(image, size.x, size.y);
+    CImage2TextApi::get().setText(image, (format + text).c_str());
     return ImagePtr{image};
 }
 
@@ -675,11 +677,14 @@ void startEvent(const Event& event)
 
     if (replay.event == 0) {
         const auto& turn{replay.turns[replay.turn]};
-        replay.title = createText(turn.playerName.empty()
-                                      ? getReferenceText(ReferenceText::Replay)
-                                      : fmt::format("{:s}: {:s} ({:d})",
-                                                    getReferenceText(ReferenceText::Replay),
-                                                    turn.playerName, turn.number));
+        const std::string title{turn.playerName.empty()
+                                    ? getReferenceText(ReferenceText::Replay)
+                                    : fmt::format("{:s}: {:s} ({:d})",
+                                                  getReferenceText(ReferenceText::Replay),
+                                                  turn.playerName, turn.number)};
+        const auto& place{mapTexts().replay};
+        replay.title = createText(title, place.exists() ? place.getSize() : textSize,
+                                  place.format.empty() ? textFormat : place.format);
     }
 
     if (!event.image.empty()) {
@@ -960,7 +965,10 @@ void drawTurnReplay(const game::CInterfManagerImpl* manager, game::IMqRenderer2*
     }
 
     if (replay.title) {
-        renderImage(replay.title.get(), renderer, {textX, area.top + 20}, &area);
+        const auto& place{mapTexts().replay};
+        renderImage(replay.title.get(), renderer,
+                    place.exists() ? place.getPosition(area) : CMqPoint{textX, area.top + 20},
+                    &area);
     }
 }
 

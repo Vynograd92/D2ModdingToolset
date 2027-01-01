@@ -253,7 +253,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x791b70, // CMidRoadType
         (TypeDescriptor*)0x790fe8, // CCmdStackVisitMsgType
         (TypeDescriptor*)0x791b38, // CMidSiteType
-        (TypeDescriptor*)0x78EDA8, // потом поменять 
+        (TypeDescriptor*)0x78cd50,
         (BaseClassDescriptor*)0x717c58, // IMidObjectDescriptor
         (BaseClassDescriptor*)0x71d0f8, // IMidScenarioObjectDescriptor
         (BaseClassDescriptor*)0x71d290, // IMapElementDescriptor
@@ -322,7 +322,7 @@ static const std::array<Rtti, 4> types = {{
         (TypeDescriptor*)0x649488, // CMidRoadType
         (TypeDescriptor*)nullptr, // CCmdStackVisitMsgType
         (TypeDescriptor*)0x649470, // CMidSiteType
-        (TypeDescriptor*)0x78EDA8, // потом поменять
+        (TypeDescriptor*)0x648b48,
         (BaseClassDescriptor*)0x5f5f90, // IMidObjectDescriptor
         (BaseClassDescriptor*)0x5f5fa8, // IMidScenarioObjectDescriptor
         (BaseClassDescriptor*)0x5f6748, // IMapElementDescriptor

@@ -183,6 +183,10 @@ struct UserSettings
     bool showResources;
     bool showLandConverted;
     bool hideBuildingPopup;
+    /** Do not play sf.bik and intro.bik at the start of the game. */
+    bool skipIntroVideos;
+    /** Switch between menus without transition animations. */
+    bool skipMenuAnimations;
     /** Show all received items in a single window. */
     bool showItemsTogether;
     /** Show costs with icons of mana and their total in spell books. */

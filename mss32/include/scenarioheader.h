@@ -96,7 +96,7 @@ struct Api
      * @param a7 unknown
      * @returns true on success, false if scenario file can't be read or header data invalid.
      */
-    using ReadAndCheckHeader = bool(__stdcall*)(void* a1,
+    using ReadAndCheckHeader = bool(__thiscall*)(void* thisptr,
                                                 const char* filePath,
                                                 CMidgardID* scenarioFileId,
                                                 ScenarioFileHeader* header,

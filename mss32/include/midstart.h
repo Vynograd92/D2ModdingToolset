@@ -53,6 +53,14 @@ struct Api
 
     using Destructor = void(__thiscall*)(CMidStart* thisptr);
     Destructor destructor;
+
+    /** Shows sf.bik and intro.bik (if enabled in Disciple.ini), then calls startLoading. */
+    using ShowIntro = void(__thiscall*)(CMidStart* thisptr);
+    ShowIntro showIntro;
+
+    /** Shows the loading screen and starts loading of game data. */
+    using StartLoading = void(__thiscall*)(CMidStart* thisptr);
+    StartLoading startLoading;
 };
 
 Api& get();

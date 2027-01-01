@@ -122,7 +122,8 @@ std::optional<UnitImplView> SpellView::getUnitImpl() const
 
 int SpellView::getRestoreMove() const
 {
-    return spell->data->restoreMovePoints;
+    const int* points = spell->data->restoreMovePoints;
+    return points ? *points : 0;
 }
 
 int SpellView::getArea() const

@@ -27,6 +27,7 @@
 #include "image2text.h"
 #include "interfmanager.h"
 #include "mapgraphics.h"
+#include "maptexts.h"
 #include "mempool.h"
 #include "middatacache.h"
 #include "midgardmap.h"
@@ -55,7 +56,8 @@ struct Tile
 
 using TileKey = std::pair<int, int>;
 
-constexpr CMqPoint textSize{220, 40};
+constexpr CMqPoint defaultTextSize{220, 40};
+constexpr char defaultFormat[]{"\\fNormal;\\hC;\\vT;\\c255;255;255;\\o000;000;000;"};
 /** Size of the default cursor and coordinates below it. */
 constexpr CMqPoint cursorSize{24, 68};
 
@@ -146,12 +148,14 @@ game::IMqImage2* createTileText(game::GroundId ground, game::TerrainId terrain)
 {
     using namespace game;
 
+    const auto& place{mapTexts().tile};
+    const auto textSize{place.exists() ? place.getSize() : defaultTextSize};
     const auto image{static_cast<CImage2Text*>(Memory::get().allocate(sizeof(CImage2Text)))};
     CImage2TextApi::get().constructor(image, textSize.x, textSize.y);
 
-    const auto text{fmt::format(
-        "\\fNormal;\\hC;\\vT;\\c255;255;255;\\o000;000;000;{:s}\\n{:s}", getGroundName(ground),
-        getTerrainOwnerName(terrain))};
+    const auto text{fmt::format("{:s}{:s}\\n{:s}",
+                                place.format.empty() ? defaultFormat : place.format.c_str(),
+                                getGroundName(ground), getTerrainOwnerName(terrain))};
     CImage2TextApi::get().setText(image, text.c_str());
     return image;
 }
@@ -179,8 +183,8 @@ void prepareTileInfo(const game::CInterfManagerImpl* manager)
     for (const auto ground : {grounds.plain, grounds.forest, grounds.water, grounds.mountain}) {
         for (const auto terrain : {terrains.human, terrains.heretic, terrains.dwarf,
                                    terrains.undead, terrains.neutral, terrains.elf}) {
-            tileImages[{static_cast<int>(ground->id), static_cast<int>(terrain->id)}] =
-                createTileText(ground->id, terrain->id);
+            tileImages[{static_cast<int>(ground->id),
+                        static_cast<int>(terrain->id)}] = createTileText(ground->id, terrain->id);
         }
     }
 }
@@ -205,13 +209,19 @@ void drawTileInfo(game::CInterfManagerImpl* manager, game::IMqRenderer2* rendere
     const auto area{(*mapGraphics.data)->isoViewArea};
     mapGraphicsApi.setMapGraphics(&mapGraphics, nullptr);
 
-    const auto& mouse{getLastMousePosition()};
-    int top{mouse.y + cursorSize.y};
-    if (top + textSize.y > area.bottom) {
-        top = mouse.y - textSize.y - 18;
+    if (mapTexts().tile.exists()) {
+        renderImage(image->second, renderer, mapTexts().tile.getPosition(area), &area);
+        return;
     }
 
-    renderImage(image->second, renderer, {mouse.x + cursorSize.x / 2 - textSize.x / 2, top}, &area);
+    const auto& mouse{getLastMousePosition()};
+    int top{mouse.y + cursorSize.y};
+    if (top + defaultTextSize.y > area.bottom) {
+        top = mouse.y - defaultTextSize.y - 18;
+    }
+
+    renderImage(image->second, renderer, {mouse.x + cursorSize.x / 2 - defaultTextSize.x / 2, top},
+                &area);
 }
 
 } // namespace hooks
